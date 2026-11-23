@@ -1,24 +1,29 @@
 import { bestFreeQrGeneratorBlog } from "@/data/blogPosts/bestFreeQrGenerator";
+import { bestQrMenuSoftwareBlog } from "@/data/blogPosts/bestQrMenuSoftware";
 import { bestRestaurantQrIndiaBlog } from "@/data/blogPosts/bestRestaurantQrIndia";
 import { bitlyVsQrTigerBlog } from "@/data/blogPosts/bitlyVsQrTiger";
 import { businessCardQrBlog } from "@/data/blogPosts/businessCardQr";
 import { canvaQrVsDedicatedBlog } from "@/data/blogPosts/canvaQrVsDedicated";
 import { customLogoBlog } from "@/data/blogPosts/customLogo";
+import { digitalMenuBenefitsBlog } from "@/data/blogPosts/digitalMenuBenefits";
 import { editableQrBlog } from "@/data/blogPosts/editableQr";
 import { freeVsPaidQrGeneratorBlog } from "@/data/blogPosts/freeVsPaidQrGenerator";
 import { googleReviewQrBlog } from "@/data/blogPosts/googleReviewQr";
 import { howQrWorksBlog } from "@/data/blogPosts/howQrWorks";
 import { instagramQrBlog } from "@/data/blogPosts/instagramQr";
 import { qrCodeMonkeyVsDynamicBlog } from "@/data/blogPosts/qrCodeMonkeyVsDynamic";
+import { qrMenuVsPaperBlog } from "@/data/blogPosts/qrMenuVsPaper";
 import { qrSafetyBlog } from "@/data/blogPosts/qrSafety";
 import { qrTigerAlternativeBlog } from "@/data/blogPosts/qrTigerAlternative";
 import { restaurantMenuBlog } from "@/data/blogPosts/restaurantMenu";
+import { restaurantQrOrderingBlog } from "@/data/blogPosts/restaurantQrOrdering";
 import { smallBusinessPracticalBlog } from "@/data/blogPosts/smallBusinessPractical";
 import { smallBusinessSalesBlog } from "@/data/blogPosts/smallBusinessSales";
 import { staticVsDynamicBlog } from "@/data/blogPosts/staticVsDynamic";
 import { trackScansBlog } from "@/data/blogPosts/trackScans";
 import { whatIsQrBlog } from "@/data/blogPosts/whatIsQr";
 import { whatsappQrBlog } from "@/data/blogPosts/whatsappQr";
+import { whyCafesDigitalQrBlog } from "@/data/blogPosts/whyCafesDigitalQr";
 import { wifiQrBlog } from "@/data/blogPosts/wifiQr";
 import type { BlogPost } from "@/data/blogTypes";
 
@@ -36,6 +41,11 @@ const allPosts: BlogPost[] = [
   businessCardQrBlog,
   smallBusinessPracticalBlog,
   restaurantMenuBlog,
+  qrMenuVsPaperBlog,
+  digitalMenuBenefitsBlog,
+  whyCafesDigitalQrBlog,
+  restaurantQrOrderingBlog,
+  bestQrMenuSoftwareBlog,
   trackScansBlog,
   customLogoBlog,
   wifiQrBlog,

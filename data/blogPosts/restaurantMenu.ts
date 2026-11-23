@@ -61,9 +61,10 @@ export const restaurantMenuBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-menu-vs-paper-menu",
+    "benefits-of-digital-qr-menu-for-restaurants",
     "best-qr-code-generator-for-restaurants-india",
     "static-vs-dynamic-qr-codes-which-one-do-you-actually-need",
-    "how-to-create-a-google-review-qr-code",
   ],
   sections: [
     {

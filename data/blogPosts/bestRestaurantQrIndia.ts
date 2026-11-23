@@ -55,8 +55,9 @@ export const bestRestaurantQrIndiaBlog: BlogPost = {
   },
   relatedSlugs: [
     "how-to-create-a-qr-code-menu-for-your-restaurant",
-    "how-to-create-a-google-review-qr-code",
-    "static-vs-dynamic-qr-codes-which-one-do-you-actually-need",
+    "best-qr-menu-software-for-restaurants",
+    "restaurant-qr-ordering-and-call-waiter",
+    "qr-menu-vs-paper-menu",
   ],
   sections: [
     {

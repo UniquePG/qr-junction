@@ -94,6 +94,11 @@ export default function BlogsPage() {
         blog.slug === "qr-codes-for-business-cards-the-complete-guide" ||
         blog.slug === "qr-codes-for-small-businesses-the-practical-guide" ||
         blog.slug === "how-to-create-a-qr-code-menu-for-your-restaurant" ||
+        blog.slug === "qr-menu-vs-paper-menu" ||
+        blog.slug === "benefits-of-digital-qr-menu-for-restaurants" ||
+        blog.slug === "why-cafes-choose-digital-qr-menus" ||
+        blog.slug === "restaurant-qr-ordering-and-call-waiter" ||
+        blog.slug === "best-qr-menu-software-for-restaurants" ||
         blog.slug === "how-to-track-qr-code-scans" ||
         blog.slug === "best-qr-code-generator-for-restaurants-india" ||
         blog.slug === "free-vs-paid-qr-code-generator"
@@ -107,6 +112,8 @@ export default function BlogsPage() {
         blog.slug === "qr-tiger-alternative" ||
         blog.slug === "bitly-vs-qr-tiger" ||
         blog.slug === "best-qr-code-generator-for-restaurants-india" ||
+        blog.slug === "best-qr-menu-software-for-restaurants" ||
+        blog.slug === "qr-menu-vs-paper-menu" ||
         blog.slug === "free-vs-paid-qr-code-generator"
       );
     }

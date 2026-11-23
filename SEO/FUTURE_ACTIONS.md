@@ -112,7 +112,9 @@ Two URLs, two jobs. Do not merge them.
 | restaurant menu qr code | Medium   | Niche | N      | **DONE** landing H1 + blog title/H1                                 | Same                                                                                        | Supporting mentions on India comparison + practical guide, with links to the owner URLs.                                |
 
 
-**Do not** write a third menu article. You already have the how-to, the India comparison, and the generator. Coverage is a **title problem**, especially the landing H1.
+**Do not** write a third **how-to / tool** menu article. You already have the how-to, the India comparison, and the generator. Coverage is a **title problem**, especially the landing H1.
+
+**Allowed (new cluster — Restaurant Suite, Nov 2026):** benefit / ops / software posts that do **not** use `restaurant menu qr code`, `digital menu qr code`, or `qr code for food menu` as title/H1. They link to Cluster E owners. Slugs: `qr-menu-vs-paper-menu`, `benefits-of-digital-qr-menu-for-restaurants`, `why-cafes-choose-digital-qr-menus`, `restaurant-qr-ordering-and-call-waiter`, `best-qr-menu-software-for-restaurants`. See `SEO/research/2026-11-23_restaurant-suite-keywords.md` and the SEO master workbook.
 
 ### Cluster F — QR code analytics and tracking — **DONE 29 Oct 2026**
 
@@ -431,7 +433,7 @@ Use the research string verbatim at least once in a heading.
 ## 10. Do not do
 
 - Do not write a second homepage blog for “create qr code online.”  
-- Do not write a fourth restaurant-menu article.  
+- Do not write a fourth restaurant-menu **how-to / tool** article (Cluster E). Suite benefit/ops/software blogs are a separate cluster — see §Cluster E note and `SEO/research/2026-11-23_restaurant-suite-keywords.md`.  
 - Do not create `editable` and `dynamic` as two **tool** URLs. One definition blog, one comparison blog, one `/register` landing.  
 - Do not build event check-in SaaS in copy.  
 - Do not treat the tool’s “High opportunity + Niche volume” as bigger than **8.9K Wi-Fi** or **29.7K create online**. Opportunity is a guess; volume is demand.
