@@ -13,6 +13,9 @@ export type MenuItem = {
   isNonVeg: boolean;
   isVegan: boolean;
   isPopular: boolean;
+  showRatingOnMenu?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
 };
 
 export type MenuCategory = {

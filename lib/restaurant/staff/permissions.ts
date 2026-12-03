@@ -17,6 +17,9 @@ export type StaffPermissionKey =
   | "tables.view"
   | "tables.manage"
   | "analytics.view"
+  | "reviews.view"
+  | "reviews.manage"
+  | "reviews.analytics"
   | "scanner.use"
   | "profile.view"
   | "profile.update"
@@ -57,6 +60,9 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "tables.view", label: "View tables", group: "Tables" },
   { key: "tables.manage", label: "Manage tables", group: "Tables", implies: ["tables.view"] },
   { key: "analytics.view", label: "View analytics", group: "Analytics" },
+  { key: "reviews.view", label: "View guest reviews", group: "Reviews" },
+  { key: "reviews.manage", label: "Manage review visibility", group: "Reviews", implies: ["reviews.view"] },
+  { key: "reviews.analytics", label: "View review analytics", group: "Reviews", implies: ["reviews.view"] },
   { key: "scanner.use", label: "Use menu scanner", group: "Scanner" },
   { key: "profile.view", label: "View restaurant profile", group: "Profile" },
   { key: "profile.update", label: "Edit restaurant profile", group: "Profile", implies: ["profile.view"] },
@@ -201,6 +207,7 @@ export const NAV_PERMISSION: Record<string, StaffPermissionKey> = {
   "/dashboard/restaurant/settings": "settings.view",
   "/dashboard/restaurant/scanner": "scanner.use",
   "/dashboard/restaurant/analytics": "analytics.view",
+  "/dashboard/restaurant/reviews": "reviews.view",
   "/dashboard/restaurant/billing": "billing.view",
   "/dashboard/restaurant/staff": "staff.view",
   "/dashboard/restaurant/logs": "logs.view",

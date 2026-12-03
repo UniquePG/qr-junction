@@ -104,3 +104,78 @@ export async function resolveCallWaiterGate(input: {
     reason,
   };
 }
+
+export type ReviewGateReason = "PLAN_OFF" | "ADMIN_OFF" | "OWNER_PAUSED" | null;
+
+export type ReviewGateResult = {
+  effective: boolean;
+  unlocked: boolean;
+  ownerEnabled: boolean;
+  planAllows: boolean;
+  canManage: boolean;
+  reason: ReviewGateReason;
+};
+
+function reviewGate(input: {
+  planAllows: boolean;
+  unlocked: boolean;
+  ownerEnabled: boolean;
+}): ReviewGateResult {
+  let reason: ReviewGateReason = null;
+  if (!input.planAllows) reason = "PLAN_OFF";
+  else if (!input.unlocked) reason = "ADMIN_OFF";
+  else if (!input.ownerEnabled) reason = "OWNER_PAUSED";
+  return {
+    effective: input.planAllows && input.unlocked && input.ownerEnabled,
+    unlocked: input.unlocked,
+    ownerEnabled: input.ownerEnabled,
+    planAllows: input.planAllows,
+    canManage: input.planAllows && input.unlocked,
+    reason,
+  };
+}
+
+/** Dish reviews: plan AND admin unlock AND owner switch. */
+export async function resolveItemReviewsGate(input: {
+  userId: number;
+  itemReviewsEnabled: boolean;
+  settings: unknown;
+}): Promise<ReviewGateResult> {
+  const settings = getRestaurantSettings(input.settings);
+  const planAllows = await allows(input.userId, "restaurant.orders.item_reviews");
+  return reviewGate({
+    planAllows,
+    unlocked: input.itemReviewsEnabled === true,
+    ownerEnabled: settings.itemReviewsActive,
+  });
+}
+
+/** Overall experience reviews: plan AND admin unlock AND owner switch. */
+export async function resolveOverallReviewsGate(input: {
+  userId: number;
+  overallReviewsEnabled: boolean;
+  settings: unknown;
+}): Promise<ReviewGateResult> {
+  const settings = getRestaurantSettings(input.settings);
+  const planAllows = await allows(input.userId, "restaurant.reviews.overall");
+  return reviewGate({
+    planAllows,
+    unlocked: input.overallReviewsEnabled === true,
+    ownerEnabled: settings.overallReviewsActive,
+  });
+}
+
+export async function resolveReviewCapabilities(input: {
+  userId: number;
+  itemReviewsEnabled: boolean;
+  overallReviewsEnabled: boolean;
+  settings: unknown;
+}) {
+  const [itemReviews, overallReviews, aiSuggestions, aiAnalytics] = await Promise.all([
+    resolveItemReviewsGate(input),
+    resolveOverallReviewsGate(input),
+    allows(input.userId, "restaurant.reviews.ai_suggestions"),
+    allows(input.userId, "restaurant.reviews.ai_analytics"),
+  ]);
+  return { itemReviews, overallReviews, aiSuggestions, aiAnalytics };
+}

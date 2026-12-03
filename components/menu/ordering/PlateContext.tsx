@@ -31,7 +31,17 @@ export type LiveOrder = {
   expectedReadyAt: string | null;
   paidAt?: string | null;
   digitalBillEnabled?: boolean;
-  items: Array<{ name: string; variantLabel: string | null; unitPrice: number; quantity: number; lineTotal: number }>;
+  items: Array<{
+    orderItemId?: number;
+    menuItemId?: number | null;
+    name: string;
+    variantLabel: string | null;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+    review?: { id: number; rating: number; feedback: string } | null;
+  }>;
+  experienceReview?: { id: number; rating: number; feedback: string } | null;
   events?: Array<{ status: string; note: string | null; createdAt: string }>;
   createdAt: string;
 };
@@ -91,6 +101,31 @@ function unitPrice(item: MenuItem, variantLabel: string | null) {
     return Number(match?.price ?? item.price);
   }
   return Number(item.price);
+}
+
+/** Keep dish ids when a live status event arrives without them. A lean payload used to wipe every line, so a freshly served order looked already reviewed and the sheet would not open. */
+function mergeLiveOrder(previous: LiveOrder, incoming: LiveOrder): LiveOrder {
+  const incomingItems = Array.isArray(incoming.items) ? incoming.items : previous.items;
+  const items = incomingItems.map((item, index) => {
+    const prior =
+      previous.items.find((row) => item.orderItemId && row.orderItemId === item.orderItemId) ||
+      previous.items[index];
+    const lean = item.orderItemId == null;
+    return {
+      ...prior,
+      ...item,
+      orderItemId: item.orderItemId ?? prior?.orderItemId,
+      menuItemId: item.menuItemId ?? prior?.menuItemId,
+      review: lean ? prior?.review ?? null : item.review ?? null,
+    };
+  });
+  return {
+    ...previous,
+    ...incoming,
+    publicToken: incoming.publicToken || previous.publicToken,
+    experienceReview: "experienceReview" in incoming ? incoming.experienceReview : previous.experienceReview,
+    items,
+  };
 }
 
 const CUSTOMER_KEY = "qj-customer";
@@ -328,8 +363,10 @@ export function PlateProvider({
     const tokens = watchKey.split("|");
     const connection = openLiveSocket({ role: "guest", tokens: () => tokens }, (event) => {
       if ((event.type !== "order.updated" && event.type !== "order.placed") || !event.order?.publicId) return;
-      const incoming = event.order;
-      setLiveOrders((current) => current.map((row) => row.publicId === incoming.publicId ? { ...row, ...incoming } : row));
+      const incoming = event.order as LiveOrder;
+      setLiveOrders((current) =>
+        current.map((row) => (row.publicId === incoming.publicId ? mergeLiveOrder(row, incoming) : row)),
+      );
     });
     return () => connection.close();
   }, [watchKey]);

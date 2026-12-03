@@ -133,10 +133,17 @@ export async function PUT(request: Request) {
     const availabilityToggleOnly =
       body && typeof body === 'object' && body.id && typeof body.isAvailable === 'boolean' &&
       keys.every((key) => key === 'id' || key === 'isAvailable');
+    const ratingVisibilityOnly =
+      body && typeof body === 'object' && body.id && typeof body.showRatingOnMenu === 'boolean' &&
+      keys.every((key) => key === 'id' || key === 'showRatingOnMenu');
 
     const auth = await restaurantAuth(
       request,
-      availabilityToggleOnly ? ['menu.update', 'menu.availability'] : 'menu.update',
+      availabilityToggleOnly
+        ? ['menu.update', 'menu.availability']
+        : ratingVisibilityOnly
+          ? ['menu.update', 'reviews.manage']
+          : 'menu.update',
     );
     if (auth.error) return auth.error;
     const { ctx } = auth;
@@ -147,7 +154,9 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
     }
 
-    await requireEnabled(ownerUserId, 'restaurant.menu.edit');
+    if (!ratingVisibilityOnly) {
+      await requireEnabled(ownerUserId, 'restaurant.menu.edit');
+    }
 
     if (body.items && Array.isArray(body.items)) {
       const updates = body.items.map((it: { id: number; order: number }) =>
@@ -184,7 +193,8 @@ export async function PUT(request: Request) {
       isPopular,
       tags,
       config,
-      order
+      order,
+      showRatingOnMenu,
     } = body;
 
     if (!id) {
@@ -237,6 +247,7 @@ export async function PUT(request: Request) {
         isNonVeg: isNonVeg !== undefined ? Boolean(isNonVeg) : undefined,
         isVegan: isVegan !== undefined ? Boolean(isVegan) : undefined,
         isPopular: popular,
+        showRatingOnMenu: showRatingOnMenu !== undefined ? Boolean(showRatingOnMenu) : undefined,
         order: order !== undefined ? Number(order) : undefined,
       },
     });

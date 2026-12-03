@@ -425,4 +425,20 @@ export const restaurantService = {
       params,
     });
   },
+
+  itemReviews(id: string | number) {
+    return apiRequest({ method: "GET", url: endpoints.restaurant.itemReviews(id) });
+  },
+
+  listReviews(params?: { scope?: string; rating?: number; q?: string; page?: number; sort?: string }) {
+    return apiRequest({ method: "GET", url: endpoints.restaurant.reviews, params });
+  },
+
+  reviewInsights() {
+    return apiRequest({ method: "GET", url: endpoints.restaurant.reviewInsights });
+  },
+
+  refreshReviewInsights() {
+    return apiRequest({ method: "POST", url: endpoints.restaurant.reviewInsights });
+  },
 };

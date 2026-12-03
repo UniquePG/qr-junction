@@ -97,6 +97,70 @@ export default function AdminRestaurantDetailPage() {
         </div>
       </AdminCard>
 
+      <AdminCard title="Dish reviews unlock">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-slate-600">
+              {restaurant.itemReviewsEnabled
+                ? "Dish reviews are unlocked. The owner can still turn them off from Settings."
+                : "Dish reviews are locked. Guests cannot rate dishes until you unlock this."}
+            </p>
+            <p className="mt-2 text-xs text-slate-400">
+              Unlock requires the restaurant.orders.item_reviews plan feature (or an override).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setSaving(true);
+              adminService.setItemReviews(params.id, !restaurant.itemReviewsEnabled)
+                .then((next) => setData((current: any) => ({
+                  ...current,
+                  restaurant: { ...current.restaurant, itemReviewsEnabled: next.restaurant.itemReviewsEnabled },
+                })))
+                .catch(() => setError("Could not update dish reviews."))
+                .finally(() => setSaving(false));
+            }}
+            className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.itemReviewsEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
+          >
+            {saving ? "Saving…" : restaurant.itemReviewsEnabled ? "Lock dish reviews" : "Unlock dish reviews"}
+          </button>
+        </div>
+      </AdminCard>
+
+      <AdminCard title="Experience reviews unlock">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-slate-600">
+              {restaurant.overallReviewsEnabled
+                ? "Overall experience reviews are unlocked. The owner can still turn them off from Settings."
+                : "Experience reviews are locked. Guests cannot rate the visit until you unlock this."}
+            </p>
+            <p className="mt-2 text-xs text-slate-400">
+              Unlock requires the restaurant.reviews.overall plan feature (or an override).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setSaving(true);
+              adminService.setOverallReviews(params.id, !restaurant.overallReviewsEnabled)
+                .then((next) => setData((current: any) => ({
+                  ...current,
+                  restaurant: { ...current.restaurant, overallReviewsEnabled: next.restaurant.overallReviewsEnabled },
+                })))
+                .catch(() => setError("Could not update experience reviews."))
+                .finally(() => setSaving(false));
+            }}
+            className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.overallReviewsEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
+          >
+            {saving ? "Saving…" : restaurant.overallReviewsEnabled ? "Lock experience reviews" : "Unlock experience reviews"}
+          </button>
+        </div>
+      </AdminCard>
+
       {restaurant.menus.map((menu: any) => (
         <AdminCard key={menu.id} title={`Menu: ${menu.name}`}>
           {menu.categories.map((category: any) => (

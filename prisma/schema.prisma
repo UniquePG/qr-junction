@@ -387,6 +387,11 @@ model Restaurant {
   taxName      String          @default("GST") @map("tax_name")
   orderingEnabled   Boolean    @default(false) @map("ordering_enabled")
   callWaiterEnabled Boolean    @default(false) @map("call_waiter_enabled")
+  itemReviewsEnabled    Boolean @default(false) @map("item_reviews_enabled")
+  overallReviewsEnabled Boolean @default(false) @map("overall_reviews_enabled")
+  ratingAvg             Decimal? @db.Decimal(3, 2) @map("rating_avg")
+  ratingCount           Int      @default(0) @map("rating_count")
+  reviewAiAnalysis      Json?    @map("review_ai_analysis")
   prepMinutes       Int        @default(12) @map("prep_minutes")
   phone           String?
   whatsapp        String?
@@ -425,6 +430,8 @@ model Restaurant {
   roles          RestaurantRole[]
   staff          RestaurantStaff[]
   auditLogs      RestaurantAuditLog[]
+  dishReviews    DishReview[]
+  experienceReviews RestaurantExperienceReview[]
 
   @@index([createdAt])
   @@map("restaurants")
@@ -560,6 +567,8 @@ model Menu {
   tables       RestaurantTable[]
   orders       MenuOrder[]
   offers       MenuOffer[]
+  dishReviews  DishReview[]
+  experienceReviews RestaurantExperienceReview[]
 
   @@index([restaurantId])
   @@index([restaurantId, isDefault])
@@ -601,11 +610,15 @@ model MenuItem {
   isNonVeg     Boolean      @default(false) @map("is_non_veg")
   isVegan      Boolean      @default(false) @map("is_vegan")
   isPopular    Boolean      @default(false) @map("is_popular")
+  showRatingOnMenu Boolean  @default(false) @map("show_rating_on_menu")
+  ratingAvg    Decimal?     @db.Decimal(3, 2) @map("rating_avg")
+  ratingCount  Int          @default(0) @map("rating_count")
   order        Int          @default(0)
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
   category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  dishReviews  DishReview[]
 
   @@index([categoryId])
   @@index([categoryId, order])
@@ -670,6 +683,8 @@ model Customer {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   orders    MenuOrder[]
+  dishReviews DishReview[]
+  experienceReviews RestaurantExperienceReview[]
 
   @@map("customers")
 }
@@ -703,6 +718,8 @@ model MenuOrder {
   customer   Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
   items      MenuOrderItem[]
   events     MenuOrderEvent[]
+  dishReviews DishReview[]
+  experienceReview RestaurantExperienceReview?
 
   @@unique([restaurantId, idempotencyKey])
   @@index([restaurantId, status, createdAt])
@@ -724,10 +741,78 @@ model MenuOrderItem {
   offerIds      Json?    @map("offer_ids") // number[] applied to this line
 
   order        MenuOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishReview   DishReview?
 
   @@index([orderId])
   @@index([menuItemId])
   @@map("menu_order_items")
+}
+
+model DishReview {
+  id                  Int      @id @default(autoincrement())
+  restaurantId        Int      @map("restaurant_id")
+  menuId              Int      @map("menu_id")
+  menuItemId          Int?     @map("menu_item_id")
+  itemName            String   @map("item_name")
+  variantLabel        String?  @map("variant_label")
+  orderId             Int      @map("order_id")
+  orderItemId         Int      @unique @map("order_item_id")
+  customerId          Int?     @map("customer_id")
+  tableNumber         String?  @map("table_number") @db.VarChar(64)
+  rating              Int
+  feedback            String   @default("") @db.Text
+  selectedSuggestions Json?    @map("selected_suggestions")
+  suggestionLanguage  String?  @map("suggestion_language") @db.VarChar(16)
+  sentiment           String?  @db.VarChar(32)
+  aiTags              Json?    @map("ai_tags")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menu       Menu          @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem?     @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  order      MenuOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem  MenuOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  customer   Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, createdAt(sort: Desc)])
+  @@index([menuItemId, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@map("dish_reviews")
+}
+
+model RestaurantExperienceReview {
+  id                  Int      @id @default(autoincrement())
+  restaurantId        Int      @map("restaurant_id")
+  menuId              Int?     @map("menu_id")
+  orderId             Int?     @unique @map("order_id")
+  customerId          Int?     @map("customer_id")
+  tableNumber         String?  @map("table_number") @db.VarChar(64)
+  guestName           String?  @map("guest_name") @db.VarChar(80)
+  guestPhone          String?  @map("guest_phone") @db.VarChar(32)
+  guestSessionKey     String?  @map("guest_session_key") @db.VarChar(64)
+  rating              Int
+  feedback            String   @default("") @db.Text
+  selectedSuggestions Json?    @map("selected_suggestions")
+  suggestionLanguage  String?  @map("suggestion_language") @db.VarChar(16)
+  aspectTags          Json?    @map("aspect_tags")
+  sentiment           String?  @db.VarChar(32)
+  category            String?  @db.VarChar(64)
+  urgency             String?  @db.VarChar(16)
+  aiReply             String?  @map("ai_reply") @db.Text
+  aiAnalysis          Json?    @map("ai_analysis")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menu       Menu?      @relation(fields: [menuId], references: [id], onDelete: SetNull)
+  order      MenuOrder? @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, createdAt(sort: Desc)])
+  @@index([restaurantId, rating])
+  @@index([guestSessionKey, restaurantId])
+  @@map("restaurant_experience_reviews")
 }
 
 enum MenuOfferType {

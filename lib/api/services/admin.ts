@@ -120,6 +120,24 @@ export const adminService = {
     });
   },
 
+  setItemReviews<T = any>(id: string | number, itemReviewsEnabled: boolean) {
+    return apiData<T>({
+      method: "PATCH",
+      url: endpoints.admin.restaurant(id),
+      data: { itemReviewsEnabled },
+      requireAuth: true,
+    });
+  },
+
+  setOverallReviews<T = any>(id: string | number, overallReviewsEnabled: boolean) {
+    return apiData<T>({
+      method: "PATCH",
+      url: endpoints.admin.restaurant(id),
+      data: { overallReviewsEnabled },
+      requireAuth: true,
+    });
+  },
+
   pages<T = any>(query?: Query) {
     return list(endpoints.admin.pages, query) as Promise<T>;
   },

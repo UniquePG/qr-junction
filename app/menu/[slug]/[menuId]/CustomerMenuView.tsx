@@ -29,6 +29,8 @@ import StampTheme from '@/components/menu/themes/StampTheme';
 import BentoTheme from '@/components/menu/themes/BentoTheme';
 import PlaybillTheme from '@/components/menu/themes/PlaybillTheme';
 import { PlateProvider } from '@/components/menu/ordering/PlateContext';
+import { MenuReviewProvider, useMenuReview } from '@/components/menu/reviews/ReviewModal';
+import { DishRatingBadge } from '@/components/menu/reviews/DishRatingBadge';
 import { PlateOrderStrip } from '@/components/menu/ordering/PlateChrome';
 import { DishOrderActions, PlateSlot } from '@/components/menu/ordering/PlateControl';
 import { MenuPlaceDetails } from '@/components/menu/PlaceDetails';
@@ -192,6 +194,9 @@ interface MenuItem {
   isNonVeg: boolean;
   isVegan: boolean;
   isPopular: boolean;
+  showRatingOnMenu?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
 }
 
 interface MenuCategory {
@@ -222,6 +227,13 @@ interface Restaurant {
   instagram?: string | null;
   openingHours?: unknown;
   showOpeningHours?: boolean;
+  itemReviewsEnabled?: boolean;
+  overallReviewsEnabled?: boolean;
+  showOverallRatingOnMenu?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
+  aiSuggestions?: boolean;
+  reviewSuggestionLanguage?: string;
 }
 
 interface Menu {
@@ -242,6 +254,21 @@ interface CustomerMenuViewProps {
   layoutPreview?: string | null;
   locales?: GuestLocaleOption[];
   offers?: GuestOfferView | null;
+}
+
+function RateExperienceButton() {
+  const reviews = useMenuReview();
+  if (!reviews?.openOverall) return null;
+  const openOverall = reviews.openOverall;
+  return (
+    <button
+      type="button"
+      onClick={() => openOverall()}
+      className="mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E7DDD2] bg-white px-4 text-sm font-semibold text-[#1C1410]"
+    >
+      {reviews.visitReviewed ? "You have already reviewed the restaurant" : "Rate your experience"}
+    </button>
+  );
 }
 
 export default function CustomerMenuView(props: CustomerMenuViewProps) {
@@ -914,6 +941,16 @@ function CustomerMenuViewInner({
   );
 
   return (
+    <MenuReviewProvider
+      restaurantId={restaurant.id}
+      restaurantName={restaurant.name}
+      menuId={menu.id}
+      tableCode={tableCode}
+      itemReviews={Boolean(restaurant.itemReviewsEnabled) && !layoutPreview}
+      overallReviews={Boolean(restaurant.overallReviewsEnabled) && !layoutPreview}
+      aiSuggestions={Boolean(restaurant.aiSuggestions)}
+      language={restaurant.reviewSuggestionLanguage || locale}
+    >
     <PlateProvider
       enabled={orderingEnabled}
       theme={theme}
@@ -969,6 +1006,9 @@ function CustomerMenuViewInner({
 
             <div className="space-y-1 text-center sm:text-left">
               <h1 className={`text-2xl tracking-tight leading-tight wrap-anywhere ${chrome.title}`}>{restaurant.name}</h1>
+              {restaurant.showOverallRatingOnMenu && restaurant.ratingCount ? (
+                <DishRatingBadge rating={restaurant.ratingAvg} count={restaurant.ratingCount} className="mt-1" />
+              ) : null}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
                 <span className={`px-2 py-0.5 rounded text-[10px] font-black border uppercase tracking-wider ${chrome.menuChip}`}>
                   {menu.name}
@@ -995,6 +1035,7 @@ function CustomerMenuViewInner({
             </div>
           )}
           </div>
+          {!layoutPreview && restaurant.overallReviewsEnabled ? <RateExperienceButton /> : null}
           <MenuPlaceDetails
             phone={restaurant.phone}
             whatsapp={restaurant.whatsapp}
@@ -1378,5 +1419,6 @@ function CustomerMenuViewInner({
     </div>
     </OfferProvider>
     </PlateProvider>
+    </MenuReviewProvider>
   );
 }

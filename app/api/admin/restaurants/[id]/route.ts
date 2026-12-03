@@ -87,9 +87,11 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const hasOrdering = typeof body.orderingEnabled === "boolean";
   const hasCallWaiter = typeof body.callWaiterEnabled === "boolean";
-  if (!hasOrdering && !hasCallWaiter) {
+  const hasItemReviews = typeof body.itemReviewsEnabled === "boolean";
+  const hasOverallReviews = typeof body.overallReviewsEnabled === "boolean";
+  if (!hasOrdering && !hasCallWaiter && !hasItemReviews && !hasOverallReviews) {
     return NextResponse.json(
-      { error: "Provide orderingEnabled or callWaiterEnabled as a boolean." },
+      { error: "Provide a feature unlock boolean." },
       { status: 400 },
     );
   }
@@ -127,17 +129,51 @@ export async function PATCH(
       );
     }
 
+    if (
+      hasItemReviews &&
+      body.itemReviewsEnabled &&
+      !(await allows(current.userId, "restaurant.orders.item_reviews"))
+    ) {
+      return NextResponse.json(
+        {
+          error: "plan_limit",
+          message: "This plan does not include dish reviews. Grant an override first.",
+          feature: "restaurant.orders.item_reviews",
+        },
+        { status: 402 },
+      );
+    }
+
+    if (
+      hasOverallReviews &&
+      body.overallReviewsEnabled &&
+      !(await allows(current.userId, "restaurant.reviews.overall"))
+    ) {
+      return NextResponse.json(
+        {
+          error: "plan_limit",
+          message: "This plan does not include experience reviews. Grant an override first.",
+          feature: "restaurant.reviews.overall",
+        },
+        { status: 402 },
+      );
+    }
+
     const restaurant = await prisma.restaurant.update({
       where: { id: restaurantId },
       data: {
         ...(hasOrdering ? { orderingEnabled: body.orderingEnabled } : {}),
         ...(hasCallWaiter ? { callWaiterEnabled: body.callWaiterEnabled } : {}),
+        ...(hasItemReviews ? { itemReviewsEnabled: body.itemReviewsEnabled } : {}),
+        ...(hasOverallReviews ? { overallReviewsEnabled: body.overallReviewsEnabled } : {}),
       },
       select: {
         id: true,
         name: true,
         orderingEnabled: true,
         callWaiterEnabled: true,
+        itemReviewsEnabled: true,
+        overallReviewsEnabled: true,
       },
     });
     const { invalidateRestaurant } = await import("@/lib/cache/invalidate");

@@ -72,6 +72,13 @@ type RawRestaurant = {
   orderingPaused?: boolean;
   orderingUnlocked?: boolean;
   callWaiterEnabled?: boolean;
+  itemReviewsEnabled?: boolean;
+  overallReviewsEnabled?: boolean;
+  showOverallRatingOnMenu?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
+  aiSuggestions?: boolean;
+  reviewSuggestionLanguage?: string;
   phone?: string | null;
   whatsapp?: string | null;
   email?: string | null;

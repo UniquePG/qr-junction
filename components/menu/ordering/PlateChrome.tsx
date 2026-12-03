@@ -9,6 +9,7 @@ import { waitLabel } from "@/lib/orders/eta";
 import type { LiveOrder, PlateLine } from "@/components/menu/ordering/PlateContext";
 import { usePlate } from "@/components/menu/ordering/PlateContext";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
+import { useMenuReview } from "@/components/menu/reviews/ReviewModal";
 
 type QuoteLine = {
   menuItemId: number;
@@ -187,6 +188,7 @@ export function PlateChrome({
   onCancelIdentity: () => void;
   onSend: () => void;
 }) {
+  const reviews = useMenuReview();
   const i18n = useMenuLocaleOptional();
   const t = i18n?.t;
   const [billBusyId, setBillBusyId] = useState<string | null>(null);
@@ -658,6 +660,9 @@ export function PlateChrome({
                       statusCopy={statusCopy}
                       billBusyId={billBusyId}
                       onDownloadBill={downloadGuestBill}
+                      onRate={reviews?.openDish}
+                      onRateVisit={reviews?.openOverall}
+                      dishReviewed={reviews?.dishReviewed}
                     />
                   ))}
                 </div>
@@ -683,6 +688,9 @@ export function PlateChrome({
                       statusCopy={statusCopy}
                       billBusyId={billBusyId}
                       onDownloadBill={downloadGuestBill}
+                      onRate={reviews?.openDish}
+                      onRateVisit={reviews?.openOverall}
+                      dishReviewed={reviews?.dishReviewed}
                     />
                   ))}
                 </div>
@@ -699,6 +707,14 @@ export function PlateChrome({
   );
 }
 
+function linesReviewed(
+  order: LiveOrder,
+  dishReviewed?: (orderItemId: number) => boolean,
+) {
+  const lines = order.items.filter((row) => row.orderItemId);
+  return lines.length > 0 && lines.every((row) => Boolean(row.review?.rating) || dishReviewed?.(row.orderItemId as number));
+}
+
 function GuestOrderCard({
   order,
   currencySymbol,
@@ -707,6 +723,9 @@ function GuestOrderCard({
   statusCopy,
   billBusyId,
   onDownloadBill,
+  onRate,
+  onRateVisit,
+  dishReviewed,
 }: {
   order: LiveOrder;
   currencySymbol: string;
@@ -715,6 +734,23 @@ function GuestOrderCard({
   statusCopy: (status: string, rejectReason?: string | null) => string;
   billBusyId: string | null;
   onDownloadBill: (order: LiveOrder) => void;
+  onRate?: (lines: Array<{
+    orderItemId: number;
+    menuItemId?: number | null;
+    name: string;
+    variantLabel?: string | null;
+    publicToken: string;
+    rating?: number | null;
+    feedback?: string | null;
+  }>, index: number) => void;
+  onRateVisit?: (request?: {
+    publicToken?: string | null;
+    guestName?: string;
+    guestPhone?: string;
+    rating?: number | null;
+    feedback?: string | null;
+  }) => void;
+  dishReviewed?: (orderItemId: number) => boolean;
 }) {
   const wait = waitLabel(order.expectedReadyAt, now);
   const terminal = order.status === "SERVED" || order.status === "REJECTED";
@@ -739,9 +775,22 @@ function GuestOrderCard({
                 {order.paidAt ? ` · Paid ${whenLabel(order.paidAt)}` : ""}
               </p>
             </div>
-            <p className="mt-1 text-[14px] font-bold leading-snug text-[#1C1410]">
-              {statusCopy(order.status, order.rejectReason)}
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p className="min-w-0 text-[14px] font-bold leading-snug text-[#1C1410]">
+                {statusCopy(order.status, order.rejectReason)}
+              </p>
+              {order.paidAt && order.digitalBillEnabled ? (
+                <button
+                  type="button"
+                  disabled={billBusyId === order.publicId}
+                  onClick={() => void onDownloadBill(order)}
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#1C1410] bg-[#1C1410] px-3 text-[12px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.12)_inset] disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {billBusyId === order.publicId ? "Preparing…" : "Download bill"}
+                </button>
+              ) : null}
+            </div>
             {order.customerName ? (
               <p className="mt-0.5 truncate text-[11px] text-[#8A7366]">
                 Ordered by <span className="font-semibold text-[#6B5A50]">{order.customerName}</span>
@@ -814,9 +863,34 @@ function GuestOrderCard({
                   {money(currencySymbol, item.unitPrice)} each
                 </p>
               </div>
-              <p className="shrink-0 pt-px text-right text-[13px] font-semibold tabular-nums text-[#1C1410]">
-                {money(currencySymbol, item.lineTotal)}
-              </p>
+              <div className="shrink-0 text-right">
+                <p className="pt-px text-[13px] font-semibold tabular-nums text-[#1C1410]">
+                  {money(currencySymbol, item.lineTotal)}
+                </p>
+                {order.status === "SERVED" && onRate && item.orderItemId && order.publicToken ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const lines = order.items
+                        .filter((row) => row.orderItemId)
+                        .map((row) => ({
+                          orderItemId: row.orderItemId as number,
+                          menuItemId: row.menuItemId,
+                          name: row.name,
+                          variantLabel: row.variantLabel,
+                          publicToken: order.publicToken,
+                          rating: row.review?.rating,
+                          feedback: row.review?.feedback,
+                        }));
+                      const index = lines.findIndex((row) => row.orderItemId === item.orderItemId);
+                      onRate(lines, index < 0 ? 0 : index);
+                    }}
+                    className="mt-1 cursor-pointer border-none bg-transparent p-0 text-[11px] font-semibold text-[#C4622D]"
+                  >
+                    {item.review?.rating || dishReviewed?.(item.orderItemId) ? "Reviewed" : "Rate"}
+                  </button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
@@ -839,19 +913,51 @@ function GuestOrderCard({
         </div>
       </div>
 
-      {order.paidAt && order.digitalBillEnabled ? (
+      {order.status === "SERVED" && onRate && order.publicToken ? (
         <div className="border-t border-[#EDE6DE] px-3.5 py-2.5">
           <button
             type="button"
-            disabled={billBusyId === order.publicId}
-            onClick={() => void onDownloadBill(order)}
-            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border-none bg-[#1C1410] text-[13px] font-semibold text-white disabled:opacity-50"
+            onClick={() => {
+              const lines = order.items
+                .filter((row) => row.orderItemId)
+                .map((row) => ({
+                  orderItemId: row.orderItemId as number,
+                  menuItemId: row.menuItemId,
+                  name: row.name,
+                  variantLabel: row.variantLabel,
+                  publicToken: order.publicToken,
+                  rating: row.review?.rating,
+                  feedback: row.review?.feedback,
+                }));
+              if (!lines.length) return;
+              const start = lines.findIndex((row) => !row.rating && !dishReviewed?.(row.orderItemId));
+              onRate(lines, start < 0 ? 0 : start);
+            }}
+            className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-full border border-[#E7DDD2] bg-white text-[13px] font-semibold text-[#1C1410]"
           >
-            <Download className="h-3.5 w-3.5" />
-            {billBusyId === order.publicId ? "Preparing…" : "Download bill"}
+            {linesReviewed(order, dishReviewed) ? "Dishes reviewed" : "Rate all dishes"}
           </button>
+          {onRateVisit ? (
+            <button
+              type="button"
+              onClick={() =>
+                onRateVisit({
+                  publicToken: order.publicToken,
+                  guestName: order.customerName || undefined,
+                  rating: order.experienceReview?.rating,
+                  feedback: order.experienceReview?.feedback,
+                })
+              }
+              className="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-full border-none bg-[#1C1410] text-[13px] font-semibold text-white"
+            >
+              {order.experienceReview?.rating
+                ? "You have already reviewed the restaurant"
+                : "Rate your dining experience"}
+            </button>
+          ) : null}
         </div>
       ) : null}
+
     </article>
   );
 }

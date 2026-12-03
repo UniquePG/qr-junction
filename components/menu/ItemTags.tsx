@@ -21,6 +21,7 @@ import {
 } from "@/lib/menu/item-config";
 import type { MenuItem } from "@/components/menu/types";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
+import { DishRatingBadge } from "@/components/menu/reviews/DishRatingBadge";
 import { OfferBadge } from "@/components/menu/offers/OfferBadge";
 import { useOfferTheme } from "@/components/menu/offers/OfferContext";
 
@@ -74,7 +75,12 @@ export function ItemTags({
   size = "sm",
   className = "",
 }: {
-  item: Pick<MenuItem, "isPopular" | "config"> & { id?: number };
+  item: Pick<MenuItem, "isPopular" | "config"> & {
+    id?: number;
+    showRatingOnMenu?: boolean;
+    ratingAvg?: number | null;
+    ratingCount?: number;
+  };
   hidePopular?: boolean;
   size?: "sm" | "md";
   className?: string;
@@ -87,6 +93,9 @@ export function ItemTags({
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
       {item.id != null ? <OfferBadge itemId={item.id} theme={theme} /> : null}
+      {item.showRatingOnMenu && item.ratingCount ? (
+        <DishRatingBadge rating={item.ratingAvg} count={item.ratingCount} />
+      ) : null}
       {tags.map((tag) => {
         const preset = presetForTag(tag);
         const tone = preset?.tone || "slate";

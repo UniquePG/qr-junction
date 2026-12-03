@@ -4,7 +4,7 @@ import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
 import MenuLanguagesPanel from "@/components/restaurant/MenuLanguagesPanel";
 import { useOrderAlerts } from "@/components/orders/OrderAlerts";
 import { restaurantService } from "@/lib/api";
-import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Volume2 } from "lucide-react";
+import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Star, Volume2 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
@@ -15,7 +15,13 @@ type SettingsState = {
   waiterSound: boolean;
   acceptingOrders: boolean;
   callWaiter: boolean;
+  itemReviewsActive: boolean;
+  overallReviewsActive: boolean;
+  showOverallRatingOnMenu: boolean;
+  reviewSuggestionLanguage: string;
 };
+
+type SuggestionLanguage = { code: string; label: string; nativeLabel: string };
 
 function Switch({
   checked,
@@ -169,7 +175,15 @@ export default function RestaurantSettingsPage() {
     waiterSound: false,
     acceptingOrders: true,
     callWaiter: true,
+    itemReviewsActive: true,
+    overallReviewsActive: true,
+    showOverallRatingOnMenu: false,
+    reviewSuggestionLanguage: "en",
   });
+  const [languages, setLanguages] = useState<SuggestionLanguage[]>([
+    { code: "en", label: "English", nativeLabel: "English" },
+    { code: "hinglish", label: "Hinglish", nativeLabel: "Hinglish" },
+  ]);
   const [digitalBillAllowed, setDigitalBillAllowed] = useState(false);
   const [canManageAcceptingOrders, setCanManageAcceptingOrders] = useState(false);
   const [orderingUnlocked, setOrderingUnlocked] = useState(false);
@@ -177,16 +191,27 @@ export default function RestaurantSettingsPage() {
   const [canManageCallWaiter, setCanManageCallWaiter] = useState(false);
   const [callWaiterUnlocked, setCallWaiterUnlocked] = useState(false);
   const [callWaiterAllowed, setCallWaiterAllowed] = useState(false);
+  const [canManageItemReviews, setCanManageItemReviews] = useState(false);
+  const [itemReviewsUnlocked, setItemReviewsUnlocked] = useState(false);
+  const [itemReviewsAllowed, setItemReviewsAllowed] = useState(false);
+  const [canManageOverallReviews, setCanManageOverallReviews] = useState(false);
+  const [overallReviewsUnlocked, setOverallReviewsUnlocked] = useState(false);
+  const [overallReviewsAllowed, setOverallReviewsAllowed] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const applySettingsResponse = (data: {
     settings?: Partial<SettingsState>;
-    entitlements?: { digitalBill?: boolean; ordering?: boolean; callWaiter?: boolean };
+    suggestionLanguages?: SuggestionLanguage[];
+    entitlements?: { digitalBill?: boolean; ordering?: boolean; callWaiter?: boolean; itemReviews?: boolean; overallReviews?: boolean };
     capabilities?: {
       orderingUnlocked?: boolean;
       canManageAcceptingOrders?: boolean;
       callWaiterUnlocked?: boolean;
       canManageCallWaiter?: boolean;
+      itemReviewsUnlocked?: boolean;
+      canManageItemReviews?: boolean;
+      overallReviewsUnlocked?: boolean;
+      canManageOverallReviews?: boolean;
     };
   }) => {
     setSettings({
@@ -195,7 +220,12 @@ export default function RestaurantSettingsPage() {
       waiterSound: Boolean(data.settings?.waiterSound),
       acceptingOrders: data.settings?.acceptingOrders !== false,
       callWaiter: data.settings?.callWaiter !== false,
+      itemReviewsActive: data.settings?.itemReviewsActive !== false,
+      overallReviewsActive: data.settings?.overallReviewsActive !== false,
+      showOverallRatingOnMenu: Boolean(data.settings?.showOverallRatingOnMenu),
+      reviewSuggestionLanguage: data.settings?.reviewSuggestionLanguage || "en",
     });
+    if (data.suggestionLanguages?.length) setLanguages(data.suggestionLanguages);
     setDigitalBillAllowed(Boolean(data.entitlements?.digitalBill));
     setOrderingAllowed(Boolean(data.entitlements?.ordering));
     setOrderingUnlocked(Boolean(data.capabilities?.orderingUnlocked));
@@ -203,6 +233,12 @@ export default function RestaurantSettingsPage() {
     setCallWaiterAllowed(Boolean(data.entitlements?.callWaiter));
     setCallWaiterUnlocked(Boolean(data.capabilities?.callWaiterUnlocked));
     setCanManageCallWaiter(Boolean(data.capabilities?.canManageCallWaiter));
+    setItemReviewsAllowed(Boolean(data.entitlements?.itemReviews));
+    setItemReviewsUnlocked(Boolean(data.capabilities?.itemReviewsUnlocked));
+    setCanManageItemReviews(Boolean(data.capabilities?.canManageItemReviews));
+    setOverallReviewsAllowed(Boolean(data.entitlements?.overallReviews));
+    setOverallReviewsUnlocked(Boolean(data.capabilities?.overallReviewsUnlocked));
+    setCanManageOverallReviews(Boolean(data.capabilities?.canManageOverallReviews));
   };
 
   const load = useCallback(async () => {
@@ -272,7 +308,7 @@ export default function RestaurantSettingsPage() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C4622D]">Restaurant</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#1C1410] sm:text-3xl">Settings</h1>
         <p className="mt-1 max-w-xl text-sm text-[#6B5A50]">
-          Manage guest languages, ordering, call waiter, and digital bills.
+          Manage guest languages, ordering, reviews, call waiter, and digital bills.
         </p>
       </div>
 
@@ -376,6 +412,98 @@ export default function RestaurantSettingsPage() {
               ) : null,
           }}
         />
+      </section>
+
+      <section className="mt-8 space-y-3">
+        <div className="mb-1 flex items-center gap-2 px-1">
+          <Star className="h-4 w-4 text-[#C4622D]" />
+          <h2 className="text-sm font-semibold text-[#1C1410]">Guest reviews</h2>
+        </div>
+        <SimpleToggleCard
+          title="Dish reviews after the plate is served"
+          description="Guests can rate each dish from a served order, with quick AI phrases in the language you choose."
+          checked={canManageItemReviews && settings.itemReviewsActive}
+          disabled={!canManageItemReviews}
+          busy={busyKey === "itemReviewsActive"}
+          onChange={(next) => void patch({ itemReviewsActive: next }, "itemReviewsActive")}
+          hint={
+            !canManageItemReviews ? (
+              !itemReviewsAllowed ? (
+                <span>
+                  Dish reviews are not on your plan.{" "}
+                  <Link href="/dashboard/restaurant/billing" className="font-semibold text-[#C4622D]">
+                    View plan
+                  </Link>
+                </span>
+              ) : !itemReviewsUnlocked ? (
+                <span>Dish reviews are not unlocked yet. Ask support or an admin to turn them on.</span>
+              ) : null
+            ) : null
+          }
+        />
+        <SimpleToggleCard
+          title="Overall dining experience"
+          description="Guests can rate the visit from the menu or after the order is served. This covers food, service, and the table experience."
+          checked={canManageOverallReviews && settings.overallReviewsActive}
+          disabled={!canManageOverallReviews}
+          busy={busyKey === "overallReviewsActive"}
+          onChange={(next) =>
+            void patch(
+              next
+                ? { overallReviewsActive: true }
+                : { overallReviewsActive: false, showOverallRatingOnMenu: false },
+              "overallReviewsActive",
+            )
+          }
+          hint={
+            !canManageOverallReviews ? (
+              !overallReviewsAllowed ? (
+                <span>
+                  Experience reviews are not on your plan.{" "}
+                  <Link href="/dashboard/restaurant/billing" className="font-semibold text-[#C4622D]">
+                    View plan
+                  </Link>
+                </span>
+              ) : !overallReviewsUnlocked ? (
+                <span>Experience reviews are not unlocked yet. Ask support or an admin to turn them on.</span>
+              ) : null
+            ) : null
+          }
+        />
+        <SimpleToggleCard
+          title="Show overall rating on the guest menu"
+          description="When on, diners see your average experience rating on the menu header. Individual dish ratings stay controlled on each dish."
+          checked={canManageOverallReviews && settings.overallReviewsActive && settings.showOverallRatingOnMenu}
+          disabled={!canManageOverallReviews || !settings.overallReviewsActive}
+          busy={busyKey === "showOverallRatingOnMenu"}
+          onChange={(next) => void patch({ showOverallRatingOnMenu: next }, "showOverallRatingOnMenu")}
+        />
+        <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4">
+          <p className="text-sm font-semibold text-[#1C1410]">AI suggestion language</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#6B5A50]">
+            Phrases guests can tap are written in this language. They can still edit the words before sending.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {languages.map((language) => {
+              const selected = settings.reviewSuggestionLanguage === language.code;
+              return (
+                <button
+                  key={language.code}
+                  type="button"
+                  disabled={busyKey === "reviewSuggestionLanguage"}
+                  onClick={() => void patch({ reviewSuggestionLanguage: language.code }, "reviewSuggestionLanguage")}
+                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                    selected
+                      ? "border-[#C4622D] bg-[#FFF4EC] text-[#C4622D]"
+                      : "border-[#E7DDD2] bg-white text-[#1C1410]"
+                  }`}
+                >
+                  {language.nativeLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       <section className="mt-8 space-y-3">

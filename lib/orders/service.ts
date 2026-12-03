@@ -44,6 +44,7 @@ const orderInclude = {
       quantity: true,
       menuItemId: true,
       offerIds: true,
+      dishReview: { select: { id: true, rating: true, feedback: true } },
     },
   },
   events: {
@@ -101,7 +102,12 @@ export function normalizeCustomerNote(raw: unknown) {
 
 export function toOrderDto(
   order: OrderDtoSource,
-  extras?: { publicToken?: boolean; history?: unknown[]; digitalBillEnabled?: boolean },
+  extras?: {
+    publicToken?: boolean;
+    history?: unknown[];
+    digitalBillEnabled?: boolean;
+    experienceReview?: { id: number; rating: number; feedback: string } | null;
+  },
 ) {
   const discount =
     "discount" in order && order.discount != null ? money(order.discount as Prisma.Decimal | number) : 0;
@@ -141,6 +147,8 @@ export function toOrderDto(
           ? money(item.listUnitPrice as Prisma.Decimal | number)
           : money(item.unitPrice);
       return {
+        orderItemId: "id" in item ? item.id : undefined,
+        menuItemId: "menuItemId" in item ? item.menuItemId : undefined,
         name: item.name,
         variantLabel: item.variantLabel,
         listUnitPrice: list,
@@ -148,8 +156,13 @@ export function toOrderDto(
         quantity: item.quantity,
         lineTotal: money(Number(item.unitPrice) * item.quantity),
         offerIds: "offerIds" in item ? item.offerIds : null,
+        review:
+          "dishReview" in item && item.dishReview
+            ? { id: item.dishReview.id, rating: item.dishReview.rating, feedback: item.dishReview.feedback }
+            : null,
       };
     }),
+    ...(extras?.experienceReview !== undefined ? { experienceReview: extras.experienceReview } : {}),
     ...(extras?.publicToken ? { publicToken: order.publicToken } : {}),
     ...(extras?.history ? { history: extras.history } : {}),
     ...(typeof extras?.digitalBillEnabled === "boolean"
@@ -422,8 +435,14 @@ export async function getOrderByToken(token: string) {
     },
   });
   if (!order) return null;
-  const digitalBillEnabled = await isDigitalBillEffective(order.restaurant.userId, order.restaurant.settings);
-  return toOrderDto(order, { publicToken: true, digitalBillEnabled });
+  const [digitalBillEnabled, experience] = await Promise.all([
+    isDigitalBillEffective(order.restaurant.userId, order.restaurant.settings),
+    prisma.restaurantExperienceReview.findUnique({
+      where: { orderId: order.id },
+      select: { id: true, rating: true, feedback: true },
+    }),
+  ]);
+  return toOrderDto(order, { publicToken: true, digitalBillEnabled, experienceReview: experience });
 }
 
 async function loadOwned(restaurantId: number, publicId: string) {
@@ -466,7 +485,7 @@ async function updateOwnedOrder(
   const updated = await prisma.menuOrder.update({
     where: { id },
     data,
-    include: listInclude,
+    include: orderInclude,
   });
   const count = await placedCount(restaurantId);
   broadcast(updated, "order.updated", count);
@@ -483,7 +502,7 @@ async function updateOwnedOrderPaid(
     prisma.menuOrder.update({
       where: { id },
       data: { paidAt: paid ? new Date() : null },
-      include: listInclude,
+      include: orderInclude,
     }),
     placedCount(restaurantId),
   ]);

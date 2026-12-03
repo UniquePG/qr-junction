@@ -34,12 +34,59 @@
 
   html {
     scroll-padding-top: var(--site-header-offset);
+    color: #334155;
   }
 
   body {
     background-color: #FFFFFF;
     color: #334155;
     font-family: Geist, Inter, sans-serif;
+  }
+
+  /*
+   * Thumb color is computed on each element from its own text color, then read
+   * by the scrollbar pseudo-element. Dark sidebars (light text) get a light
+   * thumb; cream, white, and slate pages get a thumb in that page's ink.
+   */
+  html,
+  body,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb, color-mix(in srgb, currentColor 72%, transparent)) transparent;
+    --scrollbar-thumb: color-mix(in srgb, currentColor 72%, transparent);
+    --scrollbar-thumb-hover: currentColor;
+  }
+
+  *::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    border-radius: 999px;
+    margin: 6px 0;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
   }
 }
 
@@ -166,6 +213,191 @@
   .menu-welcome-glow,
   .menu-welcome-progress {
     animation: none !important;
+  }
+}
+
+/* Guest menu review celebration */
+@keyframes qjConfetti {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) rotate(0deg) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--qj-x, 0px), var(--qj-y, 280px), 0) rotate(var(--qj-r, 540deg)) scale(1);
+  }
+}
+
+@keyframes qjBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes qjRingDraw {
+  from {
+    stroke-dashoffset: 302;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes qjHalo {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes qjSparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+@keyframes qjStarPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.2);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes qjRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qjSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes qjShine {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.qj-confetti {
+  position: absolute;
+  top: 0;
+  left: var(--qj-left, 50%);
+  width: var(--qj-w, 8px);
+  height: var(--qj-h, 14px);
+  border-radius: 2px;
+  background: var(--qj-c, #f0b429);
+  opacity: 0;
+  pointer-events: none;
+  animation: qjConfetti var(--qj-d, 2.2s) cubic-bezier(0.2, 0.7, 0.3, 1) var(--qj-delay, 0s) both;
+}
+
+.qj-badge-pop {
+  animation: qjBadgePop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.qj-ring-draw {
+  stroke-dasharray: 302;
+  stroke-dashoffset: 302;
+  animation: qjRingDraw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+
+.qj-halo {
+  animation: qjHalo 1.8s ease-out 0.35s infinite;
+}
+
+.qj-sparkle {
+  position: absolute;
+  opacity: 0;
+  animation: qjSparkle 1.6s ease-in-out var(--qj-delay, 0s) infinite;
+}
+
+.qj-star-pop {
+  opacity: 0;
+  animation: qjStarPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--qj-delay, 0s) both;
+}
+
+.qj-rise {
+  opacity: 0;
+  animation: qjRise 0.55s ease-out var(--qj-delay, 0s) both;
+}
+
+.qj-slide-in {
+  animation: qjSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.qj-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: qjShine 1.6s ease-in-out 0.9s 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qj-confetti,
+  .qj-badge-pop,
+  .qj-ring-draw,
+  .qj-halo,
+  .qj-sparkle,
+  .qj-star-pop,
+  .qj-rise,
+  .qj-slide-in,
+  .qj-shine::after {
+    animation: none !important;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  .qj-confetti,
+  .qj-halo,
+  .qj-sparkle {
+    display: none;
   }
 }
 

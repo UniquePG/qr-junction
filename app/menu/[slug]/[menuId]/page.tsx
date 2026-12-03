@@ -104,6 +104,25 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
   });
 
   // Serialize to plain JSON objects to prevent Next.js from throwing errors about passing Prisma Decimal/Date objects to Client Components
+  if (!guestRestaurant.itemReviewsEnabled) {
+    for (const category of menuData.categories) {
+      for (const item of category.items) {
+        item.showRatingOnMenu = false;
+        item.ratingAvg = null;
+        item.ratingCount = 0;
+      }
+    }
+  } else {
+    for (const category of menuData.categories) {
+      for (const item of category.items) {
+        if (!item.showRatingOnMenu) {
+          item.ratingAvg = null;
+          item.ratingCount = 0;
+        }
+      }
+    }
+  }
+
   const serializedRestaurant = JSON.parse(JSON.stringify(guestRestaurant));
   const serializedMenu = JSON.parse(JSON.stringify(menuData));
   const serializedOffers = JSON.parse(JSON.stringify(offers));

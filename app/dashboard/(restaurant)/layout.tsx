@@ -21,6 +21,7 @@ import {
   Store,
   Users,
   UtensilsCrossed,
+  Star,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -62,6 +63,7 @@ const ALL_ITEMS: SuiteNavItem[] = [
   { name: "Offers", href: "/dashboard/restaurant/offers", icon: Percent },
   { name: "Tables", href: "/dashboard/restaurant/tables", icon: QrCode, mobile: true },
   { name: "Orders", href: "/dashboard/restaurant/orders", icon: ClipboardList, mobile: true, center: true },
+  { name: "Reviews", href: "/dashboard/restaurant/reviews", icon: Star },
   { name: "Staff", href: "/dashboard/restaurant/staff", icon: Users },
   { name: "Logs", href: "/dashboard/restaurant/logs", icon: ScrollText },
   { name: "Profile", href: "/dashboard/restaurant/profile", icon: Store },

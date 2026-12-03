@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { allows, requireWritable } from "@/lib/billing/guard";
+import { resolveOne } from "@/lib/billing/resolve";
 import { prisma } from "@/lib/prisma";
+import { MENU_I18N_CODES } from "@/lib/menu/i18n/locales";
+import { isAllowedSuggestionLanguage, suggestionLanguageOptions } from "@/lib/reviews/languages";
 import { auditFromContext } from "@/lib/restaurant/audit";
-import { resolveCallWaiterGate, resolveOrderingGate } from "@/lib/restaurant/gates";
+import { resolveCallWaiterGate, resolveItemReviewsGate, resolveOrderingGate, resolveOverallReviewsGate } from "@/lib/restaurant/gates";
 import { restaurantAuth, restaurantErrorResponse } from "@/lib/restaurant/http";
 import {
   getRestaurantSettings,
@@ -17,6 +20,14 @@ export const dynamic = "force-dynamic";
 /** Day-to-day switches a floor manager can flip without full settings access. */
 const OPERATIONS_KEYS = new Set(["acceptingOrders", "callWaiter"]);
 
+async function menuLanguageCodes(ownerUserId: number) {
+  const feature = await resolveOne(ownerUserId, "restaurant.menu.languages");
+  if (!feature.shipped || !feature.enabled) return ["en"];
+  if (feature.quota < 0) return [...MENU_I18N_CODES];
+  const allowed = feature.allowlist.filter((code) => (MENU_I18N_CODES as readonly string[]).includes(code));
+  return allowed.length ? allowed : ["en"];
+}
+
 async function buildSettingsPayload(
   ownerUserId: number,
   restaurant: {
@@ -24,20 +35,35 @@ async function buildSettingsPayload(
     settings: unknown;
     orderingEnabled: boolean;
     callWaiterEnabled: boolean;
+    itemReviewsEnabled: boolean;
+    overallReviewsEnabled: boolean;
   },
 ) {
   const settings = getRestaurantSettings(restaurant.settings);
   const digitalBillAllowed = await allows(ownerUserId, "restaurant.orders.digital_bill");
-  const orderingGate = await resolveOrderingGate({
-    userId: ownerUserId,
-    orderingEnabled: restaurant.orderingEnabled,
-    settings: restaurant.settings,
-  });
-  const callWaiterGate = await resolveCallWaiterGate({
-    userId: ownerUserId,
-    callWaiterEnabled: restaurant.callWaiterEnabled,
-    settings: restaurant.settings,
-  });
+  const [orderingGate, callWaiterGate, itemReviews, overallReviews, languages] = await Promise.all([
+    resolveOrderingGate({
+      userId: ownerUserId,
+      orderingEnabled: restaurant.orderingEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveCallWaiterGate({
+      userId: ownerUserId,
+      callWaiterEnabled: restaurant.callWaiterEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveItemReviewsGate({
+      userId: ownerUserId,
+      itemReviewsEnabled: restaurant.itemReviewsEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveOverallReviewsGate({
+      userId: ownerUserId,
+      overallReviewsEnabled: restaurant.overallReviewsEnabled,
+      settings: restaurant.settings,
+    }),
+    menuLanguageCodes(ownerUserId),
+  ]);
 
   return {
     success: true as const,
@@ -46,11 +72,17 @@ async function buildSettingsPayload(
       digitalBill: digitalBillAllowed ? settings.digitalBill : false,
       acceptingOrders: orderingGate.canManageAcceptingOrders ? settings.acceptingOrders : false,
       callWaiter: callWaiterGate.canManageCallWaiter ? settings.callWaiter : false,
+      itemReviewsActive: itemReviews.canManage ? settings.itemReviewsActive : false,
+      overallReviewsActive: overallReviews.canManage ? settings.overallReviewsActive : false,
+      showOverallRatingOnMenu: overallReviews.canManage ? settings.showOverallRatingOnMenu : false,
     },
+    suggestionLanguages: suggestionLanguageOptions(languages),
     entitlements: {
       digitalBill: digitalBillAllowed,
       ordering: orderingGate.planAllows,
       callWaiter: callWaiterGate.planAllows,
+      itemReviews: itemReviews.planAllows,
+      overallReviews: overallReviews.planAllows,
     },
     capabilities: {
       orderingUnlocked: orderingGate.unlocked,
@@ -61,6 +93,14 @@ async function buildSettingsPayload(
       canManageCallWaiter: callWaiterGate.canManageCallWaiter,
       callWaiterEffective: callWaiterGate.effective,
       callWaiterReason: callWaiterGate.reason,
+      itemReviewsUnlocked: itemReviews.unlocked,
+      canManageItemReviews: itemReviews.canManage,
+      itemReviewsEffective: itemReviews.effective,
+      itemReviewsReason: itemReviews.reason,
+      overallReviewsUnlocked: overallReviews.unlocked,
+      canManageOverallReviews: overallReviews.canManage,
+      overallReviewsEffective: overallReviews.effective,
+      overallReviewsReason: overallReviews.reason,
     },
   };
 }
@@ -75,6 +115,8 @@ export async function GET(request: Request) {
       settings: ctx.restaurant.settings,
       orderingEnabled: ctx.restaurant.orderingEnabled,
       callWaiterEnabled: ctx.restaurant.callWaiterEnabled,
+      itemReviewsEnabled: ctx.restaurant.itemReviewsEnabled,
+      overallReviewsEnabled: ctx.restaurant.overallReviewsEnabled,
     };
 
     const { cacheGetJson, cacheSetJson } = await import("@/lib/cache/redis");
@@ -112,12 +154,25 @@ export async function PATCH(request: Request) {
       settings: ctx.restaurant.settings,
       orderingEnabled: ctx.restaurant.orderingEnabled,
       callWaiterEnabled: ctx.restaurant.callWaiterEnabled,
+      itemReviewsEnabled: ctx.restaurant.itemReviewsEnabled,
+      overallReviewsEnabled: ctx.restaurant.overallReviewsEnabled,
     };
 
     const patch: Partial<RestaurantSettings> = {};
     for (const [key, value] of Object.entries(body)) {
       if (!isKnownSettingsKey(key)) {
         return NextResponse.json({ error: `Unknown setting: ${key}` }, { status: 400 });
+      }
+      if (key === "reviewSuggestionLanguage") {
+        if (typeof value !== "string" || !value.trim()) {
+          return NextResponse.json({ error: "Choose a suggestion language." }, { status: 400 });
+        }
+        const languages = await menuLanguageCodes(ctx.ownerUserId);
+        if (!isAllowedSuggestionLanguage(value, languages)) {
+          return NextResponse.json({ error: "That language is not on this plan." }, { status: 403 });
+        }
+        patch.reviewSuggestionLanguage = value.trim().toLowerCase();
+        continue;
       }
       if (typeof value !== "boolean") {
         return NextResponse.json({ error: `${key} must be a boolean.` }, { status: 400 });
@@ -173,6 +228,34 @@ export async function PATCH(request: Request) {
       }
     }
 
+    if (typeof patch.itemReviewsActive === "boolean") {
+      const gate = await resolveItemReviewsGate({
+        userId: ctx.ownerUserId,
+        itemReviewsEnabled: restaurant.itemReviewsEnabled,
+        settings: restaurant.settings,
+      });
+      if (!gate.canManage) {
+        return NextResponse.json(
+          { error: "Dish reviews are not unlocked for this restaurant yet.", code: "ITEM_REVIEWS_LOCKED" },
+          { status: 403 },
+        );
+      }
+    }
+
+    if (typeof patch.overallReviewsActive === "boolean" || typeof patch.showOverallRatingOnMenu === "boolean") {
+      const gate = await resolveOverallReviewsGate({
+        userId: ctx.ownerUserId,
+        overallReviewsEnabled: restaurant.overallReviewsEnabled,
+        settings: restaurant.settings,
+      });
+      if (!gate.canManage) {
+        return NextResponse.json(
+          { error: "Experience reviews are not unlocked for this restaurant yet.", code: "OVERALL_REVIEWS_LOCKED" },
+          { status: 403 },
+        );
+      }
+    }
+
     const next = mergeRestaurantSettings(restaurant.settings, patch);
     await prisma.restaurant.update({
       where: { id: restaurant.id },
@@ -197,6 +280,8 @@ export async function PATCH(request: Request) {
       settings: next,
       orderingEnabled: restaurant.orderingEnabled,
       callWaiterEnabled: restaurant.callWaiterEnabled,
+      itemReviewsEnabled: restaurant.itemReviewsEnabled,
+      overallReviewsEnabled: restaurant.overallReviewsEnabled,
     });
     return NextResponse.json(payload);
   } catch (error) {

@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   Sparkles,
   Eye,
+  Star,
   Settings,
   FolderClosed,
   Palette,
@@ -28,6 +29,7 @@ import {
 import { toast } from '@/lib/toast';
 import CustomizableQRCode from '@/components/CustomizableQRCode';
 import QRDesignModal from '@/components/QRDesignModal';
+import { DishReviewsSidebar } from '@/components/restaurant/DishReviewsSidebar';
 import MenuLayoutPicker from '@/components/menu/MenuLayoutPicker';
 import { getMenuTheme } from '@/components/menu/themeCatalog';
 import { ItemTags } from '@/components/menu/ItemTags';
@@ -72,6 +74,9 @@ interface MenuItem {
   isNonVeg: boolean;
   isVegan: boolean;
   isPopular: boolean;
+  showRatingOnMenu?: boolean;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   order: number;
 }
 
@@ -138,6 +143,7 @@ export default function MenuManagementPage() {
   const [togglingItemId, setTogglingItemId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [copiedMenuId, setCopiedMenuId] = useState(false);
+  const [reviewItemId, setReviewItemId] = useState<number | null>(null);
   const [customTagDraft, setCustomTagDraft] = useState('');
 
   const handleCopyMenuUrl = (shortCode: string) => {
@@ -1069,6 +1075,12 @@ export default function MenuManagementPage() {
                                 ) : null}
                               </div>
                               <div className="mt-1.5 flex flex-wrap gap-1">
+                                {item.ratingCount ? (
+                                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                    <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                                    {Number(item.ratingAvg || 0).toFixed(1)} ({item.ratingCount})
+                                  </span>
+                                ) : null}
                                 {item.isVeg ? (
                                   <span className="inline-flex items-center gap-1 rounded-md border border-emerald-100 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                                     <VegMark /> Veg
@@ -1141,6 +1153,14 @@ export default function MenuManagementPage() {
                               </button>
                               <button type="button" aria-label="Move down" onClick={() => handleReorderItems(activeCategory.items, index, 'down')} disabled={index === activeCategory.items.length - 1} className={iconBtn}>
                                 <ArrowDown className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Dish reviews"
+                                onClick={() => setReviewItemId(item.id)}
+                                className={`${iconBtn} hover:text-[#C4622D]`}
+                              >
+                                <Star className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
@@ -1339,6 +1359,23 @@ export default function MenuManagementPage() {
       ) : null}
 
       {/* Add / Edit menu item sidebar */}
+      {reviewItemId ? (
+        <DishReviewsSidebar
+          itemId={reviewItemId}
+          onClose={() => setReviewItemId(null)}
+          onVisibility={(show) => {
+            setCategories((current) =>
+              current.map((category) => ({
+                ...category,
+                items: category.items.map((item) =>
+                  item.id === reviewItemId ? { ...item, showRatingOnMenu: show } : item,
+                ),
+              })),
+            );
+          }}
+        />
+      ) : null}
+
       {showItemModal && editingItem && (
         <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-labelledby="item-editor-title">
           <button

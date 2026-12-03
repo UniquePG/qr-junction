@@ -60,6 +60,7 @@ export const endpoints = {
     menu: "/api/restaurant/menu",
     categories: "/api/restaurant/categories",
     items: "/api/restaurant/items",
+    itemReviews: (id: string | number) => `/api/restaurant/items/${id}/reviews`,
     generateImage: "/api/restaurant/items/generate-image",
     tables: "/api/restaurant/tables",
     stats: "/api/restaurant/stats",
@@ -80,6 +81,12 @@ export const endpoints = {
     staffRole: (id: string | number) => `/api/restaurant/staff/roles/${id}`,
     staffPermissions: "/api/restaurant/staff/permissions",
     logs: "/api/restaurant/logs",
+    reviews: "/api/restaurant/reviews",
+    reviewInsights: "/api/restaurant/reviews/insights",
+  },
+  publicReviews: {
+    collection: "/api/public/restaurant-reviews",
+    suggestions: "/api/public/restaurant-reviews/suggestions",
   },
   admin: {
     me: "/api/admin/me",
