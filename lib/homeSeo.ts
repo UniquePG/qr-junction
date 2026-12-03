@@ -1,94 +1,91 @@
 export const HOME_TITLE =
-  'Free QR Code Generator | Create QR Code Online - QR Junction';
+  'QR Menu for Restaurants in India & Free QR Code Generator | QR Junction';
 
 export const HOME_DESCRIPTION =
-  'Free QR code generator for a restaurant menu, Google review QR, digital visiting card, and dynamic campaign QR codes. Change the link after print and collect leads. No signup for a website, Wi-Fi, or vCard.';
+  'Make a QR menu for your restaurant in 1 minute. Digital menu in Hindi & English, table ordering, call waiter and sales analytics. Free QR code generator, no signup.';
 
 export const HOME_KEYWORDS =
-  'free QR code generator, restaurant QR code menu, Google review QR code, dynamic QR code, QR code campaign, QR lead capture, digital business card QR, create QR code online, QR Junction';
+  'QR menu for restaurants, QR code menu India, digital menu for restaurants, restaurant QR code menu, QR code ordering system, restaurant management system, contactless menu, call waiter QR, digital menu card, QR menu software, Google review QR code, free QR code generator, create QR code online, dynamic QR code, QR Junction';
+
+export const HOME_HOW_TO_NAME = 'How to create a QR menu for your restaurant';
+
+export const HOME_HOW_TO_DESCRIPTION =
+  'Turn a paper restaurant menu into a digital QR menu in about a minute, or create a free static QR code online with QR Junction.';
 
 export const HOME_HOW_TO = [
   {
-    title: 'Pick what the scan should do',
-    text: 'A restaurant usually wants a live menu. A shop usually wants a Google review QR, a visiting card, or a dynamic code for a campaign. A website or Wi-Fi code is a separate job. One job per square works better than stuffing everything into one code.',
+    title: 'Photograph or upload your paper menu',
+    text: 'Open the restaurant suite and upload a photo or PDF of the menu card you already print. Dish names, prices and veg / non-veg marks come back as a list you can correct before any guest sees it.',
   },
   {
-    title: 'Enter the live destination',
-    text: 'Paste an https link, SSID and password, phone number with country code, or your Google review URL. Test that destination on your own phone first.',
+    title: 'Approve your digital menu',
+    text: 'Check categories, prices and portion sizes, add dish photos, and hide a sold-out dish any time. Guests open a fast phone page — not a PDF they have to pinch and zoom.',
   },
   {
-    title: 'Style it for print, then scan-test',
-    text: 'Keep dark dots on a light background. Add a logo only if the code still scans. Open the camera on an iPhone and an Android before you send a file to print.',
+    title: 'Print a table QR and scan-test it',
+    text: 'Keep the QR about 4–5 cm on a matte table tent with a white border. Test it with an iPhone and an Android camera before the printer runs the whole batch.',
   },
   {
-    title: 'Download PNG or SVG',
-    text: 'PNG is fine for WhatsApp and Instagram. SVG is the file you send a printer for visiting cards, table tents, and boards so the pattern does not blur.',
+    title: 'Or download a free QR code',
+    text: 'For a website, Wi-Fi, WhatsApp or visiting card, use the free QR code generator with no signup. Download PNG or SVG and scan-test it the same way.',
   },
 ];
 
 export const HOME_FAQS: { q: string; a: string }[] = [
   {
-    q: 'Can I create a QR code online for free?',
-    a: 'Yes. This is a free QR code generator. Create a QR code online in your browser: pick a type (URL, Wi-Fi, vCard, WhatsApp, and others), fill the field, customise if you want, and download PNG or SVG. Static codes need no signup. Scan with your phone camera before you print.',
+    q: 'How do I turn my paper menu into a QR menu?',
+    a: 'Photograph the menu card or upload the PDF in the restaurant suite. We read the dish names, prices and veg marks and show you the list before guests see it. Most menus are ready to check in about a minute. Print one QR for each table. When a price changes, edit the menu — the printed QR stays exactly the same.',
   },
   {
-    q: 'Is this a QR code maker with no signup?',
-    a: 'Yes. This QR code maker needs no signup for a static code. You generate, style, and download without an account. Create an account only if you want scan analytics or an editable destination after print. We do not watermark the static download.',
+    q: 'How much does a QR menu cost for a restaurant in India?',
+    a: 'You can start free and try one small menu. Paid plans add menu edits after publishing, more dishes, live table orders, Hindi and other regional menu languages, and staff logins. Plans are priced in rupees — see the pricing page for the current rates. You never pay per scan for a static QR code.',
   },
   {
-    q: 'What is a QR code?',
-    a: 'A QR code is a two-dimensional barcode (ISO/IEC 18004) that a phone camera can read. It can store a website, Wi-Fi login, contact file, or short text. After you scan it, iPhone and Android show a banner so you can open the link, join the network, or save the contact.',
+    q: 'Do my guests need to install an app to see the QR menu?',
+    a: 'No. Guests open the phone camera on any iPhone or Android, point it at the table QR and tap the banner. The menu opens in the browser as a fast web page. There is nothing to download and no login for the guest.',
   },
   {
-    q: 'Do free QR codes expire?',
-    a: 'A static QR code from this generator does not expire. The pattern is the data. If you encoded a website that you later delete, the code still scans and then hits a dead page. Dynamic codes in the dashboard stay editable until you change or remove them.',
+    q: 'Can my QR menu show in Hindi and other Indian languages?',
+    a: 'Yes. A menu can show in English, and paid plans add Hindi and Marathi. The top plan adds Gujarati, Bengali, Tamil and Telugu. The guest picks a language from a small switch at the top of the menu, so one QR serves every table.',
   },
   {
-    q: 'Can I make a QR code for Wi-Fi?',
-    a: 'Yes. Use the Wi-Fi generator, enter the network name (SSID), password, and WPA/WPA2 in most homes and cafes. iPhone and Android cameras offer Join. Put the code on a table tent instead of writing the password on a board.',
+    q: 'Can guests order from the table and call a waiter?',
+    a: 'Yes. Guests add dishes to a plate, see the GST and total, add a note like “less spicy, no onion”, and send the order to the kitchen. A Call waiter button on the menu alerts your floor staff with the table number. Table ordering is on paid plans and Call waiter is on the top plan.',
   },
   {
-    q: 'How do I scan a QR code on iPhone or Android?',
-    a: 'Open the built-in Camera app, point it at the code, and tap the banner. You do not need a third-party scanner on current iOS or Android. For Wi-Fi codes, the phone asks you to join the network rather than opening a website.',
+    q: 'Is QR Junction a full restaurant POS or management system?',
+    a: 'It is a lightweight restaurant management system built around the QR menu: menus, tables, live orders, call waiter, staff logins, a GST line on the plate and sales analytics in one dashboard. It is not a full POS, and it does not replace your kitchen printer or your accounting software, so you can keep the billing counter you already use.',
   },
   {
-    q: 'What size should I print a QR code?',
-    a: 'Keep at least 2 cm on a visiting card, 3–5 cm on a flyer or table tent, and larger on a shop board (about 1 cm of code width per 10 cm of scan distance). Leave a white quiet zone around the pattern. Matte stock scans better than glossy laminate.',
+    q: 'Can I change prices and dishes without reprinting the QR?',
+    a: 'Yes, on paid plans. The QR on the table points to your live menu, not to a fixed file. Change a price, add a dish, hide a sold-out item or switch to the dinner menu, and every printed QR shows the update straight away.',
   },
   {
-    q: 'What is the difference between a static and a dynamic QR code?',
-    a: 'Dynamic QR code vs static: static bakes the URL or Wi-Fi payload into the image and works without our servers. Dynamic points at a short link you can retarget and measure — that is also an editable QR code, a changeable QR code link after print. Use static for a stable page; use dynamic if the offer, menu, or number will change.',
+    q: 'Is it only for restaurants, or also for cafes, dhabas and bakeries?',
+    a: 'It works for any place that serves from a menu: restaurants, cafes, dhabas, bakeries, sweet shops, juice bars, food courts and hotel dining rooms. Use one QR for the whole place or a separate QR on every table. You can run several menus, for example breakfast, lunch and dinner.',
   },
   {
-    q: 'What is an editable QR code?',
-    a: 'An editable QR code is a dynamic short link. The printed square stays; you change the destination later. You cannot edit a static PNG or a Wi-Fi payload after print. Create editable QR codes from the dashboard after you register.',
-  },
-  {
-    q: 'Can I put a logo in the QR code?',
-    a: 'Yes, in the advanced generator. Raise error correction so cameras can still read the covered modules. Do not invert colours or drop a dark code on a photo. If a mid-range Android fails the scan, remove the logo or print the code larger.',
-  },
-  {
-    q: 'Is QR Junction free? Do I need to register?',
-    a: 'This QR code maker is free for static codes and needs no signup. Generating and downloading PNG or SVG does not require a login. Create an account if you want scan analytics, editable destinations, restaurant menus, or review flows. We do not put a watermark on the static download.',
-  },
-  {
-    q: 'Which QR code should a restaurant or shop use?',
-    a: 'Restaurants: photograph the paper menu in the restaurant suite and print one QR per table. The phone opens today’s dishes and prices, not a PDF. Reviews: one review QR at the counter after payment, so the guest can write a Google review with optional wording help. Other owners: a vCard QR on the visiting card. Do not print one mystery square for all three jobs.',
-  },
-  {
-    q: 'How do I turn a paper menu into a QR menu?',
-    a: 'Photograph the menu, or upload the PDF, in the restaurant suite. We read dish names and prices and show you the list before guests see it. Most menus are ready to check in under a minute. Print one QR for the table. When a price changes, edit the menu. The printed square stays.',
+    q: 'How do I get more Google reviews with a QR code?',
+    a: 'Put a review QR on the bill folder or table tent. The guest scans it, picks a star rating, and can use a short draft written for that visit — they edit every word or write their own. The code then opens your real Google review page. You read the private notes in an inbox.',
   },
   {
     q: 'What is a dynamic QR code?',
-    a: 'A dynamic QR code is a short link you can change after the square is printed. The poster stays. You point it at a new page and see scans in your account. Put a different code on the window, the flyer, and the counter, then group them in one campaign. A static code cannot be edited and needs no signup.',
+    a: 'A dynamic QR is a short link you can change after the square is printed. The poster stays. You point it at a new page and see scans in your account. Put a different code on the window, flyer and counter, then group them in one campaign.',
   },
   {
     q: 'Can one campaign have several QR codes and collect leads?',
-    a: 'Yes. A campaign is a named group of dynamic QR codes, with optional start and end dates. Each code keeps its own scans, so you can tell the window from the flyer. A landing page can ask for a name, email, and phone. That lead is saved with the campaign and the code that was scanned. You can add a note and a status in the lead list.',
+    a: 'Yes. A campaign holds several dynamic QR codes, with optional start and end dates. Each code keeps its own scans. A landing page can ask for a name, email and phone, and the lead is saved with the campaign and the exact code that was scanned.',
   },
   {
-    q: 'What is an AI review QR code?',
-    a: 'A guest scans the code, picks a star rating, and can use a short draft written for that visit. They edit every word, or ignore the draft and write their own. You read the notes in an inbox, and the code can open your real Google review page.',
+    q: 'Is this a free QR code generator with no signup?',
+    a: 'Yes for static codes. Create a website, Wi-Fi, vCard or WhatsApp QR code in the browser and download PNG or SVG with no account. The restaurant QR menu, review inbox, dynamic links and campaigns need an account because those stay editable after print.',
+  },
+  {
+    q: 'Can I create a QR code online for free?',
+    a: 'Yes. This is a free QR code generator. Pick a type, fill the field, customise the colours if you want, and download PNG or SVG. Static codes need no signup. Scan with your phone camera before you print.',
+  },
+  {
+    q: 'What size should I print a QR code?',
+    a: 'Keep at least 2 cm on a visiting card, 3–5 cm on a flyer or table tent, and larger on a shop board. Leave a white quiet zone around it. Matte stock scans better than glossy laminate.',
   },
 ];

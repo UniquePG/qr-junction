@@ -51,10 +51,10 @@ export default function BlogSection() {
             Resources
           </span>
           <h2 className="text-3.5xl font-extrabold text-[#001B50] mt-4 mb-4 tracking-tight leading-tight">
-            Latest Marketing &amp; Tech Insights
+            QR menu guides and QR code tips for owners
           </h2>
           <p className="text-slate-650 max-w-2xl mx-auto text-sm leading-relaxed">
-            Discover guides, strategies, and best practices for dynamic QR tracking, UTM conversions, and customer experience mapping.
+            Practical reads for restaurant and business owners in India: QR menu vs paper menu, table ordering, call waiter, Google reviews, and dynamic QR codes.
           </p>
         </div>
 

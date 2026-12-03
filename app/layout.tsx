@@ -41,7 +41,7 @@ export const metadata: Metadata = {
         url: "https://www.qrjunction.in/NewLogo/logo-192x192.png",
         width: 192,
         height: 192,
-        alt: "QR Junction - Free QR Code Generator Tool",
+        alt: "QR Junction - QR menu for restaurants and free QR code generator",
       },
     ],
     locale: "en_IN",
@@ -99,7 +99,7 @@ export default function RootLayout({
             "operatingSystem": "All",
             "url": "https://www.qrjunction.in/",
             "alternateName": ["Free QR Code Generator", "QR Code Maker"],
-            "description": "Create a QR code online with QR Junction, a free QR code generator. QR code maker with no signup for static codes. URLs, Wi-Fi, vCards, WhatsApp, PDFs, restaurant menus, and Google reviews.",
+            "description": "QR Junction is a QR menu and restaurant ordering platform for Indian restaurants, with a free QR code generator. Make a digital menu, take table orders, call a waiter, and create QR codes online with no signup for static codes: URLs, Wi-Fi, vCards, WhatsApp, PDFs, and Google reviews.",
             "image": "https://www.qrjunction.in/NewLogo/logo-192x192.png",
             "author": {
               "@type": "Organization",
@@ -116,7 +116,7 @@ export default function RootLayout({
             "legalName": "QR Junction",
             "url": "https://www.qrjunction.in/",
             "logo": "https://www.qrjunction.in/NewLogo/logo-192x192.png",
-            "description": "QR Junction is a free QR code generator built in India. Create a QR code online for a website, Wi-Fi, vCard, WhatsApp, PDF, menu, or Google Review and download PNG or SVG. QR code maker, no signup for static codes.",
+            "description": "QR Junction is a QR menu and restaurant ordering platform built in India, with a free QR code generator. Turn a paper menu into a digital menu, or create a QR code online for a website, Wi-Fi, vCard, WhatsApp, PDF, or Google Review and download PNG or SVG. No signup for static codes.",
             "email": "qrjunction1@gmail.com",
             "areaServed": "IN",
             "address": {
@@ -152,7 +152,7 @@ export default function RootLayout({
             "operatingSystem": "Web",
             "url": "https://www.qrjunction.in/",
             "alternateName": "Free QR Code Generator",
-            "description": "Create a QR code online with this free QR code generator. QR code maker, no signup for static URLs, Wi-Fi, contacts, social profiles, PDFs, and menus, with optional scan tracking.",
+            "description": "QR menu software for restaurants in India: digital menu, QR code table ordering, call waiter, staff logins and sales analytics. Also a free QR code generator with no signup for static URLs, Wi-Fi, contacts, PDFs, and menus, with optional scan tracking.",
             "image": "https://www.qrjunction.in/NewLogo/logo-192x192.png",
             "author": {
               "@type": "Organization",
