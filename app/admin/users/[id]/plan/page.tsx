@@ -9,6 +9,7 @@ import { formatRupees, rupeeInputValue } from "@/lib/billing/money";
 import { SUITE_LABELS, presentFeature, usageLabel } from "@/lib/billing/present";
 import { useParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 type Feature = {
   key: string;
@@ -73,34 +74,39 @@ export default function AdminUserPlanPage() {
   const [message, setMessage] = useState("");
   const [notifyCustomer, setNotifyCustomer] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [addingOverride, setAddingOverride] = useState(false);
+  const [removingOverrideId, setRemovingOverrideId] = useState<string | null>(null);
   const [overrideKey, setOverrideKey] = useState("");
   const [overrideLimit, setOverrideLimit] = useState<LimitDraft>({ enabled: true, quota: 0, allowlist: [], config: null });
   const [endsAt, setEndsAt] = useState("");
   const [note, setNote] = useState("");
 
-  const load = () => {
-    adminService.userSubscription<Payload>(params.id).then((payload) => {
-      setData(payload);
-      const subscription = payload.billing.subscription;
-      setPlanCode(payload.billing.plan?.code || "free");
-      setStatus(subscription?.status || "ACTIVE");
-      setInterval(subscription?.interval || "");
-      setPeriodEnd(subscription?.currentPeriodEnd ? subscription.currentPeriodEnd.slice(0, 16) : "");
-      setGraceDays(String(subscription?.graceDays ?? 7));
-      setLockedPrice(payload.billing.plan?.lockedPricePaise != null ? rupeeInputValue(payload.billing.plan.lockedPricePaise) : "");
-      const first = payload.billing.features[0];
-      setOverrideKey((current) => current || first?.key || "");
-      if (first && !overrideKey) {
-        setOverrideLimit({ enabled: first.enabled, quota: first.quota, allowlist: first.allowlist || [], config: asConfig(first.config) });
-      }
-    }).catch(() => setMessage("Subscription did not load."));
+  const load = async () => {
+    const payload = await adminService.userSubscription<Payload>(params.id);
+    setData(payload);
+    const subscription = payload.billing.subscription;
+    setPlanCode(payload.billing.plan?.code || "free");
+    setStatus(subscription?.status || "ACTIVE");
+    setInterval(subscription?.interval || "");
+    setPeriodEnd(subscription?.currentPeriodEnd ? subscription.currentPeriodEnd.slice(0, 16) : "");
+    setGraceDays(String(subscription?.graceDays ?? 7));
+    setLockedPrice(payload.billing.plan?.lockedPricePaise != null ? rupeeInputValue(payload.billing.plan.lockedPricePaise) : "");
+    const first = payload.billing.features[0];
+    setOverrideKey((current) => current || first?.key || "");
+    setOverrideLimit((current) => {
+      if (overrideKey || !first) return current;
+      return { enabled: first.enabled, quota: first.quota, allowlist: first.allowlist || [], config: asConfig(first.config) };
+    });
   };
 
   useEffect(() => {
     adminService.user<{ user?: { name?: string; email?: string } }>(params.id)
       .then((result) => setUserName(result.user?.name || result.user?.email || "Account"))
       .catch(() => setUserName("Account"));
-    load();
+    load().catch(() => {
+      setMessage("Subscription did not load.");
+      toast.error("Subscription did not load.");
+    });
   }, [params.id]);
 
   const choosePlan = (code: string) => {
@@ -138,20 +144,26 @@ export default function AdminUserPlanPage() {
         setMessage("Subscription saved.");
       }
       setNotifyCustomer(false);
-      load();
+      try {
+        await load();
+      } catch {
+        toast.error("Subscription saved, but the page did not refresh. Reload to see it.");
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save.");
+      const text = error instanceof Error ? error.message : "Could not save.";
+      setMessage(text);
+      toast.error(text);
     } finally {
       setSaving(false);
     }
   };
 
   const selectedFeature = data?.billing.features.find((feature) => feature.key === overrideKey);
+  const overrideBusy = addingOverride || removingOverrideId != null;
 
   const addOverride = async () => {
-    if (!selectedFeature) return;
-    setSaving(true);
-    setMessage("");
+    if (!selectedFeature || overrideBusy) return;
+    setAddingOverride(true);
     try {
       await adminService.addOverride(params.id, {
         featureKey: overrideKey,
@@ -164,22 +176,34 @@ export default function AdminUserPlanPage() {
       });
       setNote("");
       setEndsAt("");
-      setMessage("Override added.");
-      load();
+      toast.success(`${selectedFeature.label} override added.`);
+      try {
+        await load();
+      } catch {
+        toast.error("Override saved, but the page did not refresh. Reload to see it.");
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not add the override.");
+      toast.error(error instanceof Error ? error.message : "Could not add the override.");
     } finally {
-      setSaving(false);
+      setAddingOverride(false);
     }
   };
 
   const removeOverride = async (overrideId: string) => {
-    setMessage("");
+    if (overrideBusy) return;
+    setRemovingOverrideId(overrideId);
     try {
       await adminService.removeOverride(params.id, overrideId);
-      load();
+      toast.success("Override removed.");
+      try {
+        await load();
+      } catch {
+        toast.error("Override removed, but the page did not refresh. Reload to see it.");
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not remove the override.");
+      toast.error(error instanceof Error ? error.message : "Could not remove the override.");
+    } finally {
+      setRemovingOverrideId(null);
     }
   };
 
@@ -312,7 +336,14 @@ export default function AdminUserPlanPage() {
                     {override.note ? ` · ${override.note}` : ""}
                   </p>
                 </div>
-                <button type="button" onClick={() => removeOverride(override.id)} className="text-sm font-semibold text-red-600">Remove</button>
+                <button
+                  type="button"
+                  disabled={overrideBusy}
+                  onClick={() => removeOverride(override.id)}
+                  className="text-sm font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {removingOverrideId === override.id ? "Removing…" : "Remove"}
+                </button>
               </div>
             );
           })}
@@ -346,7 +377,14 @@ export default function AdminUserPlanPage() {
               <input className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Founding restaurant, promo, support" />
             </label>
           </div>
-          <button type="button" disabled={saving} onClick={addOverride} className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#001B50]">Add override</button>
+          <button
+            type="button"
+            disabled={overrideBusy || !selectedFeature}
+            onClick={addOverride}
+            className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#001B50] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {addingOverride ? "Adding override…" : "Add override"}
+          </button>
         </div>
       </section>
     </div>

@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ArrowUpRight,
   CreditCard,
   LayoutDashboard,
   QrCode,
@@ -18,7 +19,7 @@ import {
   Layout,
   Settings,
   Star,
-  Utensils,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import Image from 'next/image';
@@ -36,16 +37,20 @@ const navLinks = [
 
 const suites = [
   {
-    name: 'Review QR',
-    href: '/dashboard/reviews',
-    detail: 'Ratings, inbox, and insights',
-    icon: Star,
-  },
-  {
     name: 'Restaurant QR',
     href: '/dashboard/restaurant',
-    detail: 'Menus, tables, and scans',
-    icon: Utensils,
+    detail: 'Live menu, tables & guest orders',
+    tag: 'Dining',
+    icon: UtensilsCrossed,
+    theme: 'restaurant' as const,
+  },
+  {
+    name: 'Review QR',
+    href: '/dashboard/reviews',
+    detail: 'Collect ratings & grow Google reviews',
+    tag: 'Feedback',
+    icon: Star,
+    theme: 'reviews' as const,
   },
 ];
 
@@ -104,24 +109,12 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
           </Link>
         );
       })}
-      <p className="px-4 pt-4 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Suites</p>
-      {suites.map((suite) => {
-        const Icon = suite.icon;
-        return (
-          <Link
-            key={suite.href}
-            href={suite.href}
-            onClick={onNavigate}
-            className="flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white no-underline"
-          >
-            <Icon className="w-5 h-5 text-primary" />
-            <span>
-              <span className="block text-sm font-semibold text-[#001B50]">{suite.name}</span>
-              <span className="block text-[11px] text-slate-500">{suite.detail}</span>
-            </span>
-          </Link>
-        );
-      })}
+      <p className="px-4 pt-5 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Suites</p>
+      <div className="mb-14 space-y-3 bg-transparent">
+        {suites.map((suite) => (
+          <SuiteCard key={suite.href} suite={suite} onNavigate={onNavigate} />
+        ))}
+      </div>
     </>
   );
 
@@ -209,5 +202,120 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
         </div>
       )}
     </div>
+  );
+}
+
+function SuiteCard({
+  suite,
+  onNavigate,
+}: {
+  suite: (typeof suites)[number];
+  onNavigate?: () => void;
+}) {
+  const Icon = suite.icon;
+  const reviews = suite.theme === 'reviews';
+
+  return (
+    <Link
+      href={suite.href}
+      onClick={onNavigate}
+      className={`group relative block overflow-hidden rounded-2xl border no-underline transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 ${
+        reviews
+          ? 'border-[#F5C518]/70 bg-gradient-to-br from-[#FFF9E8] via-white to-[#FFF3CC] hover:border-[#F5C518] hover:shadow-[0_6px_18px_rgba(245,197,24,0.28)]'
+          : 'border-[#E0B896] bg-gradient-to-br from-[#FFF8F1] via-[#FFF4EB] to-[#FFE8D4] hover:border-[#C4622D]/70 hover:shadow-[0_8px_22px_rgba(196,98,45,0.22)]'
+      }`}
+    >
+      {/* Soft shine wash */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 ${
+          reviews
+            ? 'bg-[radial-gradient(ellipse_at_top_right,rgba(255,236,160,0.55),transparent_55%)]'
+            : 'bg-[radial-gradient(ellipse_at_top_right,rgba(255,210,170,0.65),transparent_55%)]'
+        }`}
+      />
+      {/* Sweeping shine on hover */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute -inset-y-4 -left-1/2 w-1/2 skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/55 to-transparent opacity-0 transition-all duration-700 group-hover:left-[120%] group-hover:opacity-100`}
+      />
+
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 h-1.5 ${
+          reviews
+            ? 'bg-gradient-to-r from-[#F5C518] via-[#FFD84D] to-[#001B50]'
+            : 'bg-gradient-to-r from-[#C4622D] via-[#E08A4F] to-[#F0B429]'
+        }`}
+      />
+
+      {reviews ? (
+        <span aria-hidden className="pointer-events-none absolute right-3 top-4 flex items-center gap-0.5">
+          {[0, 1, 2, 3, 4].map((star) => (
+            <Star
+              key={star}
+              className={`h-2.5 w-2.5 ${star < 4 ? 'fill-[#F5C518] text-[#F5C518]' : 'fill-transparent text-[#F5C518]/45'}`}
+            />
+          ))}
+        </span>
+      ) : (
+        <span aria-hidden className="pointer-events-none absolute right-3 top-4 grid grid-cols-2 gap-1 opacity-60">
+          {[0, 1, 2, 3].map((cell) => (
+            <span
+              key={cell}
+              className="h-1.5 w-1.5 rounded-[2px] bg-gradient-to-br from-[#E08A4F] to-[#C4622D] shadow-[0_0_6px_rgba(224,138,79,0.55)]"
+            />
+          ))}
+        </span>
+      )}
+
+      <span className="relative flex items-start gap-3 px-3.5 pb-3.5 pt-4">
+        <span
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+            reviews
+              ? 'bg-gradient-to-br from-[#FFE566] to-[#F5C518] text-[#001B50] shadow-[0_4px_12px_rgba(245,197,24,0.45)]'
+              : 'bg-gradient-to-br from-[#E08A4F] via-[#C4622D] to-[#8A3F1A] text-white shadow-[0_4px_14px_rgba(196,98,45,0.45)] ring-1 ring-white/40'
+          }`}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br from-white/35 via-transparent to-transparent"
+          />
+          <Icon className={`relative h-5 w-5 ${reviews ? 'fill-[#001B50]' : ''}`} strokeWidth={2.1} />
+          {reviews ? (
+            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#001B50] shadow">
+              <Star className="h-2.5 w-2.5 fill-[#F5C518] text-[#F5C518]" />
+            </span>
+          ) : (
+            <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1C1410] text-[#F6E7D4] shadow ring-1 ring-[#E08A4F]/50">
+              <QrCode className="h-2.5 w-2.5" />
+            </span>
+          )}
+        </span>
+
+        <span className="min-w-0 flex-1 pt-0.5">
+          <span
+            className={`mb-1 inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] ${
+              reviews ? 'bg-[#F5C518]/20 text-[#8A6200]' : 'bg-[#C4622D]/15 text-[#8A3F1A]'
+            }`}
+          >
+            {suite.tag}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className={`block text-[13px] font-semibold tracking-tight ${reviews ? 'text-[#001B50]' : 'text-[#2A1810]'}`}>
+              {suite.name}
+            </span>
+            <ArrowUpRight
+              className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+                reviews ? 'text-[#D4A017]' : 'text-[#C4622D]'
+              }`}
+            />
+          </span>
+          <span className={`mt-0.5 block text-[11px] leading-snug ${reviews ? 'text-slate-600' : 'text-[#6B5A50]'}`}>
+            {suite.detail}
+          </span>
+        </span>
+      </span>
+    </Link>
   );
 }
