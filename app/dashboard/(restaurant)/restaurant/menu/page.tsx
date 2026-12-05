@@ -55,7 +55,7 @@ function VegMark() {
 function NonVegMark() {
   return (
     <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] border-red-600 bg-white" aria-hidden>
-      <span className="mb-px h-0 w-0 border-x-[3px] border-b-[5px] border-x-transparent border-b-red-600" />
+      <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
     </span>
   );
 }

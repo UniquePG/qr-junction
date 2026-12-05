@@ -499,7 +499,6 @@ export function PlateProvider({
   return (
     <PlateContext.Provider value={enabled ? api : { ...api, enabled: false }}>
       {children}
-      {showDefaultChrome ? <div className="h-24" /> : null}
       {showDefaultChrome ? (
         <PlateChrome
           count={count}

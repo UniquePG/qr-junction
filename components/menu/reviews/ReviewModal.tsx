@@ -302,7 +302,7 @@ function ReviewModal({
       ? line?.variantLabel || `Dish ${request.index + 1} of ${request.lines.length}`
       : restaurantName;
   const savedMessage =
-    request.scope === "dish" ? "You have already reviewed this dish." : "You have already reviewed the restaurant.";
+    request.scope === "dish" ? "Already reviewed this dish." : "Already reviewed.";
 
   const loadSuggestions = useCallback(
     async (nextRating: number) => {

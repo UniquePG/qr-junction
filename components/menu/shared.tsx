@@ -39,7 +39,7 @@ export function DietMark({ item, size = "sm" }: { item: MenuItem; size?: "sm" | 
   if (item.isNonVeg) {
     return (
       <span className={`${box} rounded border border-red-500 flex items-center justify-center shrink-0 bg-white/90`} aria-label="Non-veg">
-        <span className={`${inner} bg-red-500 rotate-45`} />
+        <span className={`${inner} rounded-full bg-red-500`} />
       </span>
     );
   }

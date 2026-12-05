@@ -108,7 +108,7 @@ function NonVegIcon() {
       className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-red-700 bg-white"
       aria-hidden
     >
-      <span className="mb-px h-0 w-0 border-x-[2.5px] border-b-[4.5px] border-x-transparent border-b-red-700" />
+      <span className="h-1.5 w-1.5 rounded-full bg-red-700" />
     </span>
   );
 }

@@ -950,9 +950,7 @@ function GuestOrderCard({
               }
               className="mt-2 inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-full border-none bg-[#1C1410] text-[13px] font-semibold text-white"
             >
-              {order.experienceReview?.rating
-                ? "You have already reviewed the restaurant"
-                : "Rate your dining experience"}
+              {order.experienceReview?.rating ? "Already reviewed" : "Rate your dining experience"}
             </button>
           ) : null}
         </div>

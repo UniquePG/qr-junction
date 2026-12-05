@@ -26,104 +26,104 @@ const baseDiet = (type: "ALL" | "VEG" | "NON_VEG", active: boolean, on: string, 
 export function getThemeChrome(theme: string): ThemeChrome {
   if (theme === "gourmet") {
     return {
-      page: "bg-[#0c0d10] text-[#eaeaea]",
-      card: "bg-[#13151b] border-amber-900/10 text-white",
-      title: "text-amber-500 font-serif font-black",
-      sticky: "bg-[#0c0d10]/95 border-slate-900/80",
-      input: "bg-[#13151b] border-slate-800 focus:ring-amber-500/20 focus:border-amber-500 text-white placeholder-slate-600",
-      footer: "border-slate-900 bg-[#0c0d10] text-slate-500",
-      empty: "bg-[#13151b] border-slate-900 text-slate-300",
-      menuChip: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+      page: "bg-[#0f0d0b] text-[#f3ebe0]",
+      card: "bg-[#161310] border-[#d4c4a0]/15 text-[#f3ebe0]",
+      title: "text-[#d4c4a0] font-serif font-black",
+      sticky: "bg-[#0f0d0b]/95 border-[#2a241c]",
+      input: "bg-[#161310] border-[#2a241c] focus:ring-[#d4c4a0]/20 focus:border-[#d4c4a0] text-[#f3ebe0] placeholder-[#9a9084]",
+      footer: "border-[#2a241c] bg-[#0f0d0b] text-[#9a9084]",
+      empty: "bg-[#161310] border-[#2a241c] text-[#f3ebe0]",
+      menuChip: "bg-[#d4c4a0]/12 text-[#d4c4a0] border-[#d4c4a0]/30",
       catPill: (active) =>
-        active ? "bg-amber-500 text-slate-950 border-amber-500 font-bold" : "bg-[#13151b] border-slate-800 text-slate-400",
+        active ? "bg-[#d4c4a0] text-[#0f0d0b] border-[#d4c4a0] font-bold" : "bg-[#161310] border-[#d4c4a0]/25 text-[#d4c4a0]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-amber-500 text-slate-950 border-transparent font-bold", "bg-[#13151b] border-slate-800 text-slate-400"),
+        baseDiet(type, active, "bg-[#d4c4a0] text-[#0f0d0b] border-transparent font-bold", "bg-[#161310] border border-[#d4c4a0]/25 text-[#d4c4a0]"),
       popularPill: (active) =>
-        active ? "bg-amber-500 text-slate-950 border-transparent font-bold" : "bg-[#13151b] border border-slate-800 text-amber-500",
-      modal: "bg-[#13151b] text-white border border-slate-800",
-      modalMuted: "text-slate-400",
+        active ? "bg-[#d4c4a0] text-[#0f0d0b] border-transparent font-bold" : "bg-[#161310] border border-[#d4c4a0]/30 text-[#d4c4a0]",
+      modal: "bg-[#161310] text-[#f3ebe0] border border-[#d4c4a0]/15",
+      modalMuted: "text-[#9a9084]",
     };
   }
 
   if (theme === "street") {
     return {
-      page: "bg-[#fffdf9] text-slate-800",
-      card: "bg-white border-orange-100 text-slate-900",
-      title: "text-orange-600 font-black",
-      sticky: "bg-[#fffdf9]/95 border-orange-100/50",
-      input: "bg-white border-orange-100 focus:ring-orange-500/20 focus:border-orange-500 text-slate-800",
-      footer: "border-orange-100 bg-white text-slate-400",
-      empty: "bg-white border-orange-100 text-slate-800",
-      menuChip: "bg-orange-500/10 text-orange-700 border-orange-500/20",
+      page: "bg-[#f4ebe0] text-[#2a211c]",
+      card: "bg-[#fffaf4] border-[#2a211c]/10 text-[#2a211c]",
+      title: "text-[#a84b2f] font-black",
+      sticky: "bg-[#f4ebe0]/95 border-[#2a211c]/10",
+      input: "bg-[#fffaf4] border-[#2a211c]/12 focus:ring-[#a84b2f]/20 focus:border-[#a84b2f] text-[#2a211c]",
+      footer: "border-[#2a211c]/10 bg-[#e8ddd0] text-[#6b5c50]",
+      empty: "bg-[#fffaf4] border-[#2a211c]/10 text-[#2a211c]",
+      menuChip: "bg-[#2a211c] text-[#fffaf4] border-[#2a211c]",
       catPill: (active) =>
-        active ? "bg-orange-500 text-white border-transparent" : "bg-white border-orange-100 text-orange-950",
+        active ? "bg-[#a84b2f] text-[#fffaf4] border-[#a84b2f]" : "bg-[#fffaf4] border-[#2a211c]/15 text-[#2a211c]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-orange-500 text-white border-transparent font-bold", "bg-white border border-orange-100 text-orange-950"),
+        baseDiet(type, active, "bg-[#a84b2f] text-[#fffaf4] border-transparent font-bold", "bg-[#fffaf4] border border-[#2a211c]/15 text-[#2a211c]"),
       popularPill: (active) =>
-        active ? "bg-orange-500 text-white border-transparent font-bold" : "bg-white border border-orange-100 text-amber-600",
-      modal: "bg-white text-slate-800",
-      modalMuted: "text-slate-500",
+        active ? "bg-[#c9a24d] text-[#2a211c] border-transparent font-bold" : "bg-[#fffaf4] border border-[#c9a24d] text-[#8a6a20]",
+      modal: "bg-[#fffaf4] text-[#2a211c]",
+      modalMuted: "text-[#6b5c50]",
     };
   }
 
   if (theme === "premium") {
     return {
-      page: "bg-[#FCFAF2] text-slate-800",
-      card: "bg-[#FCFAF2] border-amber-200 text-slate-900",
-      title: "text-amber-950 font-serif font-black",
-      sticky: "bg-[#FCFAF2]/95 border-amber-200/30",
-      input: "bg-[#fcfbf7] border-amber-200 focus:ring-amber-500/20 focus:border-amber-700 text-slate-800",
-      footer: "border-amber-100 bg-[#FCFAF2] text-slate-400",
-      empty: "bg-[#FCFAF4] border-amber-200 text-slate-800",
-      menuChip: "bg-amber-50 text-amber-900 border-amber-200",
+      page: "bg-[#faf3ee] text-[#5a3a32]",
+      card: "bg-[#fff9f5] border-[#e2c4b0]/70 text-[#5a3a32]",
+      title: "text-[#5a3a32] font-serif font-black",
+      sticky: "bg-[#faf3ee]/95 border-[#e2c4b0]/50",
+      input: "bg-[#fff9f5] border-[#e2c4b0] focus:ring-[#c4876a]/25 focus:border-[#c4876a] text-[#5a3a32] placeholder-[#8a6e64]",
+      footer: "border-[#e2c4b0]/55 bg-[#f3e7df] text-[#8a6e64]",
+      empty: "bg-[#fff9f5] border-[#e2c4b0]/70 text-[#5a3a32]",
+      menuChip: "bg-[#9c4a56] text-[#fff9f5] border-[#9c4a56]",
       catPill: (active) =>
-        active ? "bg-amber-900 text-white border-amber-900" : "bg-[#FCFAF4] border-amber-200 text-amber-900",
+        active ? "bg-[#9c4a56] text-[#fff9f5] border-[#9c4a56] font-bold" : "bg-[#fff9f5] border-[#e2c4b0] text-[#5a3a32]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-amber-900 text-white border-transparent", "bg-[#FCFAF4] border border-amber-200 text-amber-900"),
+        baseDiet(type, active, "bg-[#9c4a56] text-[#fff9f5] border-transparent font-bold", "bg-[#fff9f5] border border-[#e2c4b0] text-[#5a3a32]"),
       popularPill: (active) =>
-        active ? "bg-amber-800 text-white border-transparent font-bold" : "bg-[#FCFAF4] border border-amber-200 text-amber-800",
-      modal: "bg-[#FCFAF4] text-slate-800",
-      modalMuted: "text-slate-600",
+        active ? "bg-[#c4876a] text-[#fff9f5] border-transparent font-bold" : "bg-[#fff9f5] border border-[#c4876a]/55 text-[#9c4a56]",
+      modal: "bg-[#fff9f5] text-[#5a3a32]",
+      modalMuted: "text-[#8a6e64]",
     };
   }
 
   if (theme === "cafe") {
     return {
-      page: "bg-[#faf6f0] text-slate-850",
-      card: "bg-white border-2 border-slate-900 shadow-[4px_4px_0px_#1e293b]",
-      title: "text-slate-950 font-black",
-      sticky: "bg-[#faf6f0]/95 border-slate-900/10",
-      input: "bg-white border-2 border-slate-900 focus:ring-2 focus:ring-slate-900 text-slate-900",
-      footer: "border-slate-900 bg-[#faf6f0] text-slate-500",
-      empty: "bg-white border-2 border-slate-900 text-slate-800",
-      menuChip: "bg-amber-400 text-slate-950 border-slate-900",
+      page: "bg-[#f3ebe3] text-[#3d2a1c]",
+      card: "bg-[#fffaf5] border-[#6f4e37]/15 text-[#3d2a1c]",
+      title: "text-[#6f4e37] font-serif font-black",
+      sticky: "bg-[#f3ebe3]/95 border-[#6f4e37]/12",
+      input: "bg-[#fffaf5] border-[#6f4e37]/18 focus:ring-[#6f4e37]/20 focus:border-[#6f4e37] text-[#3d2a1c]",
+      footer: "border-[#6f4e37]/12 bg-[#e8ddd2] text-[#7a6554]",
+      empty: "bg-[#fffaf5] border-[#6f4e37]/15 text-[#3d2a1c]",
+      menuChip: "bg-[#6f4e37] text-[#fffaf5] border-[#6f4e37]",
       catPill: (active) =>
-        active ? "bg-slate-950 text-white border-slate-950" : "bg-white border-2 border-slate-900 text-slate-950",
+        active ? "bg-[#6f4e37] text-[#fffaf5] border-[#6f4e37]" : "bg-[#fffaf5] border-[#6f4e37]/25 text-[#3d2a1c]",
       dietPill: (type, active) =>
-        active ? "bg-slate-950 text-white border-2 border-slate-900" : "bg-white border-2 border-slate-900 text-slate-950",
+        baseDiet(type, active, "bg-[#6f4e37] text-[#fffaf5] border-transparent", "bg-[#fffaf5] border border-[#6f4e37]/25 text-[#3d2a1c]"),
       popularPill: (active) =>
-        active ? "bg-amber-400 text-slate-950 border-2 border-slate-900 font-bold" : "bg-white border-2 border-slate-900 text-amber-700",
-      modal: "bg-white text-slate-800 border-2 border-slate-900",
-      modalMuted: "text-slate-600",
+        active ? "bg-[#c4a484] text-[#3d2a1c] border-transparent font-bold" : "bg-[#fffaf5] border border-[#c4a484] text-[#6f4e37]",
+      modal: "bg-[#fffaf5] text-[#3d2a1c]",
+      modalMuted: "text-[#7a6554]",
     };
   }
 
   if (theme === "editorial") {
     return {
-      page: "bg-[#f3eee4] text-[#2b241c]",
+      page: "bg-[#efe7da] text-[#2b241c]",
       card: "bg-[#faf6ee] border-[#d8cfc0] text-[#2b241c]",
       title: "text-[#2b241c] font-serif font-black",
-      sticky: "bg-[#f3eee4]/95 border-[#d8cfc0]",
-      input: "bg-[#faf6ee] border-[#d8cfc0] focus:ring-[#8a6a3b]/20 focus:border-[#8a6a3b] text-[#2b241c]",
-      footer: "border-[#d8cfc0] bg-[#efe8da] text-[#6d6356]",
+      sticky: "bg-[#efe7da]/95 border-[#d8cfc0]",
+      input: "bg-[#faf6ee] border-[#d8cfc0] focus:ring-[#b42318]/15 focus:border-[#8a6a3b] text-[#2b241c]",
+      footer: "border-[#d8cfc0] bg-[#e7dfd0] text-[#6d6356]",
       empty: "bg-[#faf6ee] border-[#d8cfc0] text-[#2b241c]",
-      menuChip: "bg-[#2b241c] text-[#f3eee4] border-[#2b241c]",
+      menuChip: "bg-[#2b241c] text-[#faf6ee] border-[#2b241c]",
       catPill: (active) =>
-        active ? "bg-[#2b241c] text-[#f3eee4] border-[#2b241c]" : "bg-transparent border-[#2b241c] text-[#2b241c]",
+        active ? "bg-[#2b241c] text-[#faf6ee] border-[#2b241c]" : "bg-[#faf6ee] border-[#2b241c]/40 text-[#2b241c]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#2b241c] text-[#f3eee4] border-transparent", "bg-transparent border border-[#2b241c] text-[#2b241c]"),
+        baseDiet(type, active, "bg-[#2b241c] text-[#faf6ee] border-transparent", "bg-[#faf6ee] border border-[#2b241c]/40 text-[#2b241c]"),
       popularPill: (active) =>
-        active ? "bg-[#8a6a3b] text-white border-transparent" : "bg-transparent border border-[#8a6a3b] text-[#8a6a3b]",
+        active ? "bg-[#b42318] text-white border-transparent" : "bg-[#faf6ee] border border-[#b42318]/50 text-[#b42318]",
       modal: "bg-[#faf6ee] text-[#2b241c]",
       modalMuted: "text-[#6d6356]",
     };
@@ -131,18 +131,18 @@ export function getThemeChrome(theme: string): ThemeChrome {
 
   if (theme === "ticket") {
     return {
-      page: "bg-[#e9dfc8] text-[#1c1914]",
+      page: "bg-[#e4d8bc] text-[#1c1914]",
       card: "bg-[#f7f1df] border-[#c9b78a] text-[#1c1914]",
       title: "text-[#1c1914] font-black uppercase tracking-wider",
-      sticky: "bg-[#e9dfc8]/95 border-[#c9b78a]",
+      sticky: "bg-[#e4d8bc]/95 border-[#c9b78a]",
       input: "bg-[#f7f1df] border-[#c9b78a] focus:ring-[#b42318]/20 focus:border-[#b42318] text-[#1c1914] font-mono",
-      footer: "border-[#c9b78a] bg-[#e9dfc8] text-[#6b6250]",
+      footer: "border-[#c9b78a] bg-[#dccfb3] text-[#6b6250]",
       empty: "bg-[#f7f1df] border-[#c9b78a] text-[#1c1914]",
       menuChip: "bg-[#b42318] text-white border-[#b42318]",
       catPill: (active) =>
-        active ? "bg-[#1c1914] text-[#f7f1df] border-[#1c1914]" : "bg-[#f7f1df] border-[#1c1914] text-[#1c1914]",
+        active ? "bg-[#1c1914] text-[#f7f1df] border-[#1c1914]" : "bg-[#f7f1df] border-[#1c1914]/50 text-[#1c1914]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#1c1914] text-[#f7f1df] border-transparent", "bg-[#f7f1df] border border-[#1c1914] text-[#1c1914]"),
+        baseDiet(type, active, "bg-[#1c1914] text-[#f7f1df] border-transparent", "bg-[#f7f1df] border border-[#1c1914]/50 text-[#1c1914]"),
       popularPill: (active) =>
         active ? "bg-[#b42318] text-white border-transparent" : "bg-[#f7f1df] border border-[#b42318] text-[#b42318]",
       modal: "bg-[#f7f1df] text-[#1c1914]",
@@ -152,81 +152,81 @@ export function getThemeChrome(theme: string): ThemeChrome {
 
   if (theme === "neon") {
     return {
-      page: "bg-[#0a0612] text-[#f5f0ff]",
-      card: "bg-[#140c22] border-[#3a1d55] text-[#f5f0ff]",
+      page: "bg-[#080510] text-[#f5f0ff]",
+      card: "bg-[#12091f] border-[#3a1d55] text-[#f5f0ff]",
       title: "text-[#ff4d9a] font-black",
-      sticky: "bg-[#0a0612]/95 border-[#2a1540]",
-      input: "bg-[#140c22] border-[#3a1d55] focus:ring-[#2de2e6]/30 focus:border-[#2de2e6] text-white placeholder-slate-500",
-      footer: "border-[#2a1540] bg-[#0a0612] text-slate-500",
-      empty: "bg-[#140c22] border-[#3a1d55] text-[#f5f0ff]",
+      sticky: "bg-[#080510]/95 border-[#2a1540]",
+      input: "bg-[#12091f] border-[#3a1d55] focus:ring-[#2de2e6]/30 focus:border-[#2de2e6] text-white placeholder-slate-500",
+      footer: "border-[#2a1540] bg-[#080510] text-slate-500",
+      empty: "bg-[#12091f] border-[#3a1d55] text-[#f5f0ff]",
       menuChip: "bg-[#ff4d9a]/15 text-[#ff4d9a] border-[#ff4d9a]/40",
       catPill: (active) =>
-        active ? "bg-[#ff4d9a] text-[#0a0612] border-[#ff4d9a]" : "bg-[#140c22] border-[#3a1d55] text-[#c9b6e0]",
+        active ? "bg-[#ff4d9a] text-[#0a0612] border-[#ff4d9a]" : "bg-[#12091f] border-[#3a1d55] text-[#c9b6e0]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#2de2e6] text-[#0a0612] border-transparent font-bold", "bg-[#140c22] border border-[#3a1d55] text-[#c9b6e0]"),
+        baseDiet(type, active, "bg-[#2de2e6] text-[#0a0612] border-transparent font-bold", "bg-[#12091f] border border-[#3a1d55] text-[#c9b6e0]"),
       popularPill: (active) =>
-        active ? "bg-[#ff4d9a] text-[#0a0612] border-transparent font-bold" : "bg-[#140c22] border border-[#ff4d9a]/40 text-[#ff4d9a]",
-      modal: "bg-[#140c22] text-[#f5f0ff] border border-[#3a1d55]",
+        active ? "bg-[#ff4d9a] text-[#0a0612] border-transparent font-bold" : "bg-[#12091f] border border-[#ff4d9a]/40 text-[#ff4d9a]",
+      modal: "bg-[#12091f] text-[#f5f0ff] border border-[#3a1d55]",
       modalMuted: "text-[#c9b6e0]",
     };
   }
 
   if (theme === "thali") {
     return {
-      page: "bg-[#f6ead8] text-[#3d2414]",
-      card: "bg-[#fff6ea] border-[#e2c39a] text-[#3d2414]",
+      page: "bg-[#f3e2c8] text-[#3d2414]",
+      card: "bg-[#fff8ee] border-[#d4a017]/40 text-[#3d2414]",
       title: "text-[#8b3d12] font-black",
-      sticky: "bg-[#f6ead8]/95 border-[#e2c39a]",
-      input: "bg-[#fff6ea] border-[#e2c39a] focus:ring-[#c45c26]/20 focus:border-[#c45c26] text-[#3d2414]",
-      footer: "border-[#e2c39a] bg-[#efe0c8] text-[#7a5a3a]",
-      empty: "bg-[#fff6ea] border-[#e2c39a] text-[#3d2414]",
+      sticky: "bg-[#f3e2c8]/95 border-[#e2c39a]",
+      input: "bg-[#fff8ee] border-[#e2c39a] focus:ring-[#c45c26]/20 focus:border-[#c45c26] text-[#3d2414]",
+      footer: "border-[#e2c39a] bg-[#e8d4b4] text-[#7a5a3a]",
+      empty: "bg-[#fff8ee] border-[#d4a017]/35 text-[#3d2414]",
       menuChip: "bg-[#c45c26] text-white border-[#c45c26]",
       catPill: (active) =>
-        active ? "bg-[#c45c26] text-white border-[#c45c26]" : "bg-[#fff6ea] border-[#c45c26] text-[#8b3d12]",
+        active ? "bg-[#c45c26] text-white border-[#c45c26]" : "bg-[#fff8ee] border-[#d4a017]/55 text-[#8b3d12]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#c45c26] text-white border-transparent", "bg-[#fff6ea] border border-[#c45c26] text-[#8b3d12]"),
+        baseDiet(type, active, "bg-[#c45c26] text-white border-transparent", "bg-[#fff8ee] border border-[#c45c26]/50 text-[#8b3d12]"),
       popularPill: (active) =>
-        active ? "bg-[#d4a017] text-[#3d2414] border-transparent font-bold" : "bg-[#fff6ea] border border-[#d4a017] text-[#8b3d12]",
-      modal: "bg-[#fff6ea] text-[#3d2414]",
+        active ? "bg-[#d4a017] text-[#3d2414] border-transparent font-bold" : "bg-[#fff8ee] border border-[#d4a017] text-[#8b3d12]",
+      modal: "bg-[#fff8ee] text-[#3d2414]",
       modalMuted: "text-[#7a5a3a]",
     };
   }
 
   if (theme === "garden") {
     return {
-      page: "bg-[#eef4ea] text-[#243026]",
-      card: "bg-[#f7fbf4] border-[#c5d4bf] text-[#243026]",
+      page: "bg-[#e7f0e2] text-[#243026]",
+      card: "bg-[#fbfef8] border-[#c5d4bf] text-[#243026]",
       title: "text-[#2f5d3a] font-serif font-black",
-      sticky: "bg-[#eef4ea]/95 border-[#c5d4bf]",
-      input: "bg-[#f7fbf4] border-[#c5d4bf] focus:ring-[#2f5d3a]/20 focus:border-[#2f5d3a] text-[#243026]",
-      footer: "border-[#c5d4bf] bg-[#e4eee0] text-[#5b6b5d]",
-      empty: "bg-[#f7fbf4] border-[#c5d4bf] text-[#243026]",
+      sticky: "bg-[#e7f0e2]/95 border-[#c5d4bf]",
+      input: "bg-[#fbfef8] border-[#c5d4bf] focus:ring-[#2f5d3a]/20 focus:border-[#2f5d3a] text-[#243026] placeholder-[#8a9e72]/70",
+      footer: "border-[#c5d4bf] bg-[#dce8d6] text-[#5b6b5d]",
+      empty: "bg-[#fbfef8] border-[#c5d4bf] text-[#243026]",
       menuChip: "bg-[#2f5d3a] text-[#f7fbf4] border-[#2f5d3a]",
       catPill: (active) =>
-        active ? "bg-[#2f5d3a] text-[#f7fbf4] border-[#2f5d3a]" : "bg-[#f7fbf4] border-[#2f5d3a]/40 text-[#2f5d3a]",
+        active ? "bg-[#2f5d3a] text-[#f7fbf4] border-[#2f5d3a]" : "bg-[#fbfef8] border-[#2f5d3a]/35 text-[#2f5d3a]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#2f5d3a] text-[#f7fbf4] border-transparent", "bg-[#f7fbf4] border border-[#2f5d3a]/40 text-[#2f5d3a]"),
+        baseDiet(type, active, "bg-[#2f5d3a] text-[#f7fbf4] border-transparent", "bg-[#fbfef8] border border-[#2f5d3a]/35 text-[#2f5d3a]"),
       popularPill: (active) =>
-        active ? "bg-[#d7a441] text-[#243026] border-transparent font-bold" : "bg-[#f7fbf4] border border-[#d7a441] text-[#8a6a20]",
-      modal: "bg-[#f7fbf4] text-[#243026]",
+        active ? "bg-[#d7a441] text-[#243026] border-transparent font-bold" : "bg-[#fbfef8] border border-[#d7a441] text-[#8a6a20]",
+      modal: "bg-[#fbfef8] text-[#243026]",
       modalMuted: "text-[#5b6b5d]",
     };
   }
 
   if (theme === "stamp") {
     return {
-      page: "bg-[#f4efe4] text-[#1d3557]",
-      card: "bg-[#fffdf8] border-[#1d3557] text-[#1d3557]",
+      page: "bg-[#efe7d8] text-[#1d3557]",
+      card: "bg-[#fffdf8] border-[#1d3557]/30 text-[#1d3557]",
       title: "text-[#1d3557] font-serif font-black",
-      sticky: "bg-[#f4efe4]/95 border-[#d8cfbe]",
-      input: "bg-[#fffdf8] border-[#1d3557]/30 focus:ring-[#c1121f]/20 focus:border-[#c1121f] text-[#1d3557]",
-      footer: "border-[#d8cfbe] bg-[#efe8d8] text-[#5c6b80]",
-      empty: "bg-[#fffdf8] border-[#1d3557] text-[#1d3557]",
+      sticky: "bg-[#efe7d8]/95 border-[#d8cfbe]",
+      input: "bg-[#fffdf8] border-[#1d3557]/25 focus:ring-[#c1121f]/20 focus:border-[#c1121f] text-[#1d3557]",
+      footer: "border-[#d8cfbe] bg-[#e6dcc8] text-[#5c6b80]",
+      empty: "bg-[#fffdf8] border-[#1d3557]/25 text-[#1d3557]",
       menuChip: "bg-[#c1121f] text-white border-[#c1121f]",
       catPill: (active) =>
-        active ? "bg-[#1d3557] text-white border-[#1d3557]" : "bg-[#fffdf8] border-[#1d3557] text-[#1d3557]",
+        active ? "bg-[#1d3557] text-white border-[#1d3557]" : "bg-[#fffdf8] border-[#1d3557]/40 text-[#1d3557]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#1d3557] text-white border-transparent", "bg-[#fffdf8] border border-[#1d3557] text-[#1d3557]"),
+        baseDiet(type, active, "bg-[#1d3557] text-white border-transparent", "bg-[#fffdf8] border border-[#1d3557]/40 text-[#1d3557]"),
       popularPill: (active) =>
         active ? "bg-[#c1121f] text-white border-transparent" : "bg-[#fffdf8] border border-[#c1121f] text-[#c1121f]",
       modal: "bg-[#fffdf8] text-[#1d3557]",
@@ -236,54 +236,64 @@ export function getThemeChrome(theme: string): ThemeChrome {
 
   if (theme === "playbill") {
     return {
-      page: "bg-[#1a1510] text-[#f6ead8]",
-      card: "bg-[#241c16] border-[#e8c39e]/30 text-[#f6ead8]",
-      title: "text-[#f6ead8] font-serif font-black",
-      sticky: "bg-[#1a1510]/95 border-[#3a2e24]",
-      input: "bg-[#241c16] border-[#3a2e24] focus:ring-[#e8c39e]/20 focus:border-[#e8c39e] text-[#f6ead8] placeholder-stone-500",
-      footer: "border-[#3a2e24] bg-[#1a1510] text-[#c9b49a]",
-      empty: "bg-[#241c16] border-[#3a2e24] text-[#f6ead8]",
-      menuChip: "bg-[#e8c39e] text-[#1a1510] border-[#e8c39e]",
+      page: "bg-[#141010] text-[#f6efe4]",
+      card: "bg-[#f6f0e6] border-[#5a1f2a]/20 text-[#1c1412]",
+      title: "text-[#e8d2a8] font-serif font-black",
+      sticky: "bg-[#141010]/96 border-[#3a2a28]",
+      input: "bg-[#1c1616] border-[#3a2a28] focus:ring-[#e8d2a8]/25 focus:border-[#e8d2a8] text-[#f6efe4] placeholder-stone-500",
+      footer: "border-[#3a2a28] bg-[#141010] text-[#c9b49a]",
+      empty: "bg-[#1c1616] border-[#3a2a28] text-[#f6efe4]",
+      menuChip: "bg-[#5a1f2a] text-[#f6efe4] border-[#5a1f2a]",
       catPill: (active) =>
-        active ? "bg-[#e8c39e] text-[#1a1510] border-[#e8c39e]" : "bg-[#241c16] border-[#e8c39e]/40 text-[#e8c39e]",
+        active ? "bg-[#5a1f2a] text-[#f6efe4] border-[#5a1f2a]" : "bg-[#1c1616] border-[#e8d2a8]/40 text-[#e8d2a8]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#e8c39e] text-[#1a1510] border-transparent", "bg-[#241c16] border border-[#e8c39e]/40 text-[#e8c39e]"),
+        baseDiet(type, active, "bg-[#5a1f2a] text-[#f6efe4] border-transparent", "bg-[#1c1616] border border-[#e8d2a8]/40 text-[#e8d2a8]"),
       popularPill: (active) =>
-        active ? "bg-[#e8c39e] text-[#1a1510] border-transparent font-bold" : "bg-[#241c16] border border-[#e8c39e]/40 text-[#e8c39e]",
-      modal: "bg-[#241c16] text-[#f6ead8] border border-[#3a2e24]",
-      modalMuted: "text-[#c9b49a]",
+        active ? "bg-[#e8d2a8] text-[#5a1f2a] border-transparent font-bold" : "bg-[#1c1616] border border-[#e8d2a8]/40 text-[#e8d2a8]",
+      modal: "bg-[#f6f0e6] text-[#1c1412] border border-[#5a1f2a]/15",
+      modalMuted: "text-[#6a5f52]",
     };
   }
 
   if (theme === "board") {
     return {
-      page: "bg-[#0b0c0f] text-amber-100",
-      card: "bg-[#12141a] border-amber-900/40 text-amber-100",
-      title: "text-amber-400 font-mono font-black uppercase tracking-wider",
-      sticky: "bg-[#0b0c0f]/95 border-amber-900/40",
-      input: "bg-[#12141a] border-amber-900/40 focus:ring-amber-400/20 focus:border-amber-400 text-amber-100 placeholder-amber-900 font-mono",
-      footer: "border-amber-900/40 bg-[#0b0c0f] text-amber-700",
-      empty: "bg-[#12141a] border-amber-900/40 text-amber-100",
-      menuChip: "bg-amber-400 text-[#0b0c0f] border-amber-400",
+      page: "bg-[#07080b] text-[#f5e7c0]",
+      card: "bg-[#12151c] border-[#2a2f3a] text-[#f5e7c0]",
+      title: "text-[#f5c84c] font-mono font-bold uppercase tracking-[0.08em]",
+      sticky: "bg-[#07080b]/96 border-[#222733]",
+      input:
+        "bg-[#12151c] border-[#2a2f3a] focus:ring-[#f5c84c]/20 focus:border-[#f5c84c] text-[#f5e7c0] placeholder:text-[#f5e7c0]/45 font-mono",
+      footer: "border-[#222733] bg-[#07080b] text-[#c9b88a]",
+      empty: "bg-[#12151c] border-[#2a2f3a] text-[#f5e7c0]",
+      menuChip: "bg-[#f5c84c] text-[#0b0c0f] border-[#f5c84c]",
       catPill: (active) =>
-        active ? "bg-amber-400 text-[#0b0c0f] border-amber-400" : "bg-[#12141a] border-amber-900/40 text-amber-400",
+        active
+          ? "bg-[#f5c84c] text-[#0b0c0f] border-[#f5c84c] font-bold"
+          : "bg-[#12151c] border-[#2a2f3a] text-[#f5c84c]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-amber-400 text-[#0b0c0f] border-transparent font-bold", "bg-[#12141a] border border-amber-900/40 text-amber-400"),
+        baseDiet(
+          type,
+          active,
+          "bg-[#f5c84c] text-[#0b0c0f] border-transparent font-bold",
+          "bg-[#12151c] border border-[#2a2f3a] text-[#f5e7c0]",
+        ),
       popularPill: (active) =>
-        active ? "bg-amber-400 text-[#0b0c0f] border-transparent font-bold" : "bg-[#12141a] border border-amber-400/40 text-amber-400",
-      modal: "bg-[#12141a] text-amber-100 border border-amber-900/40",
-      modalMuted: "text-amber-700",
+        active
+          ? "bg-[#f5c84c] text-[#0b0c0f] border-transparent font-bold"
+          : "bg-[#12151c] border border-[#f5c84c]/45 text-[#f5c84c]",
+      modal: "bg-[#12151c] text-[#f5e7c0] border border-[#2a2f3a]",
+      modalMuted: "text-[#d7c59a]",
     };
   }
 
   if (theme === "lantern") {
     return {
-      page: "bg-[#2a0f12] text-[#fff4d6]",
+      page: "bg-[#1f0b0e] text-[#fff4d6]",
       card: "bg-[#3a1418] border-[#f3c97a]/30 text-[#fff4d6]",
       title: "text-[#f3c97a] font-black",
-      sticky: "bg-[#2a0f12]/95 border-[#5c1216]",
+      sticky: "bg-[#1f0b0e]/95 border-[#5c1216]",
       input: "bg-[#3a1418] border-[#5c1216] focus:ring-[#f3c97a]/20 focus:border-[#f3c97a] text-[#fff4d6] placeholder-rose-200/40",
-      footer: "border-[#5c1216] bg-[#2a0f12] text-[#e8c39e]",
+      footer: "border-[#5c1216] bg-[#1f0b0e] text-[#e8c39e]",
       empty: "bg-[#3a1418] border-[#5c1216] text-[#fff4d6]",
       menuChip: "bg-[#f3c97a] text-[#3a1012] border-[#f3c97a]",
       catPill: (active) =>
@@ -320,22 +330,64 @@ export function getThemeChrome(theme: string): ThemeChrome {
 
   if (theme === "bento") {
     return {
-      page: "bg-[#f3efe6] text-[#2b2118]",
-      card: "bg-[#fffaf1] border-[#2b2118] text-[#2b2118]",
+      page: "bg-[#ebe4d8] text-[#2b2118]",
+      card: "bg-[#fffaf1] border-[#2b2118]/15 text-[#2b2118]",
       title: "text-[#2b2118] font-black",
-      sticky: "bg-[#f3efe6]/95 border-[#2b2118]/20",
-      input: "bg-[#fffaf1] border-[#2b2118]/30 focus:ring-[#b42318]/20 focus:border-[#b42318] text-[#2b2118]",
-      footer: "border-[#2b2118]/20 bg-[#e8e0d2] text-[#6b6250]",
-      empty: "bg-[#fffaf1] border-[#2b2118] text-[#2b2118]",
-      menuChip: "bg-[#2b2118] text-[#fffaf1] border-[#2b2118]",
+      sticky: "bg-[#ebe4d8]/95 border-[#2b2118]/15",
+      input: "bg-[#fffaf1] border-[#2b2118]/20 focus:ring-[#b42318]/20 focus:border-[#b42318] text-[#2b2118]",
+      footer: "border-[#2b2118]/15 bg-[#dfd5c4] text-[#6b6250]",
+      empty: "bg-[#fffaf1] border-[#2b2118]/15 text-[#2b2118]",
+      menuChip: "bg-[#1f1812] text-[#fffaf1] border-[#1f1812]",
       catPill: (active) =>
-        active ? "bg-[#2b2118] text-[#fffaf1] border-[#2b2118]" : "bg-[#fffaf1] border-[#2b2118] text-[#2b2118]",
+        active ? "bg-[#1f1812] text-[#fffaf1] border-[#1f1812]" : "bg-[#fffaf1] border-[#2b2118]/25 text-[#2b2118]",
       dietPill: (type, active) =>
-        baseDiet(type, active, "bg-[#2b2118] text-[#fffaf1] border-transparent", "bg-[#fffaf1] border border-[#2b2118] text-[#2b2118]"),
+        baseDiet(type, active, "bg-[#1f1812] text-[#fffaf1] border-transparent", "bg-[#fffaf1] border border-[#2b2118]/25 text-[#2b2118]"),
       popularPill: (active) =>
         active ? "bg-[#b42318] text-white border-transparent" : "bg-[#fffaf1] border border-[#b42318] text-[#b42318]",
       modal: "bg-[#fffaf1] text-[#2b2118]",
       modalMuted: "text-[#6b6250]",
+    };
+  }
+
+  if (theme === "minimal") {
+    return {
+      page: "bg-[#eef2f5] text-[#1a2a33]",
+      card: "bg-white/95 border-[#d5dde4]/80 text-[#1a2a33]",
+      title: "text-[#1a2a33] font-serif font-black",
+      sticky: "bg-[#eef2f5]/95 border-[#d5dde4]/70",
+      input: "bg-white border-[#d5dde4] focus:ring-[#3d5c6e]/20 focus:border-[#3d5c6e] text-[#1a2a33] placeholder-[#6b7c88]",
+      footer: "border-[#d5dde4] bg-[#e4eaef] text-[#6b7c88]",
+      empty: "bg-white border-[#d5dde4] text-[#1a2a33]",
+      menuChip: "bg-[#1a2a33] text-white border-[#1a2a33]",
+      catPill: (active) =>
+        active ? "bg-[#1a2a33] text-white border-[#1a2a33] font-bold" : "bg-white border-[#d5dde4] text-[#1a2a33]",
+      dietPill: (type, active) =>
+        baseDiet(type, active, "bg-[#1a2a33] text-white border-transparent font-bold", "bg-white border border-[#d5dde4] text-[#1a2a33]"),
+      popularPill: (active) =>
+        active ? "bg-[#b7791f] text-white border-transparent font-bold" : "bg-white border border-[#b7791f]/40 text-[#b7791f]",
+      modal: "bg-white text-[#1a2a33]",
+      modalMuted: "text-[#6b7c88]",
+    };
+  }
+
+  if (theme === "modern") {
+    return {
+      page: "bg-[#eef2f6] text-[#0f172a]",
+      card: "bg-white border-white/80 text-[#0f172a]",
+      title: "text-[#0f172a] font-black",
+      sticky: "bg-[#eef2f6]/95 border-[#dbe3ea]",
+      input: "bg-white border-[#dbe3ea] focus:ring-[#0f766e]/20 focus:border-[#0f766e] text-[#0f172a] placeholder-[#64748b]",
+      footer: "border-[#dbe3ea] bg-[#e4eaf0] text-[#64748b]",
+      empty: "bg-white border-[#dbe3ea] text-[#0f172a]",
+      menuChip: "bg-[#0f766e] text-white border-[#0f766e]",
+      catPill: (active) =>
+        active ? "bg-[#0f172a] text-white border-[#0f172a] font-bold" : "bg-white border-[#dbe3ea] text-[#0f172a]",
+      dietPill: (type, active) =>
+        baseDiet(type, active, "bg-[#0f766e] text-white border-transparent font-bold", "bg-white border border-[#dbe3ea] text-[#0f172a]"),
+      popularPill: (active) =>
+        active ? "bg-[#0f766e] text-white border-transparent font-bold" : "bg-white border border-[#0f766e]/40 text-[#0f766e]",
+      modal: "bg-white text-[#0f172a]",
+      modalMuted: "text-[#64748b]",
     };
   }
 
@@ -381,61 +433,61 @@ export function getThemeOfferChrome(theme: string): ThemeOfferChrome {
   if (theme === "gourmet") {
     return {
       rail: "gap-3",
-      card: "bg-[#13151b] border border-amber-900/30 text-white shadow-[0_0_0_1px_rgba(245,158,11,0.08)]",
-      panel: "bg-black/35 border border-amber-900/25",
-      chip: "bg-[#1c1f28] border border-amber-900/35 text-amber-50 hover:border-amber-500/50",
-      badge: "bg-amber-500 text-slate-950 border-transparent",
-      strike: "text-slate-500 line-through",
-      price: "text-amber-400 font-bold",
-      comboCta: "bg-amber-500 text-slate-950 hover:bg-amber-400",
-      title: "text-amber-400 font-serif font-black",
-      muted: "text-slate-400",
-      accent: "bg-amber-500",
+      card: "bg-[#161310] border border-[#d4c4a0]/20 text-[#f3ebe0] shadow-[0_12px_28px_rgba(0,0,0,0.25)]",
+      panel: "bg-[#1a1612] border border-[#d4c4a0]/15",
+      chip: "bg-[#1a1612] border border-[#d4c4a0]/25 text-[#f3ebe0] hover:border-[#d4c4a0]/50",
+      badge: "bg-[#d4c4a0] text-[#0f0d0b] border-transparent",
+      strike: "text-[#9a9084]/70 line-through",
+      price: "text-[#d4c4a0] font-bold",
+      comboCta: "bg-[#d4c4a0] text-[#0f0d0b] hover:brightness-110",
+      title: "text-[#d4c4a0] font-serif font-black",
+      muted: "text-[#9a9084]",
+      accent: "bg-[#d4c4a0]",
     };
   }
   if (theme === "street") {
     return {
       rail: "gap-3",
-      card: "bg-white border-2 border-orange-500 text-slate-900 shadow-[3px_3px_0_#f97316]",
-      panel: "bg-orange-50 border border-orange-200",
-      chip: "bg-white border-2 border-orange-300 text-slate-900 hover:border-orange-500",
-      badge: "bg-orange-500 text-white border-transparent",
-      strike: "text-slate-400 line-through",
-      price: "text-orange-600 font-black",
-      comboCta: "bg-orange-500 text-white hover:bg-orange-600",
-      title: "text-orange-600 font-black",
-      muted: "text-slate-500",
-      accent: "bg-orange-500",
+      card: "bg-[#fffaf4] border border-[#a84b2f]/30 text-[#2a211c] shadow-[0_8px_24px_rgba(42,33,28,0.08)]",
+      panel: "bg-[#f4ebe0] border border-[#2a211c]/10",
+      chip: "bg-white border border-[#2a211c]/15 text-[#2a211c] hover:border-[#a84b2f]",
+      badge: "bg-[#a84b2f] text-[#fffaf4] border-transparent",
+      strike: "text-[#6b5c50]/60 line-through",
+      price: "text-[#a84b2f] font-black",
+      comboCta: "bg-[#2a211c] text-[#fffaf4] hover:bg-[#3a2a22]",
+      title: "text-[#a84b2f] font-black",
+      muted: "text-[#6b5c50]",
+      accent: "bg-[#a84b2f]",
     };
   }
   if (theme === "premium") {
     return {
       rail: "gap-3",
-      card: "bg-[#FCFAF4] border border-amber-300 text-amber-950",
-      panel: "bg-amber-50/80 border border-amber-200/80",
-      chip: "bg-white border border-amber-200 text-amber-950 hover:border-amber-400",
-      badge: "bg-amber-900 text-white border-transparent",
-      strike: "text-amber-800/50 line-through",
-      price: "text-amber-950 font-serif font-bold",
-      comboCta: "bg-amber-900 text-white hover:bg-amber-800",
-      title: "text-amber-950 font-serif font-black",
-      muted: "text-amber-900/70",
-      accent: "bg-amber-700",
+      card: "bg-[#fff9f5] border border-[#e2c4b0] text-[#5a3a32] shadow-[0_12px_28px_rgba(156,74,86,0.08)]",
+      panel: "bg-[#faf0ea] border border-[#e2c4b0]/70",
+      chip: "bg-[#fff9f5] border border-[#e2c4b0] text-[#5a3a32] hover:border-[#c4876a]",
+      badge: "bg-[#9c4a56] text-[#fff9f5] border-transparent",
+      strike: "text-[#8a6e64]/55 line-through",
+      price: "text-[#c4876a] font-serif font-bold",
+      comboCta: "bg-[#9c4a56] text-[#fff9f5] hover:bg-[#8a3f4a]",
+      title: "text-[#5a3a32] font-serif font-black",
+      muted: "text-[#8a6e64]",
+      accent: "bg-[#c4876a]",
     };
   }
   if (theme === "cafe") {
     return {
       rail: "gap-3",
-      card: "bg-white border-2 border-slate-900 text-slate-950 shadow-[4px_4px_0_#1e293b]",
-      panel: "bg-amber-50 border-2 border-slate-900/20",
-      chip: "bg-white border-2 border-slate-900/30 text-slate-950 hover:border-slate-900",
-      badge: "bg-amber-400 text-slate-950 border-2 border-slate-900",
-      strike: "text-slate-400 line-through",
-      price: "text-slate-950 font-black",
-      comboCta: "bg-slate-950 text-white border-2 border-slate-900 hover:bg-slate-800",
-      title: "text-slate-950 font-black",
-      muted: "text-slate-600",
-      accent: "bg-amber-400",
+      card: "bg-[#fffaf5] border border-[#6f4e37]/20 text-[#3d2a1c] shadow-[0_10px_24px_rgba(111,78,55,0.08)]",
+      panel: "bg-[#f3ebe3] border border-[#6f4e37]/12",
+      chip: "bg-white border border-[#6f4e37]/20 text-[#3d2a1c] hover:border-[#6f4e37]",
+      badge: "bg-[#6f4e37] text-[#fffaf5] border-transparent",
+      strike: "text-[#7a6554]/65 line-through",
+      price: "text-[#6f4e37] font-black",
+      comboCta: "bg-[#6f4e37] text-[#fffaf5] hover:bg-[#5a3f2d]",
+      title: "text-[#6f4e37] font-serif font-black",
+      muted: "text-[#7a6554]",
+      accent: "bg-[#6f4e37]",
     };
   }
   if (theme === "neon") {
@@ -472,24 +524,24 @@ export function getThemeOfferChrome(theme: string): ThemeOfferChrome {
     return {
       rail: "gap-3",
       card: theme === "board"
-        ? "bg-[#12141a] border border-amber-400/40 text-amber-100 font-mono"
+        ? "bg-[#12151c] border border-[#f5c84c]/35 text-[#f5e7c0] font-mono"
         : "bg-[#f7f1df] border border-dashed border-[#b42318] text-[#1c1914]",
       panel: theme === "board"
-        ? "bg-black/40 border border-amber-400/20"
+        ? "bg-black/35 border border-[#f5c84c]/20"
         : "bg-[#efe6cf] border border-dashed border-[#b42318]/40",
       chip: theme === "board"
-        ? "bg-[#1a1d26] border border-amber-400/30 text-amber-100 hover:border-amber-400"
+        ? "bg-[#1a1e28] border border-[#f5c84c]/30 text-[#f5e7c0] hover:border-[#f5c84c]"
         : "bg-white border border-[#b42318]/30 text-[#1c1914] hover:border-[#b42318]",
-      badge: theme === "board" ? "bg-amber-400 text-[#0b0c0f]" : "bg-[#b42318] text-white",
+      badge: theme === "board" ? "bg-[#f5c84c] text-[#0b0c0f]" : "bg-[#b42318] text-white",
       strike: "opacity-50 line-through",
-      price: theme === "board" ? "text-amber-400 font-mono font-black" : "text-[#b42318] font-black",
-      comboCta: theme === "board" ? "bg-amber-400 text-[#0b0c0f] hover:bg-amber-300" : "bg-[#1c1914] text-[#f7f1df] hover:bg-black",
-      title: theme === "board" ? "text-amber-400 font-mono font-black uppercase" : "text-[#1c1914] font-black uppercase",
-      muted: theme === "board" ? "text-amber-700" : "text-[#6b6250]",
-      accent: theme === "board" ? "bg-amber-400" : "bg-[#b42318]",
+      price: theme === "board" ? "text-[#f5c84c] font-mono font-black" : "text-[#b42318] font-black",
+      comboCta: theme === "board" ? "bg-[#f5c84c] text-[#0b0c0f] hover:brightness-110" : "bg-[#1c1914] text-[#f7f1df] hover:bg-black",
+      title: theme === "board" ? "text-[#f5c84c] font-mono font-bold uppercase" : "text-[#1c1914] font-black uppercase",
+      muted: theme === "board" ? "text-[#d7c59a]" : "text-[#6b6250]",
+      accent: theme === "board" ? "bg-[#f5c84c]" : "bg-[#b42318]",
     };
   }
-  if (theme === "lantern" || theme === "playbill") {
+  if (theme === "lantern") {
     return {
       rail: "gap-3",
       card: "bg-[#3a1418] border border-[#f3c97a]/40 text-[#fff4d6]",
@@ -504,12 +556,27 @@ export function getThemeOfferChrome(theme: string): ThemeOfferChrome {
       accent: "bg-[#f3c97a]",
     };
   }
+  if (theme === "playbill") {
+    return {
+      rail: "gap-3",
+      card: "bg-[#f6f0e6] border border-[#5a1f2a]/15 text-[#1c1412]",
+      panel: "bg-[#efe6d8] border border-[#5a1f2a]/10",
+      chip: "bg-white border border-[#5a1f2a]/15 text-[#1c1412] hover:border-[#5a1f2a]/40",
+      badge: "bg-[#5a1f2a] text-[#e8d2a8] border-transparent",
+      strike: "text-[#1c1412]/35 line-through",
+      price: "text-[#5a1f2a] font-black",
+      comboCta: "bg-[#5a1f2a] text-[#f6efe4] hover:brightness-110",
+      title: "text-[#1c1412] font-serif font-black",
+      muted: "text-[#6a5f52]",
+      accent: "bg-[#5a1f2a]",
+    };
+  }
   if (theme === "garden") {
     return {
       rail: "gap-3",
-      card: "bg-[#f7fbf4] border border-[#2f5d3a]/30 text-[#243026]",
-      panel: "bg-[#e8f2e4] border border-[#2f5d3a]/20",
-      chip: "bg-white border border-[#2f5d3a]/25 text-[#243026] hover:border-[#2f5d3a]",
+      card: "bg-[#fbfef8] border border-[#2f5d3a]/20 text-[#243026]",
+      panel: "bg-[#e8f2e4] border border-[#2f5d3a]/15",
+      chip: "bg-white border border-[#2f5d3a]/20 text-[#243026] hover:border-[#2f5d3a]",
       badge: "bg-[#2f5d3a] text-[#f7fbf4] border-transparent",
       strike: "text-[#5b6b5d]/70 line-through",
       price: "text-[#2f5d3a] font-black",
@@ -517,6 +584,36 @@ export function getThemeOfferChrome(theme: string): ThemeOfferChrome {
       title: "text-[#2f5d3a] font-serif font-black",
       muted: "text-[#5b6b5d]",
       accent: "bg-[#2f5d3a]",
+    };
+  }
+  if (theme === "minimal") {
+    return {
+      rail: "gap-3",
+      card: "bg-white border border-[#d5dde4] text-[#1a2a33] shadow-[0_8px_24px_rgba(45,70,85,0.06)]",
+      panel: "bg-[#f4f7f9] border border-[#d5dde4]",
+      chip: "bg-white border border-[#d5dde4] text-[#1a2a33] hover:border-[#7a9aab]",
+      badge: "bg-[#1a2a33] text-white border-transparent",
+      strike: "text-[#6b7c88]/60 line-through",
+      price: "text-[#1a2a33] font-bold",
+      comboCta: "bg-[#1a2a33] text-white hover:bg-[#243846]",
+      title: "text-[#1a2a33] font-serif font-black",
+      muted: "text-[#6b7c88]",
+      accent: "bg-[#7a9aab]",
+    };
+  }
+  if (theme === "modern") {
+    return {
+      rail: "gap-3",
+      card: "bg-white border border-[#dbe3ea] text-[#0f172a] shadow-[0_12px_28px_rgba(15,23,42,0.07)]",
+      panel: "bg-[#f8fafc] border border-[#dbe3ea]",
+      chip: "bg-white border border-[#dbe3ea] text-[#0f172a] hover:border-[#0f766e]",
+      badge: "bg-[#0f766e] text-white border-transparent",
+      strike: "text-[#64748b]/60 line-through",
+      price: "text-[#0f172a] font-bold",
+      comboCta: "bg-[#0f766e] text-white hover:bg-[#0d9488]",
+      title: "text-[#0f172a] font-black",
+      muted: "text-[#64748b]",
+      accent: "bg-[#0f766e]",
     };
   }
   if (theme === "editorial" || theme === "stamp" || theme === "polaroid" || theme === "bento") {

@@ -249,9 +249,7 @@ function OrderLeaf({
                   }
                   className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-sm border-none bg-[#1c1410] text-[13px] font-semibold text-white"
                 >
-                  {order.experienceReview?.rating
-                    ? "You have already reviewed the restaurant"
-                    : "Rate your dining experience"}
+                  {order.experienceReview?.rating ? "Already reviewed" : "Rate your dining experience"}
                 </button>
               ) : null}
             </div>

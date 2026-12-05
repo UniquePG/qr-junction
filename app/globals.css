@@ -216,6 +216,183 @@
   }
 }
 
+/* Street Stall — signage + friendly stall type */
+.street-stall {
+  font-family: "Baloo 2", "Nunito", system-ui, sans-serif;
+}
+
+.street-stall-sign {
+  font-family: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  letter-spacing: 0.06em;
+  font-weight: 400;
+}
+
+/* Gourmet Night — fine-dining type */
+.gourmet-night {
+  font-family: Outfit, Inter, system-ui, sans-serif;
+}
+
+.gourmet-display {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+
+/* Premium Restaurant — rose-gold tasting room */
+.premium-maison {
+  font-family: Outfit, system-ui, sans-serif;
+}
+
+.premium-display {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+
+/* Minimal List — modern quiet scan */
+.minimal-list {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.minimal-display {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+}
+
+/* Modern Card — studio grid */
+.modern-card {
+  font-family: Figtree, system-ui, sans-serif;
+}
+
+.modern-display {
+  font-family: Syne, Figtree, system-ui, sans-serif;
+}
+
+/* Cafe Board — cozy chalkboard cafe */
+.cafe-board {
+  font-family: Nunito, system-ui, sans-serif;
+}
+
+.cafe-display {
+  font-family: Fraunces, Georgia, "Times New Roman", serif;
+}
+
+/* Night Market — soft neon card glow */
+@keyframes neonMarketPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(58, 29, 85, 0.9),
+      0 10px 28px rgba(10, 6, 18, 0.45),
+      0 0 22px rgba(255, 77, 154, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 77, 154, 0.28),
+      0 12px 30px rgba(10, 6, 18, 0.5),
+      0 0 28px rgba(45, 226, 230, 0.12);
+  }
+}
+
+@keyframes neonRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.neon-market-card {
+  animation: neonMarketPulse 5.5s ease-in-out infinite;
+}
+
+.neon-market-card:hover,
+.neon-market-card:focus-visible {
+  animation: none;
+  box-shadow:
+    0 0 0 1px rgba(255, 77, 154, 0.4),
+    0 14px 34px rgba(10, 6, 18, 0.55),
+    0 0 32px rgba(45, 226, 230, 0.16);
+}
+
+.neon-market-ring {
+  animation: neonRingSpin 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-market-card,
+  .neon-market-ring {
+    animation: none !important;
+  }
+}
+
+/* Postage Stamp — perforated edge (page-colored punch holes in the margin) */
+.stamp-perforation {
+  background-color: #fffdf8;
+  background-image: radial-gradient(circle at center, #efe7d8 3.25px, transparent 3.6px);
+  background-size: 10px 10px;
+  background-position: -5px -5px;
+  padding: 6px;
+  box-shadow: 0 0 0 1px rgba(29, 53, 87, 0.12);
+}
+
+/* Lantern Fest — hanging dish lanterns */
+@keyframes lanternSway {
+  0%,
+  100% {
+    transform: rotate(-0.9deg);
+  }
+  50% {
+    transform: rotate(0.9deg);
+  }
+}
+
+@keyframes lanternGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 18px rgba(243, 201, 122, 0.18),
+      0 10px 28px rgba(0, 0, 0, 0.35),
+      inset 0 0 28px rgba(255, 196, 90, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 28px rgba(243, 201, 122, 0.32),
+      0 12px 30px rgba(0, 0, 0, 0.38),
+      inset 0 0 34px rgba(255, 196, 90, 0.2);
+  }
+}
+
+.lantern-hang {
+  transform-origin: top center;
+  animation: lanternSway 5.8s ease-in-out infinite;
+}
+
+.lantern-hang:nth-child(even) {
+  animation-duration: 6.6s;
+  animation-delay: -1.8s;
+}
+
+.lantern-hang:nth-child(3n) {
+  animation-duration: 7.1s;
+  animation-delay: -3.2s;
+}
+
+.lantern-body {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 38%, rgba(255, 214, 120, 0.38) 0%, transparent 58%),
+    linear-gradient(180deg, #a52832 0%, #7a1820 42%, #5a1016 78%, #3f0c12 100%);
+  animation: lanternGlow 4.2s ease-in-out infinite;
+}
+
+.lantern-hang:hover .lantern-body,
+.lantern-hang:focus-visible .lantern-body {
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lantern-hang,
+  .lantern-body {
+    animation: none !important;
+  }
+}
+
 /* Guest menu review celebration */
 @keyframes qjConfetti {
   0% {

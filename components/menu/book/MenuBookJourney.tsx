@@ -90,7 +90,7 @@ function SheetNonVegMark() {
       className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-red-700 bg-white"
       aria-label="Non-veg"
     >
-      <span className="mb-px h-0 w-0 border-x-[3px] border-b-[5px] border-x-transparent border-b-red-700" />
+      <span className="h-1.5 w-1.5 rounded-full bg-red-700" />
     </span>
   );
 }
