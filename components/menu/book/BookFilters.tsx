@@ -227,7 +227,7 @@ export function BookFilterSidebar({
               <input
                 value={draftQuery}
                 onChange={(event) => setDraftQuery(event.target.value)}
-                onBlur={commitQuery}
+                onBlur={() => commitQuery()}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
