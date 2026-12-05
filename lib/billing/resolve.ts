@@ -232,20 +232,45 @@ export async function itemsOnMenu(menuId: number) {
   return prisma.menuItem.count({ where: { category: { menuId } } });
 }
 
+async function loadSubscriptionBundle(userId: number) {
+  const subscription = await prisma.subscription.findUnique({
+    where: { userId },
+    include: { overrides: true },
+  });
+  const limits = subscription
+    ? await prisma.planLimit.findMany({ where: { planId: subscription.planId } })
+    : [];
+  return {
+    subscription,
+    limitsByKey: new Map(limits.map((limit) => [limit.featureKey, limit])),
+  };
+}
+
+type SubscriptionBundle = Awaited<ReturnType<typeof loadSubscriptionBundle>>;
+const subscriptionBundleInFlight = new Map<number, Promise<SubscriptionBundle>>();
+
+/** One subscription + planLimits load shared across parallel resolveOne calls in a request. */
+function subscriptionBundle(userId: number) {
+  let pending = subscriptionBundleInFlight.get(userId);
+  if (!pending) {
+    pending = loadSubscriptionBundle(userId).finally(() => {
+      // Keep the promise briefly so parallel callers in the same tick share it.
+      setTimeout(() => subscriptionBundleInFlight.delete(userId), 0);
+    });
+    subscriptionBundleInFlight.set(userId, pending);
+  }
+  return pending;
+}
+
 export async function resolveOne(userId: number, key: string, now = new Date()) {
   await ensureCatalog();
   const definition = featureByKey(key);
   const fallback = freeLimit(key);
-  const subscription = await prisma.subscription.findUnique({
-    where: { userId },
-    include: { overrides: { where: { featureKey: key } } },
-  });
+  const { subscription, limitsByKey } = await subscriptionBundle(userId);
   const access = accessMode(subscription, now);
   let limit = fallback;
   if (subscription) {
-    const planLimit = await prisma.planLimit.findUnique({
-      where: { planId_featureKey: { planId: subscription.planId, featureKey: key } },
-    });
+    const planLimit = limitsByKey.get(key);
     if (planLimit) {
       limit = {
         enabled: planLimit.enabled,
@@ -254,8 +279,11 @@ export async function resolveOne(userId: number, key: string, now = new Date()) 
         config: asConfig(planLimit.config),
       };
     }
-    const override = [...subscription.overrides]
-      .filter((item) => item.startsAt <= now && (!item.endsAt || item.endsAt > now))
+    const override = subscription.overrides
+      .filter(
+        (item) =>
+          item.featureKey === key && item.startsAt <= now && (!item.endsAt || item.endsAt > now),
+      )
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
     if (override) limit = mergeOverride(limit, override);
   }

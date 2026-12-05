@@ -14,7 +14,28 @@ export function ensureCatalog() {
   return catalogReady;
 }
 
+/** Skip ~169 upserts when the catalog is already present (normal production path). */
+async function catalogLooksSeeded() {
+  const expectedFeatures = FEATURES.length;
+  const expectedPlans = PLAN_SEEDS.length;
+  const expectedLimits = expectedFeatures * expectedPlans;
+  const [featureCount, planCount, limitCount] = await Promise.all([
+    prisma.featureDefinition.count(),
+    prisma.plan.count({
+      where: { code: { in: PLAN_SEEDS.map((plan) => plan.code) } },
+    }),
+    prisma.planLimit.count(),
+  ]);
+  return (
+    featureCount >= expectedFeatures &&
+    planCount >= expectedPlans &&
+    limitCount >= expectedLimits
+  );
+}
+
 async function writeCatalog() {
+  if (await catalogLooksSeeded()) return;
+
   for (const feature of FEATURES) {
     await prisma.featureDefinition.upsert({
       where: { key: feature.key },

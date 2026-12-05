@@ -65,9 +65,28 @@ export async function GET(request: Request) {
     if (shellOnly) {
       const shell = await prisma.restaurant.findUnique({
         where: { id: restaurantId },
-        select: { name: true, logoUrl: true, venueType: true, city: true },
+        select: { name: true, logoUrl: true, venueType: true, city: true, settings: true },
       });
-      return NextResponse.json({ success: true, restaurant: shell });
+      const settings =
+        shell?.settings && typeof shell.settings === "object" && !Array.isArray(shell.settings)
+          ? (shell.settings as Record<string, unknown>)
+          : {};
+      return NextResponse.json({
+        success: true,
+        restaurant: shell
+          ? {
+              name: shell.name,
+              logoUrl: shell.logoUrl,
+              venueType: shell.venueType,
+              city: shell.city,
+            }
+          : null,
+        // Lightweight prefs for OrderAlerts — avoids a full settings round-trip on suite open.
+        soundPrefs: {
+          orderSound: settings.orderSound === true,
+          waiterSound: settings.waiterSound === true,
+        },
+      });
     }
 
     const { cacheGetJson, cacheSetJson } = await import("@/lib/cache/redis");

@@ -114,7 +114,14 @@ function DockSlot({
 
   if (href) {
     return (
-      <Link href={href} onClick={onClick} aria-current={active ? "page" : undefined} className={className} style={{ outlineColor: theme.accent }}>
+      <Link
+        href={href}
+        prefetch={false}
+        onClick={onClick}
+        aria-current={active ? "page" : undefined}
+        className={className}
+        style={{ outlineColor: theme.accent }}
+      >
         {body}
       </Link>
     );
@@ -172,6 +179,7 @@ function MobileDock({
           {center && CenterIcon ? (
             <Link
               href={center.href}
+              prefetch={false}
               onClick={onNavigate}
               aria-current={centerActive ? "page" : undefined}
               className="relative flex h-full w-[4.75rem] shrink-0 flex-col items-center justify-end pb-1 no-underline focus-visible:outline-none"
@@ -309,6 +317,7 @@ function SuiteShellFrame({
       <Link
         key={item.href}
         href={item.href}
+        prefetch={false}
         onClick={() => setMoreOpen(false)}
         className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors no-underline"
         style={{
@@ -334,7 +343,12 @@ function SuiteShellFrame({
         style={{ background: theme.sidebar, borderColor: theme.sidebarBorder, color: "#F8F4EF" }}
       >
         <div className="px-4 pt-4 pb-4 border-b" style={{ borderColor: theme.sidebarBorder }}>
-          <Link href="/dashboard" className="inline-flex items-center gap-1.5 px-1 text-xs no-underline" style={{ color: theme.muted }}>
+          <Link
+            href="/dashboard"
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 px-1 text-xs no-underline"
+            style={{ color: theme.muted }}
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
             Dashboard
           </Link>
@@ -492,6 +506,7 @@ function SuiteShellFrame({
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     onClick={() => setMoreOpen(false)}
                     className="flex items-center gap-3 px-3 py-3 rounded-xl no-underline text-sm font-medium"
                     style={{ color: theme.text, background: isActive(item) ? theme.accent + "14" : "transparent" }}
@@ -504,6 +519,7 @@ function SuiteShellFrame({
               })}
               <Link
                 href="/dashboard"
+                prefetch={false}
                 onClick={() => setMoreOpen(false)}
                 className="flex items-center gap-3 px-3 py-3 rounded-xl no-underline text-sm font-medium"
                 style={{ color: theme.text }}

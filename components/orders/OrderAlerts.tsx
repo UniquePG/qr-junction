@@ -319,20 +319,24 @@ export function OrderAlertsProvider({ children }: { children: React.ReactNode })
     };
 
     const syncPreference = async () => {
-      // Only hit settings when the staff role can view them; otherwise use local defaults.
+      // Prefer the lightweight shell profile (already used by the suite layout).
+      // Fall back to defaults when the staff role cannot read settings/shell.
       if (!canSettings) {
         applySoundPrefs(canOrders, canWaiter);
         return;
       }
       try {
-        const res = await restaurantService.getSettings();
+        const res = await restaurantService.getProfile({ fields: "shell" });
         if (!res.ok || cancelled) return;
+        const data = res.data as {
+          soundPrefs?: { orderSound?: boolean; waiterSound?: boolean };
+        };
         applySoundPrefs(
-          Boolean(res.data.settings?.orderSound),
-          Boolean(res.data.settings?.waiterSound),
+          Boolean(data.soundPrefs?.orderSound),
+          Boolean(data.soundPrefs?.waiterSound),
         );
       } catch {
-        // Settings may 400 before profile exists — ignore.
+        // Profile may 400 before restaurant exists — ignore.
       }
     };
     void syncPreference();

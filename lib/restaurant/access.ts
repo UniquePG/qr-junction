@@ -21,6 +21,7 @@ type RestaurantRow = {
   id: number;
   userId: number;
   name: string;
+  currency: string;
   settings: unknown;
   orderingEnabled: boolean;
   callWaiterEnabled: boolean;
@@ -62,6 +63,7 @@ const restaurantSelect = {
   id: true,
   userId: true,
   name: true,
+  currency: true,
   settings: true,
   orderingEnabled: true,
   callWaiterEnabled: true,

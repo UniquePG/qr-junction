@@ -118,15 +118,7 @@ export async function GET(request: Request) {
     if (auth.error) return auth.error;
     const { ctx } = auth;
     const ownerUserId = ctx.ownerUserId;
-
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: ctx.restaurant.id },
-      select: { id: true, name: true, currency: true, orderingEnabled: true, settings: true, userId: true },
-    });
-
-    if (!restaurant) {
-      return NextResponse.json({ success: true, restaurant: null });
-    }
+    const restaurant = ctx.restaurant;
 
     const { searchParams } = new URL(request.url);
     const range = parseAdminRange(searchParams);
@@ -177,7 +169,6 @@ export async function GET(request: Request) {
       totals,
       previousTotals,
       statuses,
-      openRows,
       orderDays,
       scanDays,
       scanTotals,
@@ -202,14 +193,14 @@ export async function GET(request: Request) {
         }[]
       >`
         SELECT
-          COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
-          COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales,
-          COUNT(DISTINCT customer_id) FILTER (WHERE status::text <> 'REJECTED')::int AS customers,
-          COALESCE(SUM(total) FILTER (WHERE status::text = 'SERVED' AND paid_at IS NOT NULL), 0)::float AS paid,
-          COALESCE(SUM(total) FILTER (WHERE status::text = 'SERVED' AND paid_at IS NULL), 0)::float AS unpaid,
-          COUNT(*) FILTER (WHERE status::text = 'SERVED' AND paid_at IS NULL)::int AS unpaid_orders,
-          COUNT(*) FILTER (WHERE status::text = 'REJECTED')::int AS rejected_orders,
-          COALESCE(SUM(total) FILTER (WHERE status::text = 'REJECTED'), 0)::float AS rejected_sales
+          COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders,
+          COALESCE(SUM(total) FILTER (WHERE status <> 'REJECTED'), 0)::float AS sales,
+          COUNT(DISTINCT customer_id) FILTER (WHERE status <> 'REJECTED')::int AS customers,
+          COALESCE(SUM(total) FILTER (WHERE status = 'SERVED' AND paid_at IS NOT NULL), 0)::float AS paid,
+          COALESCE(SUM(total) FILTER (WHERE status = 'SERVED' AND paid_at IS NULL), 0)::float AS unpaid,
+          COUNT(*) FILTER (WHERE status = 'SERVED' AND paid_at IS NULL)::int AS unpaid_orders,
+          COUNT(*) FILTER (WHERE status = 'REJECTED')::int AS rejected_orders,
+          COALESCE(SUM(total) FILTER (WHERE status = 'REJECTED'), 0)::float AS rejected_sales
         FROM menu_orders
         WHERE restaurant_id = ${restaurant.id}
         ${orderRange}
@@ -217,8 +208,8 @@ export async function GET(request: Request) {
       previous
         ? prisma.$queryRaw<{ orders: number; sales: number; scans: number }[]>`
             SELECT
-              COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
-              COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales,
+              COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders,
+              COALESCE(SUM(total) FILTER (WHERE status <> 'REJECTED'), 0)::float AS sales,
               0::int AS scans
             FROM menu_orders
             WHERE restaurant_id = ${restaurant.id}
@@ -233,18 +224,11 @@ export async function GET(request: Request) {
         ${orderRange}
         GROUP BY 1
       `,
-      prisma.$queryRaw<{ status: string; count: number }[]>`
-        SELECT status::text AS status, COUNT(*)::int AS count
-        FROM menu_orders
-        WHERE restaurant_id = ${restaurant.id}
-          AND status::text IN ('PLACED', 'ACCEPTED', 'PREPARING', 'READY')
-        GROUP BY 1
-      `,
       prisma.$queryRaw<{ bucket: string; orders: number; sales: number }[]>`
         SELECT
           to_char(${orderSeries}, 'YYYY-MM-DD HH24:00') AS bucket,
-          COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
-          COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales
+          COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders,
+          COALESCE(SUM(total) FILTER (WHERE status <> 'REJECTED'), 0)::float AS sales
         FROM menu_orders
         WHERE restaurant_id = ${restaurant.id}
         ${orderRange}
@@ -282,7 +266,7 @@ export async function GET(request: Request) {
       prisma.$queryRaw<{ hour: number; orders: number }[]>`
         SELECT
           EXTRACT(HOUR FROM created_at AT TIME ZONE ${ZONE})::int AS hour,
-          COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders
+          COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders
         FROM menu_orders
         WHERE restaurant_id = ${restaurant.id}
         ${orderRange}
@@ -297,7 +281,7 @@ export async function GET(request: Request) {
         FROM menu_order_items i
         JOIN menu_orders o ON o.id = i.order_id
         WHERE o.restaurant_id = ${restaurant.id}
-          AND o.status::text <> 'REJECTED'
+          AND o.status <> 'REJECTED'
           ${dateFilter(Prisma.raw(`o.created_at`), start, end)}
         GROUP BY i.name
         ORDER BY quantity DESC, sales DESC
@@ -306,8 +290,8 @@ export async function GET(request: Request) {
       prisma.$queryRaw<{ name: string; orders: number; sales: number }[]>`
         SELECT
           COALESCE(NULLIF(table_number, ''), 'Counter') AS name,
-          COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
-          COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales
+          COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders,
+          COALESCE(SUM(total) FILTER (WHERE status <> 'REJECTED'), 0)::float AS sales
         FROM menu_orders
         WHERE restaurant_id = ${restaurant.id}
         ${orderRange}
@@ -324,14 +308,14 @@ export async function GET(request: Request) {
             FROM menu_order_items i
             JOIN menu_orders o ON o.id = i.order_id
             WHERE o.restaurant_id = ${restaurant.id}
-              AND o.status::text <> 'REJECTED'
+              AND o.status <> 'REJECTED'
               ${dateFilter(Prisma.raw(`o.created_at`), start, end)}
           ), 0)::int AS items
         FROM (
           SELECT customer_id, COUNT(*)::int AS visits
           FROM menu_orders
           WHERE restaurant_id = ${restaurant.id}
-            AND status::text <> 'REJECTED'
+            AND status <> 'REJECTED'
             ${orderRange}
           GROUP BY customer_id
         ) guests
@@ -358,7 +342,7 @@ export async function GET(request: Request) {
 
     const hourMap = new Map(hourRows.map((row) => [num(row.hour), num(row.orders)]));
     const open = { PLACED: 0, ACCEPTED: 0, PREPARING: 0, READY: 0 };
-    for (const row of openRows) {
+    for (const row of statuses) {
       if (row.status in open) open[row.status as keyof typeof open] = num(row.count);
     }
     const sales = num(total?.sales);

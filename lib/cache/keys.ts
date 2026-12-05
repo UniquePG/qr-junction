@@ -6,7 +6,7 @@ export const TTL = {
   menuTree: 10 * 60,
   entitlements: 10 * 60,
   activeOrders: 30,
-  overview: 60,
+  overview: 3 * 60,
   stats: 60,
 } as const;
 

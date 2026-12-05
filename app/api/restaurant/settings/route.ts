@@ -40,30 +40,31 @@ async function buildSettingsPayload(
   },
 ) {
   const settings = getRestaurantSettings(restaurant.settings);
-  const digitalBillAllowed = await allows(ownerUserId, "restaurant.orders.digital_bill");
-  const [orderingGate, callWaiterGate, itemReviews, overallReviews, languages] = await Promise.all([
-    resolveOrderingGate({
-      userId: ownerUserId,
-      orderingEnabled: restaurant.orderingEnabled,
-      settings: restaurant.settings,
-    }),
-    resolveCallWaiterGate({
-      userId: ownerUserId,
-      callWaiterEnabled: restaurant.callWaiterEnabled,
-      settings: restaurant.settings,
-    }),
-    resolveItemReviewsGate({
-      userId: ownerUserId,
-      itemReviewsEnabled: restaurant.itemReviewsEnabled,
-      settings: restaurant.settings,
-    }),
-    resolveOverallReviewsGate({
-      userId: ownerUserId,
-      overallReviewsEnabled: restaurant.overallReviewsEnabled,
-      settings: restaurant.settings,
-    }),
-    menuLanguageCodes(ownerUserId),
-  ]);
+  const [digitalBillAllowed, orderingGate, callWaiterGate, itemReviews, overallReviews, languages] =
+    await Promise.all([
+      allows(ownerUserId, "restaurant.orders.digital_bill"),
+      resolveOrderingGate({
+        userId: ownerUserId,
+        orderingEnabled: restaurant.orderingEnabled,
+        settings: restaurant.settings,
+      }),
+      resolveCallWaiterGate({
+        userId: ownerUserId,
+        callWaiterEnabled: restaurant.callWaiterEnabled,
+        settings: restaurant.settings,
+      }),
+      resolveItemReviewsGate({
+        userId: ownerUserId,
+        itemReviewsEnabled: restaurant.itemReviewsEnabled,
+        settings: restaurant.settings,
+      }),
+      resolveOverallReviewsGate({
+        userId: ownerUserId,
+        overallReviewsEnabled: restaurant.overallReviewsEnabled,
+        settings: restaurant.settings,
+      }),
+      menuLanguageCodes(ownerUserId),
+    ]);
 
   return {
     success: true as const,
