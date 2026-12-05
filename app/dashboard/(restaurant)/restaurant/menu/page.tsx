@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/components/AuthContext';
 import { restaurantService, uploadService } from '@/lib/api';
 import { getQrUrl } from '@/utils/qrUrl';
@@ -759,6 +760,13 @@ export default function MenuManagementPage() {
               <Palette className="h-3.5 w-3.5 text-[#C4622D]" />
               Layout
             </button>
+            <Link
+              href="/dashboard/restaurant/menu/layouts"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E7DDD2] bg-white px-3 text-xs font-semibold text-[#1C1410] no-underline"
+              title="Browse all menu layouts"
+            >
+              See all layouts
+            </Link>
             <button
               type="button"
               onClick={() => {
@@ -1311,16 +1319,24 @@ export default function MenuManagementPage() {
                   <p className="min-w-0 text-xs font-semibold text-[#1C1410] wrap-anywhere">
                     {getMenuTheme(editingMenu.theme).name}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLayoutPickerMode('draft');
-                      setShowLayoutPicker(true);
-                    }}
-                    className="shrink-0 cursor-pointer rounded-xl border-none bg-[#1C1410] px-3 py-2 text-[11px] font-semibold text-white"
-                  >
-                    Change layout
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Link
+                      href="/dashboard/restaurant/menu/layouts"
+                      className="rounded-xl border border-[#E7DDD2] bg-white px-3 py-2 text-[11px] font-semibold text-[#1C1410] no-underline"
+                    >
+                      See all
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLayoutPickerMode('draft');
+                        setShowLayoutPicker(true);
+                      }}
+                      className="cursor-pointer rounded-xl border-none bg-[#1C1410] px-3 py-2 text-[11px] font-semibold text-white"
+                    >
+                      Change layout
+                    </button>
+                  </div>
                 </div>
               </div>
               <label className="flex cursor-pointer select-none items-center gap-2 border-y border-[#F0E8DF] py-3">

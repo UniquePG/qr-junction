@@ -37,6 +37,7 @@ export const MENU_THEME_IDS = [
   "lantern",
   "polaroid",
   "bento",
+  "menu-book",
 ] as const;
 
 export const MENU_LANGUAGE_CODES = ["en", "hi", "mr", "ta", "te", "kn", "ml", "bn", "gu", "pa", "ar"] as const;

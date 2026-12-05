@@ -20,6 +20,7 @@ const THEME_LABELS: Record<string, string> = {
   lantern: "Lantern Fest",
   polaroid: "Polaroid Wall",
   bento: "Bento Box",
+  "menu-book": "Menu Book",
 };
 
 const LANGUAGE_LABELS: Record<string, string> = {

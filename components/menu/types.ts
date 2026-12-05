@@ -32,7 +32,7 @@ export type ThemeViewProps = {
   offers?: GuestOfferView | null;
 };
 
-export type ThemeGroup = "classic" | "new" | "paper" | "night" | "playful";
+export type ThemeGroup = "classic" | "new" | "paper" | "night" | "playful" | "premium";
 
 export type MenuThemeMeta = {
   id: string;

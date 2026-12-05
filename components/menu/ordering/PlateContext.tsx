@@ -79,10 +79,28 @@ type PlateApi = {
   openItem: (item: MenuItem) => void;
   openConfirm: () => void;
   openTracker: () => void;
+  closeCart: () => void;
+  closeTracker: () => void;
   cartOpen: boolean;
   trackerOpen: boolean;
   now: number;
   liveOrders: LiveOrder[];
+  quote: Quote | null;
+  quoteError: string;
+  sending: boolean;
+  currencySymbol: string;
+  tableNumber: string | null;
+  customer: { name: string; phone: string };
+  note: string;
+  hasSavedIdentity: boolean;
+  editingIdentity: boolean;
+  identityLocked: boolean;
+  setCustomer: (next: { name: string; phone: string }) => void;
+  setNote: (next: string) => void;
+  editIdentity: () => void;
+  saveIdentity: () => void;
+  cancelIdentity: () => void;
+  send: () => void;
 };
 
 const PlateContext = createContext<PlateApi | null>(null);
@@ -156,6 +174,7 @@ export function PlateProvider({
   tableCode = null,
   currencySymbol,
   onOpenItem,
+  chrome = "default",
   children,
 }: {
   enabled: boolean;
@@ -166,6 +185,7 @@ export function PlateProvider({
   tableCode?: string | null;
   currencySymbol: string;
   onOpenItem: (item: MenuItem) => void;
+  chrome?: "default" | "none";
   children: React.ReactNode;
 }) {
   const [lines, setLines] = useState<PlateLine[]>([]);
@@ -376,6 +396,36 @@ export function PlateProvider({
     setTrackerOpen(true);
   }, []);
 
+  const identityLocked = liveOrders.some((order) => !["SERVED", "REJECTED"].includes(order.status));
+
+  const closeCart = useCallback(() => {
+    if (sending) return;
+    if (identityComplete(savedCustomer)) {
+      setCustomer(savedCustomer);
+      setEditingIdentity(false);
+    }
+    setCartOpen(false);
+  }, [savedCustomer, sending]);
+
+  const closeTracker = useCallback(() => setTrackerOpen(false), []);
+
+  const saveIdentity = useCallback(() => {
+    if (!identityComplete(customer) || identityLocked) return;
+    localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
+    setSavedCustomer(customer);
+    setEditingIdentity(false);
+  }, [customer, identityLocked]);
+
+  const editIdentity = useCallback(() => {
+    if (identityLocked) return;
+    setEditingIdentity(true);
+  }, [identityLocked]);
+
+  const cancelIdentity = useCallback(() => {
+    setCustomer(savedCustomer);
+    setEditingIdentity(false);
+  }, [savedCustomer]);
+
   const api = useMemo<PlateApi>(() => ({
     enabled,
     addLabel: addLabelForTheme(theme),
@@ -388,42 +438,69 @@ export function PlateProvider({
     openItem: onOpenItem,
     openConfirm: openCart,
     openTracker,
+    closeCart,
+    closeTracker,
     cartOpen,
     trackerOpen,
     now,
     liveOrders,
+    quote,
+    quoteError,
+    sending,
+    currencySymbol,
+    tableNumber,
+    customer,
+    note,
+    hasSavedIdentity: identityComplete(savedCustomer),
+    editingIdentity: editingIdentity && identityComplete(savedCustomer),
+    identityLocked,
+    setCustomer,
+    setNote,
+    editIdentity,
+    saveIdentity,
+    cancelIdentity,
+    send: () => void send(),
   }), [
     add,
+    cancelIdentity,
     cartOpen,
+    closeCart,
+    closeTracker,
     count,
+    currencySymbol,
+    customer,
+    editIdentity,
+    editingIdentity,
     enabled,
+    identityLocked,
     lines,
     liveOrders,
+    note,
     now,
     onOpenItem,
     openCart,
     openTracker,
     quantity,
     quantityForItem,
+    quote,
+    quoteError,
+    saveIdentity,
+    savedCustomer,
+    send,
+    sending,
     setQuantity,
+    tableNumber,
     theme,
     trackerOpen,
   ]);
 
-  const identityLocked = liveOrders.some((order) => !["SERVED", "REJECTED"].includes(order.status));
-
-  const saveIdentity = () => {
-    if (!identityComplete(customer) || identityLocked) return;
-    localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
-    setSavedCustomer(customer);
-    setEditingIdentity(false);
-  };
+  const showDefaultChrome = enabled && chrome === "default";
 
   return (
     <PlateContext.Provider value={enabled ? api : { ...api, enabled: false }}>
       {children}
-      {enabled ? <div className="h-24" /> : null}
-      {enabled ? (
+      {showDefaultChrome ? <div className="h-24" /> : null}
+      {showDefaultChrome ? (
         <PlateChrome
           count={count}
           lines={lines}
@@ -442,28 +519,15 @@ export function PlateProvider({
           liveOrders={liveOrders}
           now={now}
           onOpenCart={openCart}
-          onCloseCart={() => {
-            if (sending) return;
-            if (identityComplete(savedCustomer)) {
-              setCustomer(savedCustomer);
-              setEditingIdentity(false);
-            }
-            setCartOpen(false);
-          }}
+          onCloseCart={closeCart}
           onOpenTracker={openTracker}
-          onCloseTracker={() => setTrackerOpen(false)}
+          onCloseTracker={closeTracker}
           onQuantity={(line, next) => setQuantity(line.item, line.variantLabel, next)}
           onCustomer={setCustomer}
           onNote={setNote}
-          onEditIdentity={() => {
-            if (identityLocked) return;
-            setEditingIdentity(true);
-          }}
+          onEditIdentity={editIdentity}
           onSaveIdentity={saveIdentity}
-          onCancelIdentity={() => {
-            setCustomer(savedCustomer);
-            setEditingIdentity(false);
-          }}
+          onCancelIdentity={cancelIdentity}
           onSend={() => void send()}
         />
       ) : null}

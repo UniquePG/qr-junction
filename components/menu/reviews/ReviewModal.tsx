@@ -82,16 +82,41 @@ function rememberId(key: string, id: number) {
   return next;
 }
 
+let memorySessionKey = "";
+
+/** Works on http://LAN and older browsers where crypto.randomUUID is missing. */
+function makeSessionId() {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    /* insecure context */
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function sessionKey() {
   const key = "qj-review-session";
   try {
     const existing = localStorage.getItem(key);
-    if (existing) return existing;
-    const next = crypto.randomUUID();
+    // Legacy shared fallback blocked every later overall review for the restaurant.
+    if (existing && existing !== "guest") return existing;
+    const next = makeSessionId();
     localStorage.setItem(key, next);
     return next;
   } catch {
-    return "guest";
+    if (!memorySessionKey) memorySessionKey = makeSessionId();
+    return memorySessionKey;
   }
 }
 
@@ -354,6 +379,7 @@ function ReviewModal({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (data.code === "ALREADY_REVIEWED") {
+          // Mark as already done so the UI locks, but do not pretend a new review was created.
           onSubmitted({ orderItemId: line?.orderItemId, rating, feedback: note });
           if (request.scope === "dish") {
             const afterSave = request.lines.map((item, index) =>
@@ -367,6 +393,9 @@ function ReviewModal({
           setDone(true);
           return;
         }
+        throw new Error(data.error || "Could not save this review.");
+      }
+      if (!data?.success && !data?.review) {
         throw new Error(data.error || "Could not save this review.");
       }
       onSubmitted({ orderItemId: line?.orderItemId, rating, feedback: note });

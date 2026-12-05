@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { notFound, redirect } from 'next/navigation';
 import CustomerMenuView from './CustomerMenuView';
+import MenuBookJourney from '@/components/menu/book/MenuBookJourney';
 import { Metadata } from 'next';
 import { isMenuTheme } from '@/components/menu/themeCatalog';
 import { guestRestaurantSelect, toGuestRestaurant } from '@/lib/restaurant/guest';
@@ -126,16 +127,21 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
   const serializedRestaurant = JSON.parse(JSON.stringify(guestRestaurant));
   const serializedMenu = JSON.parse(JSON.stringify(menuData));
   const serializedOffers = JSON.parse(JSON.stringify(offers));
+  const resolvedTheme = layoutPreview || serializedMenu.theme;
+  const menuForView = layoutPreview ? { ...serializedMenu, theme: layoutPreview } : serializedMenu;
+  const sharedProps = {
+    restaurant: serializedRestaurant,
+    menu: menuForView,
+    tableNumber: resolvedTable?.tableNumber ?? null,
+    tableCode,
+    layoutPreview,
+    locales,
+    offers: serializedOffers,
+  };
 
-  return (
-    <CustomerMenuView
-      restaurant={serializedRestaurant}
-      menu={layoutPreview ? { ...serializedMenu, theme: layoutPreview } : serializedMenu}
-      tableNumber={resolvedTable?.tableNumber ?? null}
-      tableCode={tableCode}
-      layoutPreview={layoutPreview}
-      locales={locales}
-      offers={serializedOffers}
-    />
-  );
+  if (resolvedTheme === 'menu-book') {
+    return <MenuBookJourney {...sharedProps} />;
+  }
+
+  return <CustomerMenuView {...sharedProps} />;
 }

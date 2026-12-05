@@ -136,24 +136,20 @@ export async function submitExperienceReview(input: {
     customerId: order?.customerId || null,
   };
 
-  const session = clip(input.guestSessionKey, 64);
+  // Ignore the shared "guest" fallback — it collides across browsers and blocks every later save.
+  const rawSession = clip(input.guestSessionKey, 64);
+  const session = rawSession && rawSession !== "guest" ? rawSession : "";
   const review = await prisma.$transaction(async (tx) => {
-    const already =
-      (order
-        ? await tx.restaurantExperienceReview.findUnique({ where: { orderId: order.id }, select: { id: true } })
-        : null) ||
-      (session
+    // Order-linked visits: one experience review per order.
+    // Walk-ins (no order): dedupe by guest session only for this restaurant.
+    const already = order
+      ? await tx.restaurantExperienceReview.findUnique({ where: { orderId: order.id }, select: { id: true } })
+      : session
         ? await tx.restaurantExperienceReview.findFirst({
-            where: { restaurantId: input.restaurantId, guestSessionKey: session },
+            where: { restaurantId: input.restaurantId, guestSessionKey: session, orderId: null },
             select: { id: true },
           })
-        : null) ||
-      (order?.customerId
-        ? await tx.restaurantExperienceReview.findFirst({
-            where: { restaurantId: input.restaurantId, customerId: order.customerId },
-            select: { id: true },
-          })
-        : null);
+        : null;
     if (already) {
       throw new ReviewError(409, "ALREADY_REVIEWED", "You have already reviewed the restaurant.");
     }
@@ -161,7 +157,7 @@ export async function submitExperienceReview(input: {
       data: {
         ...data,
         restaurantId: input.restaurantId,
-        orderId: order?.id,
+        orderId: order?.id ?? null,
         guestSessionKey: session || null,
       },
     });

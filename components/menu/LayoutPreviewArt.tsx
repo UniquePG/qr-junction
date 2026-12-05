@@ -212,6 +212,26 @@ export default function LayoutPreviewArt({ themeId, large = false }: Props) {
     );
   }
 
+  if (themeId === "menu-book") {
+    return (
+      <div className={`${h} bg-[#2a1810] p-2 flex items-center justify-center`}>
+        <div className="relative flex h-[85%] w-[92%] overflow-hidden rounded-sm shadow-lg">
+          <div className="w-1/2 border-r border-[#c4a574]/40 bg-gradient-to-br from-[#f7efe2] to-[#ebe0cd] p-1.5 space-y-1">
+            <Bar className="h-1 w-8 bg-[#8a3f1a]" />
+            <Bar className="h-1 w-10 bg-[#d4c4a8]" />
+            <Bar className="h-1 w-7 bg-[#d4c4a8]" />
+          </div>
+          <div className="w-1/2 bg-gradient-to-bl from-[#f3e8d4] to-[#e6d7be] p-1.5 space-y-1">
+            <Bar className="h-1 w-8 bg-[#8a3f1a]" />
+            <Bar className="h-1 w-9 bg-[#d4c4a8]" />
+            <Bar className="h-1 w-6 bg-[#d4c4a8]" />
+          </div>
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-2 -translate-x-1/2 bg-gradient-to-r from-[#2a1810]/25 via-[#2a1810]/10 to-[#2a1810]/25" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`${h} bg-slate-50 p-2 space-y-1.5`}>
       <div className="h-12 rounded-2xl bg-white border border-slate-200 flex overflow-hidden">

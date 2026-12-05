@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import Link from 'next/link';
+import { Check, LayoutGrid, X } from 'lucide-react';
 import { MENU_THEMES, THEME_GROUPS, getMenuTheme } from './themeCatalog';
 import type { ThemeGroup } from './types';
 import LayoutPreviewArt from './LayoutPreviewArt';
@@ -95,21 +96,31 @@ export default function MenuLayoutPicker({ open, value, onClose, onApply }: Prop
           </div>
         </div>
 
-        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button
-            type="button"
+        <div className="px-4 sm:px-6 py-3 border-t border-slate-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            href="/dashboard/restaurant/menu/layouts"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer border-none"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#001B50] no-underline"
           >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => onApply(draft)}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#001B50] text-white cursor-pointer border-none"
-          >
-            Use {selected.name}
-          </button>
+            <LayoutGrid className="h-3.5 w-3.5" />
+            Browse all layouts
+          </Link>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 cursor-pointer border-none"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => onApply(draft)}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#001B50] text-white cursor-pointer border-none"
+            >
+              Use {selected.name}
+            </button>
+          </div>
         </div>
       </div>
     </div>

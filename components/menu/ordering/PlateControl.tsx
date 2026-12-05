@@ -1,9 +1,20 @@
 "use client";
 
+import { useRef } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { MenuItem } from "@/components/menu/types";
 import { usePlate } from "@/components/menu/ordering/PlateContext";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
+
+function useSingleTapAction(delayMs = 120) {
+  const lastAt = useRef(0);
+  return (action: () => void) => {
+    const now = Date.now();
+    if (now - lastAt.current < delayMs) return;
+    lastAt.current = now;
+    action();
+  };
+}
 
 export function PlateControl({
   label,
@@ -17,13 +28,14 @@ export function PlateControl({
   onChange: (next: number) => void;
 }) {
   const i18n = useMenuLocaleOptional();
+  const runOnce = useSingleTapAction();
   if (quantity <= 0) {
     return (
       <button
         type="button"
         onClick={(event) => {
           event.stopPropagation();
-          onAdd();
+          runOnce(onAdd);
         }}
         className="inline-flex h-8 max-w-full shrink-0 cursor-pointer items-center gap-1 rounded-full border border-current/15 bg-white/90 px-2.5 text-xs font-semibold text-slate-800 shadow-sm sm:px-3"
       >
@@ -42,7 +54,7 @@ export function PlateControl({
       <button
         type="button"
         aria-label="Remove one"
-        onClick={() => onChange(quantity - 1)}
+        onClick={() => runOnce(() => onChange(quantity - 1))}
         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-none bg-transparent"
       >
         <Minus className="h-3.5 w-3.5" />
@@ -51,7 +63,7 @@ export function PlateControl({
       <button
         type="button"
         aria-label="Add one"
-        onClick={() => onChange(quantity + 1)}
+        onClick={() => runOnce(() => onChange(quantity + 1))}
         className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-none bg-transparent"
       >
         <Plus className="h-3.5 w-3.5" />

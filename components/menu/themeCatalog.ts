@@ -2,6 +2,7 @@ import type { MenuThemeMeta, ThemeGroup } from "./types";
 
 export const THEME_GROUPS: { id: "all" | ThemeGroup; label: string }[] = [
   { id: "all", label: "All" },
+  { id: "premium", label: "Premium" },
   { id: "classic", label: "Classic" },
   { id: "new", label: "New looks" },
   { id: "paper", label: "Paper" },
@@ -10,6 +11,13 @@ export const THEME_GROUPS: { id: "all" | ThemeGroup; label: string }[] = [
 ];
 
 export const MENU_THEMES: MenuThemeMeta[] = [
+  {
+    id: "menu-book",
+    name: "Menu Book",
+    group: "premium",
+    desc: "Open-book cover and page turns. A printed menu journey on the phone.",
+    vibe: "Premium flipbook",
+  },
   { id: "modern", name: "Modern Card", group: "classic", desc: "Photo cards in a clean grid.", vibe: "Everyday" },
   { id: "minimal", name: "Minimal List", group: "classic", desc: "Text-first, dotted prices, easy to scan.", vibe: "Quiet" },
   { id: "premium", name: "Premium Restaurant", group: "classic", desc: "Serif titles and gold frames.", vibe: "Fine dining" },
