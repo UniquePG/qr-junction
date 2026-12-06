@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthContext';
-import { restaurantService, uploadService } from '@/lib/api';
+import { apiRequest, restaurantService, uploadService } from '@/lib/api';
+import { endpoints } from '@/lib/api/endpoints';
 import { getQrUrl } from '@/utils/qrUrl';
 import { menuPath } from '@/lib/menu/slug';
 import { 
@@ -25,11 +26,22 @@ import {
   FolderClosed,
   Palette,
   Copy,
-  Download
+  Download,
+  ChevronDown,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import CustomizableQRCode from '@/components/CustomizableQRCode';
-import QRDesignModal from '@/components/QRDesignModal';
+import { RestaurantQRCard } from '@/components/restaurant/RestaurantQRCard';
+import { RestaurantQRCardDesigner } from '@/components/restaurant/RestaurantQRCardDesigner';
+import {
+  getDefaultQrCardDesign,
+  resolveQrCardDesign,
+  type QrCardDesign,
+} from '@/lib/restaurant/qrCardDesign';
+import {
+  exportQrCard,
+  type QrCardExportFormat,
+} from '@/lib/restaurant/exportQrCard';
 import { DishReviewsSidebar } from '@/components/restaurant/DishReviewsSidebar';
 import { ItemSuggestionsEditor } from '@/components/restaurant/ItemSuggestionsEditor';
 import MenuLayoutPicker from '@/components/menu/MenuLayoutPicker';
@@ -122,7 +134,9 @@ export default function MenuManagementPage() {
   // Data lists
   const [menus, setMenus] = useState<Menu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState<number | null>(null);
-  const [selectedDesignQr, setSelectedDesignQr] = useState<any | null>(null);
+  const [designOpen, setDesignOpen] = useState(false);
+  const [qrCardDesign, setQrCardDesign] = useState<QrCardDesign>(getDefaultQrCardDesign());
+  const [menuDownloadOpen, setMenuDownloadOpen] = useState(false);
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
 
@@ -156,47 +170,28 @@ export default function MenuManagementPage() {
     setTimeout(() => setCopiedMenuId(false), 2000);
   };
 
-  const downloadMenuQR = (qr: any, menuName: string) => {
-    const svg = document.getElementById(`menu-qr-${qr.shortCode}`);
-    if (!svg) return;
-    const design = qr.customDesign || {};
-    const hasFrame = design.frameId && design.frameId !== 'no_frame';
-
+  const fetchQrCardDesign = async (menuTheme?: string | null) => {
     try {
-      const svgXml = new XMLSerializer().serializeToString(svg);
-      const svgBase64 = btoa(unescape(encodeURIComponent(svgXml)));
-      
-      const img = new Image();
-      img.src = `data:image/svg+xml;base64,${svgBase64}`;
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        if (hasFrame) {
-          canvas.width = 1050; // Aspect ratio 350:420 -> width 1050, height 1260
-          canvas.height = 1260;
-        } else {
-          canvas.width = 1000;
-          canvas.height = 1000;
-        }
-        
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = qr.bgColor || '#FFFFFF';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const pngUrl = canvas.toDataURL('image/png');
-          const downloadLink = document.createElement('a');
-          downloadLink.href = pngUrl;
-          downloadLink.download = `menu-qr-${menuName.toLowerCase().replace(/\s+/g, '-')}.png`;
-          document.body.appendChild(downloadLink);
-          downloadLink.click();
-          document.body.removeChild(downloadLink);
-          toast.success('QR Code downloaded!');
-        }
-      };
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to download QR code');
+      const res = await apiRequest({ method: 'GET', url: endpoints.restaurant.qrCardDesign });
+      if (!res.ok) return;
+      const data = await res.json();
+      setQrCardDesign(resolveQrCardDesign(data.design, null, menuTheme));
+    } catch {
+      /* keep default */
     }
+  };
+
+  const downloadMenuQR = async (format: QrCardExportFormat = 'png') => {
+    if (!currentMenu?.qrCode) return;
+    setMenuDownloadOpen(false);
+    const ok = await exportQrCard({
+      cardId: `menu-card-${currentMenu.id}`,
+      qrSvgId: `menu-qr-${currentMenu.qrCode.shortCode}`,
+      filenameBase: `qr-${currentMenu.name}`,
+      format,
+    });
+    if (ok) toast.success(`Downloaded ${format.toUpperCase()}`);
+    else toast.error('Could not download menu QR card.');
   };
 
   // Menu settings modal
@@ -261,6 +256,8 @@ export default function MenuManagementPage() {
               ? selectId
               : (list.find((m) => m.isDefault) || list[0]).id;
           setSelectedMenuId(nextId);
+          const theme = list.find((m) => m.id === nextId)?.theme;
+          void fetchQrCardDesign(theme);
           // Prefetch hierarchy in the same turn (avoids list → detail waterfall).
           await fetchMenuHierarchy(nextId);
         } else {
@@ -621,6 +618,7 @@ export default function MenuManagementPage() {
   };
 
   const currentMenu = menus.find(m => m.id === selectedMenuId) || null;
+  const menuCardDesign = resolveQrCardDesign(qrCardDesign, null, currentMenu?.theme);
   const currencySymbol = restaurant?.currency === 'USD' ? '$' : restaurant?.currency === 'EUR' ? '€' : '₹';
 
   const handleApplyLayout = async (themeId: string) => {
@@ -819,40 +817,33 @@ export default function MenuManagementPage() {
       ) : (
         <div className="space-y-5">
           {currentMenu?.qrCode ? (
-            <div className="rounded-3xl border border-[#E7DDD2] bg-white p-4 shadow-[0_1px_0_rgba(28,20,16,0.04)] sm:p-5">
-              <div className="hidden">
-                <CustomizableQRCode
-                  id={`menu-qr-${currentMenu.qrCode.shortCode}`}
-                  value={getQrUrl(currentMenu.qrCode.shortCode)}
-                  fgColor={currentMenu.qrCode.fgColor || '#000000'}
-                  bgColor={currentMenu.qrCode.bgColor || '#FFFFFF'}
-                  logoUrl={currentMenu.qrCode.logoUrl}
-                  logoPreset={currentMenu.qrCode.customDesign?.logoPreset || 'none'}
-                  frameId={currentMenu.qrCode.customDesign?.frameId || 'no_frame'}
-                  frameText={currentMenu.qrCode.customDesign?.frameText || ''}
-                  frameColor={currentMenu.qrCode.customDesign?.frameColor || '#001b50'}
-                  frameTextColor={currentMenu.qrCode.customDesign?.frameTextColor || '#ffffff'}
-                  size={500}
+            <div className="relative rounded-3xl border border-[#E7DDD2] bg-white p-4 shadow-[0_1px_0_rgba(28,20,16,0.04)] sm:p-5">
+              <div className="pointer-events-none absolute -left-[9999px] top-0 opacity-0" aria-hidden>
+                <RestaurantQRCard
+                  cardId={`menu-card-${currentMenu.id}`}
+                  qrSvgId={`menu-qr-${currentMenu.qrCode.shortCode}`}
+                  design={menuCardDesign}
+                  qrValue={getQrUrl(currentMenu.qrCode.shortCode)}
+                  title={currentMenu.name}
+                  subtitle={restaurant?.name}
+                  qrSize={200}
                 />
               </div>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-4">
-                  <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#E7DDD2] bg-[#FBF8F4] p-2">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E7DDD2] bg-[#FBF8F4] p-2">
                     <CustomizableQRCode
                       value={getQrUrl(currentMenu.qrCode.shortCode)}
-                      fgColor={currentMenu.qrCode.fgColor || '#000000'}
-                      bgColor={currentMenu.qrCode.bgColor || '#FFFFFF'}
-                      logoUrl={currentMenu.qrCode.logoUrl}
-                      logoPreset={currentMenu.qrCode.customDesign?.logoPreset || 'none'}
-                      frameId={currentMenu.qrCode.customDesign?.frameId || 'no_frame'}
-                      frameText={currentMenu.qrCode.customDesign?.frameText || ''}
-                      frameColor={currentMenu.qrCode.customDesign?.frameColor || '#001b50'}
-                      frameTextColor={currentMenu.qrCode.customDesign?.frameTextColor || '#ffffff'}
+                      fgColor={menuCardDesign.fgColor}
+                      bgColor={menuCardDesign.bgColor}
+                      logoUrl={menuCardDesign.logoUrl}
+                      logoPreset={menuCardDesign.logoPreset}
+                      frameId="no_frame"
                       size={80}
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7568]">Menu QR code</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7568]">Menu QR card</p>
                     <p className="mt-1 truncate font-semibold text-[#1C1410]">{currentMenu.name}</p>
                     <p className="mt-1 text-xs text-[#6B5A50]">
                       {currentMenu.qrCode.totalScans} scans · {currentMenu.qrCode.uniqueScans} unique
@@ -862,7 +853,7 @@ export default function MenuManagementPage() {
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:ml-auto lg:shrink-0">
                   <button
                     type="button"
-                    onClick={() => setSelectedDesignQr(currentMenu.qrCode)}
+                    onClick={() => setDesignOpen(true)}
                     className="col-span-2 inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-none bg-[#1C1410] px-3 py-2.5 text-xs font-semibold text-white sm:col-span-1"
                   >
                     <Palette className="h-3.5 w-3.5" />
@@ -876,14 +867,31 @@ export default function MenuManagementPage() {
                     {copiedMenuId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                     Copy URL
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadMenuQR(currentMenu.qrCode!, currentMenu.name)}
-                    className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-none bg-[#C4622D] px-3 py-2.5 text-xs font-semibold text-white"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Download
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setMenuDownloadOpen((v) => !v)}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-none bg-[#C4622D] px-3 py-2.5 text-xs font-semibold text-white"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                      <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+                    </button>
+                    {menuDownloadOpen ? (
+                      <div className="absolute right-0 z-20 mt-1 min-w-[120px] overflow-hidden rounded-xl border border-[#E7DDD2] bg-white shadow-lg">
+                        {(['png', 'svg', 'pdf'] as QrCardExportFormat[]).map((fmt) => (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => void downloadMenuQR(fmt)}
+                            className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-semibold text-[#1C1410] hover:bg-[#FBF8F4]"
+                          >
+                            {fmt.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1810,30 +1818,40 @@ export default function MenuManagementPage() {
         onApply={handleApplyLayout}
       />
 
-      {/* Universal QR Customization Modal */}
-      {selectedDesignQr && (
-        <QRDesignModal
-          isOpen={!!selectedDesignQr}
-          onClose={() => setSelectedDesignQr(null)}
-          qrCode={selectedDesignQr}
-          onSave={(updatedQr) => {
+      {designOpen && currentMenu?.qrCode ? (
+        <RestaurantQRCardDesigner
+          isOpen={designOpen}
+          onClose={() => setDesignOpen(false)}
+          qrCode={currentMenu.qrCode}
+          title={currentMenu.name}
+          subtitle={restaurant?.name}
+          restaurantDesign={qrCardDesign}
+          menuTheme={currentMenu.theme}
+          allowTableOverride={false}
+          onSaved={({ restaurantDesign }) => {
+            setQrCardDesign(restaurantDesign);
             setMenus((prev) =>
-              prev.map((m) => {
-                if (m.qrCode && m.qrCode.id === updatedQr.id) {
-                  return {
-                    ...m,
-                    qrCode: {
-                      ...m.qrCode,
-                      ...updatedQr,
-                    },
-                  };
-                }
-                return m;
-              })
+              prev.map((m) =>
+                m.qrCode
+                  ? {
+                      ...m,
+                      qrCode: {
+                        ...m.qrCode,
+                        fgColor: restaurantDesign.fgColor,
+                        bgColor: restaurantDesign.bgColor,
+                        logoUrl: restaurantDesign.logoUrl,
+                        customDesign: {
+                          ...(m.qrCode.customDesign || {}),
+                          logoPreset: restaurantDesign.logoPreset,
+                        },
+                      },
+                    }
+                  : m,
+              ),
             );
           }}
         />
-      )}
+      ) : null}
     </div>
   );
 }

@@ -76,6 +76,7 @@ export const endpoints = {
     order: (id: string) => `/api/restaurant/orders/${id}`,
     orderBill: (id: string) => `/api/restaurant/orders/${id}/bill`,
     settings: "/api/restaurant/settings",
+    qrCardDesign: "/api/restaurant/qr-card-design",
     waiterRequests: "/api/restaurant/waiter-requests",
     waiterRequest: (id: string | number) => `/api/restaurant/waiter-requests/${id}`,
     offers: "/api/restaurant/offers",

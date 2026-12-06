@@ -6,16 +6,21 @@ import { restaurantAuth, restaurantErrorResponse } from '@/lib/restaurant/http';
 import { auditFromContext, clientIp } from '@/lib/restaurant/audit';
 import { QRType, QRStatus } from '@prisma/client';
 
-/** Keep list payloads small — frame/logo preset only, no heavy design blobs. */
+/** Keep list payloads small — frame/logo preset + optional cardOverride. */
 function slimCustomDesign(design: unknown) {
   if (!design || typeof design !== "object" || Array.isArray(design)) return null;
   const row = design as Record<string, unknown>;
+  const cardOverride =
+    row.cardOverride && typeof row.cardOverride === "object" && !Array.isArray(row.cardOverride)
+      ? row.cardOverride
+      : undefined;
   return {
     logoPreset: typeof row.logoPreset === "string" ? row.logoPreset : "none",
     frameId: typeof row.frameId === "string" ? row.frameId : "no_frame",
     frameText: typeof row.frameText === "string" ? row.frameText : "",
     frameColor: typeof row.frameColor === "string" ? row.frameColor : "#001b50",
     frameTextColor: typeof row.frameTextColor === "string" ? row.frameTextColor : "#ffffff",
+    ...(cardOverride ? { cardOverride } : {}),
   };
 }
 
@@ -34,34 +39,40 @@ export async function GET(request: Request) {
       return NextResponse.json(cached);
     }
 
-    const tables = await prisma.restaurantTable.findMany({
-      where: { restaurantId },
-      select: {
-        id: true,
-        restaurantId: true,
-        menuId: true,
-        tableNumber: true,
-        capacity: true,
-        qrCodeId: true,
-        createdAt: true,
-        updatedAt: true,
-        menu: { select: { id: true, name: true } },
-        qrCode: {
-          select: {
-            id: true,
-            shortCode: true,
-            name: true,
-            fgColor: true,
-            bgColor: true,
-            logoUrl: true,
-            customDesign: true,
-            totalScans: true,
-            uniqueScans: true,
+    const [tables, restaurant] = await Promise.all([
+      prisma.restaurantTable.findMany({
+        where: { restaurantId },
+        select: {
+          id: true,
+          restaurantId: true,
+          menuId: true,
+          tableNumber: true,
+          capacity: true,
+          qrCodeId: true,
+          createdAt: true,
+          updatedAt: true,
+          menu: { select: { id: true, name: true, theme: true } },
+          qrCode: {
+            select: {
+              id: true,
+              shortCode: true,
+              name: true,
+              fgColor: true,
+              bgColor: true,
+              logoUrl: true,
+              customDesign: true,
+              totalScans: true,
+              uniqueScans: true,
+            },
           },
         },
-      },
-      orderBy: { tableNumber: "asc" },
-    });
+        orderBy: { tableNumber: "asc" },
+      }),
+      prisma.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { qrCardDesign: true },
+      }),
+    ]);
 
     const slimTables = tables.map((table) =>
       table.qrCode
@@ -75,7 +86,11 @@ export async function GET(request: Request) {
         : table,
     );
 
-    const payload = { success: true as const, tables: slimTables };
+    const payload = {
+      success: true as const,
+      tables: slimTables,
+      qrCardDesign: restaurant?.qrCardDesign ?? null,
+    };
     await cacheSetJson(cacheKey, payload, TTL.tables);
     return NextResponse.json(payload);
   } catch (error: unknown) {

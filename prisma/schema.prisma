@@ -415,6 +415,7 @@ model Restaurant {
   showOpeningHours Boolean     @default(false) @map("show_opening_hours")
   i18n             Json?        // { "hi": { "name": "...", "description": "..." }, ... }
   settings         Json?        // { digitalBill?, orderSound?, ... } — see lib/restaurant/settings.ts
+  qrCardDesign     Json?        @map("qr_card_design") // restaurant-wide table/menu QR stand design — see lib/restaurant/qrCardDesign.ts
 
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")

@@ -25,21 +25,34 @@ import {
 import { toast } from '@/lib/toast';
 import { getQrUrl } from '@/utils/qrUrl';
 import CustomizableQRCode from '@/components/CustomizableQRCode';
-import QRDesignModal from '@/components/QRDesignModal';
+import { RestaurantQRCard } from '@/components/restaurant/RestaurantQRCard';
+import { RestaurantQRCardDesigner } from '@/components/restaurant/RestaurantQRCardDesigner';
 import { useSuiteBack } from '@/components/suites/SuiteBack';
+import {
+  extractCardOverride,
+  getDefaultQrCardDesign,
+  resolveQrCardDesign,
+  type QrCardDesign,
+} from '@/lib/restaurant/qrCardDesign';
+import {
+  exportQrCard,
+  exportQrCardsPdf,
+  type QrCardExportFormat,
+} from '@/lib/restaurant/exportQrCard';
 
 interface Menu {
   id: number;
   name: string;
   isDefault: boolean;
+  theme?: string;
 }
 
 interface QRCodeData {
   id: number;
   shortCode: string;
   name: string;
-  fgColor: string;
-  bgColor: string;
+  fgColor: string | null;
+  bgColor: string | null;
   logoUrl?: string | null;
   customDesign?: any | null;
   totalScans: number;
@@ -78,8 +91,10 @@ export default function TablesManagementPage() {
   const { user } = useAuth();
   const [tables, setTables] = useState<TableData[]>([]);
   const [menus, setMenus] = useState<Menu[]>([]);
-  const [selectedDesignQr, setSelectedDesignQr] = useState<any | null>(null);
+  const [qrCardDesign, setQrCardDesign] = useState<QrCardDesign>(getDefaultQrCardDesign());
+  const [designTarget, setDesignTarget] = useState<TableData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [downloadFormatMenu, setDownloadFormatMenu] = useState<number | 'all' | null>(null);
 
   const [addingTable, setAddingTable] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -136,6 +151,11 @@ export default function TablesManagementPage() {
           : await menusRes.json();
         setTables(tablesJson.tables || []);
         setMenus(menusJson.menus || []);
+        if (tablesJson.qrCardDesign !== undefined) {
+          setQrCardDesign(
+            resolveQrCardDesign(tablesJson.qrCardDesign, null, menusJson.menus?.[0]?.theme),
+          );
+        }
       }
     } catch (err) {
       console.error(err);
@@ -267,70 +287,33 @@ export default function TablesManagementPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const saveFile = (href: string, filename: string) => {
-    const downloadLink = document.createElement('a');
-    downloadLink.href = href;
-    downloadLink.download = filename;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-  };
+  const designForTable = useCallback(
+    (table: TableData): QrCardDesign =>
+      resolveQrCardDesign(
+        qrCardDesign,
+        extractCardOverride(table.qrCode?.customDesign),
+        table.menu?.theme,
+      ),
+    [qrCardDesign],
+  );
 
-  const downloadQR = (qr: QRCodeData, tableName: string, silent = false) => {
-    return new Promise<boolean>((resolve) => {
-      const svg = document.getElementById(`table-qr-${qr.shortCode}`);
-      const safeName =
-        tableName
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/gi, '-')
-          .replace(/^-|-$/g, '') || 'table';
-      if (!svg) {
-        if (!silent) toast.error('Could not find this QR code.');
-        resolve(false);
-        return;
-      }
-
-      const design = (qr.customDesign as any) || {};
-      const hasFrame = design.frameId && design.frameId !== 'no_frame';
-
-      try {
-        const svgXml = new XMLSerializer().serializeToString(svg);
-        const blob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
-        const svgUrl = URL.createObjectURL(blob);
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = hasFrame ? 1050 : 1000;
-            canvas.height = hasFrame ? 1260 : 1000;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('Canvas unavailable');
-            ctx.fillStyle = qr.bgColor || '#FFFFFF';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            saveFile(canvas.toDataURL('image/png'), `qr-${safeName}.png`);
-            if (!silent) toast.success('QR code downloaded.');
-            URL.revokeObjectURL(svgUrl);
-            resolve(true);
-          } catch (err) {
-            console.error(err);
-            saveFile(svgUrl, `qr-${safeName}.svg`);
-            if (!silent) toast.success('QR code downloaded.');
-            resolve(true);
-          }
-        };
-        img.onerror = () => {
-          saveFile(svgUrl, `qr-${safeName}.svg`);
-          if (!silent) toast.success('QR code downloaded.');
-          resolve(true);
-        };
-        img.src = svgUrl;
-      } catch (err) {
-        console.error(err);
-        if (!silent) toast.error('Failed to download QR code');
-        resolve(false);
-      }
+  const downloadTableCard = async (
+    table: TableData,
+    format: QrCardExportFormat = 'png',
+    silent = false,
+  ) => {
+    if (!table.qrCode) return false;
+    const ok = await exportQrCard({
+      cardId: `table-card-${table.id}`,
+      qrSvgId: `table-qr-${table.qrCode.shortCode}`,
+      filenameBase: `qr-${table.tableNumber}`,
+      format,
     });
+    if (!silent) {
+      if (ok) toast.success(`Downloaded ${format.toUpperCase()}`);
+      else toast.error('Could not download this table card.');
+    }
+    return ok;
   };
 
   const printCards = (tableId?: number) => {
@@ -346,22 +329,35 @@ export default function TablesManagementPage() {
     });
   };
 
-  const downloadAllCards = async () => {
+  const downloadAllCards = async (format: QrCardExportFormat = 'pdf') => {
     const cards = tables.filter((table) => table.qrCode);
     if (cards.length === 0) {
       toast.error('Add a table before downloading.');
       return;
     }
     setDownloadingAll(true);
+    setDownloadFormatMenu(null);
     try {
+      if (format === 'pdf') {
+        const ok = await exportQrCardsPdf(
+          cards.map((table) => ({
+            cardId: `table-card-${table.id}`,
+            qrSvgId: `table-qr-${table.qrCode!.shortCode}`,
+          })),
+          'table-cards',
+        );
+        if (!ok) toast.error('Could not download the table cards.');
+        else toast.success('All table cards downloaded as PDF.');
+        return;
+      }
       let saved = 0;
       for (const table of cards) {
-        const ok = await downloadQR(table.qrCode!, table.tableNumber, true);
+        const ok = await downloadTableCard(table, format, true);
         if (ok) saved += 1;
-        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
       }
       if (saved === 0) toast.error('Could not download the table cards.');
-      else toast.success(saved === 1 ? 'QR code downloaded.' : `${saved} QR codes downloaded.`);
+      else toast.success(saved === 1 ? 'Card downloaded.' : `${saved} cards downloaded.`);
     } finally {
       setDownloadingAll(false);
     }
@@ -409,15 +405,34 @@ export default function TablesManagementPage() {
                 <Printer className="h-4 w-4" />
                 Print all
               </button>
-              <button
-                type="button"
-                onClick={() => void downloadAllCards()}
-                disabled={cards.length === 0 || downloadingAll}
-                className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#2A211C] hover:bg-[#FBF8F4] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-[#C4622D] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4"
-              >
-                {downloadingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Download all
-              </button>
+              <div className="relative flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDownloadFormatMenu((v) => (v === 'all' ? null : 'all'))
+                  }
+                  disabled={cards.length === 0 || downloadingAll}
+                  className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#2A211C] hover:bg-[#FBF8F4] focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-[#C4622D] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+                >
+                  {downloadingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Download all
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </button>
+                {downloadFormatMenu === 'all' ? (
+                  <div className="absolute right-0 z-30 mt-1 min-w-[140px] overflow-hidden rounded-xl border border-[#E7DDD2] bg-white shadow-lg">
+                    {(['pdf', 'png', 'svg'] as QrCardExportFormat[]).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => void downloadAllCards(fmt)}
+                        className="block w-full cursor-pointer px-3 py-2 text-left text-sm font-medium text-[#1C1410] hover:bg-[#FBF8F4]"
+                      >
+                        {fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
@@ -437,51 +452,65 @@ export default function TablesManagementPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-6 xl:grid-cols-3">
-              {cards.map((table) => (
-                <article
-                  key={table.id}
-                  className={`table-print-card flex flex-col items-center rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4 text-center shadow-sm print:px-5 print:py-6 print:shadow-none ${printingId === table.id ? 'is-printing' : ''}`}
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C4622D]">Scan menu</p>
-                  <div className="my-2 w-[168px] max-w-full [&_svg]:h-auto [&_svg]:max-w-full [&_svg]:w-full print:my-4 print:w-[200px]">
-                    <CustomizableQRCode
-                      id={`table-qr-${table.qrCode!.shortCode}`}
-                      value={getQrUrl(table.qrCode!.shortCode)}
-                      fgColor={table.qrCode!.fgColor || '#000000'}
-                      bgColor={table.qrCode!.bgColor || '#FFFFFF'}
-                      logoUrl={table.qrCode!.logoUrl}
-                      logoPreset={table.qrCode!.customDesign?.logoPreset || 'none'}
-                      frameId={table.qrCode!.customDesign?.frameId || 'no_frame'}
-                      frameText={table.qrCode!.customDesign?.frameText || ''}
-                      frameColor={table.qrCode!.customDesign?.frameColor || '#001b50'}
-                      frameTextColor={table.qrCode!.customDesign?.frameTextColor || '#ffffff'}
-                      size={168}
+              {cards.map((table) => {
+                const design = designForTable(table);
+                return (
+                  <div
+                    key={table.id}
+                    className={`relative ${printingId === table.id ? 'is-printing' : ''}`}
+                  >
+                    <RestaurantQRCard
+                      cardId={`table-card-${table.id}`}
+                      qrSvgId={`table-qr-${table.qrCode!.shortCode}`}
+                      design={design}
+                      qrValue={getQrUrl(table.qrCode!.shortCode)}
+                      title={table.tableNumber}
+                      subtitle={table.menu?.name}
+                      qrSize={168}
+                      className={printingId === table.id ? 'is-printing' : ''}
                     />
+                    <div className="no-print mt-3 grid w-full grid-cols-2 gap-2">
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDownloadFormatMenu((v) => (v === table.id ? null : table.id))
+                          }
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E7DDD2] bg-white px-3 py-2.5 text-sm font-semibold text-[#2A211C] hover:bg-[#FBF8F4]"
+                        >
+                          <Download className="h-4 w-4" />
+                          Download
+                        </button>
+                        {downloadFormatMenu === table.id ? (
+                          <div className="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-xl border border-[#E7DDD2] bg-white shadow-lg">
+                            {(['png', 'svg', 'pdf'] as QrCardExportFormat[]).map((fmt) => (
+                              <button
+                                key={fmt}
+                                type="button"
+                                onClick={() => {
+                                  setDownloadFormatMenu(null);
+                                  void downloadTableCard(table, fmt);
+                                }}
+                                className="block w-full cursor-pointer px-3 py-2 text-left text-sm font-medium hover:bg-[#FBF8F4]"
+                              >
+                                {fmt.toUpperCase()}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => printCards(table.id)}
+                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-[#C4622D] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#A85224]"
+                      >
+                        <Printer className="h-4 w-4" />
+                        Print
+                      </button>
+                    </div>
                   </div>
-                  <p className="max-w-full break-words text-lg font-semibold leading-tight text-[#2A211C]">
-                    {table.tableNumber}
-                  </p>
-                  {table.menu ? <p className="mt-1 text-xs text-[#6B5A50]">{table.menu.name}</p> : null}
-                  <div className="no-print mt-3 grid w-full grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void downloadQR(table.qrCode!, table.tableNumber)}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E7DDD2] bg-white px-3 py-2.5 text-sm font-semibold text-[#2A211C] hover:bg-[#FBF8F4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4622D] active:scale-[0.98]"
-                    >
-                      <Download className="h-4 w-4" />
-                      Download
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => printCards(table.id)}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-[#C4622D] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#A85224] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C4622D] active:scale-[0.98]"
-                    >
-                      <Printer className="h-4 w-4" />
-                      Print
-                    </button>
-                  </div>
-                </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -569,21 +598,18 @@ export default function TablesManagementPage() {
             return (
               <article
                 key={table.id}
-                className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-[#E7DDD2] bg-white shadow-[0_1px_0_rgba(28,20,16,0.04)]"
+                className="relative flex min-w-0 flex-col overflow-hidden rounded-3xl border border-[#E7DDD2] bg-white shadow-[0_1px_0_rgba(28,20,16,0.04)]"
               >
-                <div className="hidden">
-                  <CustomizableQRCode
-                    id={`table-qr-${qr.shortCode}`}
-                    value={getQrUrl(qr.shortCode)}
-                    fgColor={qr.fgColor || '#000000'}
-                    bgColor={qr.bgColor || '#FFFFFF'}
-                    logoUrl={qr.logoUrl}
-                    logoPreset={qr.customDesign?.logoPreset || 'none'}
-                    frameId={qr.customDesign?.frameId || 'no_frame'}
-                    frameText={qr.customDesign?.frameText || ''}
-                    frameColor={qr.customDesign?.frameColor || '#001b50'}
-                    frameTextColor={qr.customDesign?.frameTextColor || '#ffffff'}
-                    size={500}
+                {/* Offscreen full card for list-view downloads */}
+                <div className="pointer-events-none absolute -left-[9999px] top-0 opacity-0" aria-hidden>
+                  <RestaurantQRCard
+                    cardId={`table-card-${table.id}`}
+                    qrSvgId={`table-qr-${qr.shortCode}`}
+                    design={designForTable(table)}
+                    qrValue={getQrUrl(qr.shortCode)}
+                    title={table.tableNumber}
+                    subtitle={table.menu?.name}
+                    qrSize={200}
                   />
                 </div>
 
@@ -714,20 +740,41 @@ export default function TablesManagementPage() {
                 <div className="mt-auto grid grid-cols-2 gap-2 border-t border-[#F0E8DF] bg-[#FBF8F4] px-4 py-3 sm:px-5">
                   <button
                     type="button"
-                    onClick={() => setSelectedDesignQr(qr)}
+                    onClick={() => setDesignTarget(table)}
                     className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E7DDD2] bg-white text-xs font-semibold text-[#1C1410] hover:bg-white"
                   >
                     <Palette className="h-3.5 w-3.5 text-[#C4622D]" />
                     Customize
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadQR(qr, table.tableNumber)}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-[#1C1410] text-xs font-semibold text-white hover:bg-[#2A211C]"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Download
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDownloadFormatMenu((v) => (v === table.id ? null : table.id))
+                      }
+                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-[#1C1410] text-xs font-semibold text-white hover:bg-[#2A211C]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </button>
+                    {downloadFormatMenu === table.id ? (
+                      <div className="absolute bottom-full right-0 z-20 mb-1 min-w-[120px] overflow-hidden rounded-xl border border-[#E7DDD2] bg-white shadow-lg">
+                        {(['png', 'svg', 'pdf'] as QrCardExportFormat[]).map((fmt) => (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => {
+                              setDownloadFormatMenu(null);
+                              void downloadTableCard(table, fmt);
+                            }}
+                            className="block w-full cursor-pointer px-3 py-2 text-left text-xs font-semibold text-[#1C1410] hover:bg-[#FBF8F4]"
+                          >
+                            {fmt.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </article>
             );
@@ -918,26 +965,49 @@ export default function TablesManagementPage() {
         </div>
       ) : null}
 
-      {selectedDesignQr ? (
-        <QRDesignModal
-          isOpen={!!selectedDesignQr}
-          onClose={() => setSelectedDesignQr(null)}
-          qrCode={selectedDesignQr}
-          onSave={(updatedQr) => {
-            setTables((prev) =>
-              prev.map((t) => {
-                if (t.qrCode && t.qrCode.id === updatedQr.id) {
-                  return {
-                    ...t,
-                    qrCode: {
-                      ...t.qrCode,
-                      ...updatedQr,
-                    },
-                  };
-                }
-                return t;
-              }),
-            );
+      {designTarget?.qrCode ? (
+        <RestaurantQRCardDesigner
+          isOpen={!!designTarget}
+          onClose={() => setDesignTarget(null)}
+          qrCode={designTarget.qrCode}
+          title={designTarget.tableNumber}
+          subtitle={designTarget.menu?.name}
+          restaurantDesign={qrCardDesign}
+          menuTheme={designTarget.menu?.theme}
+          allowTableOverride
+          onSaved={({ restaurantDesign, qrCode, mode }) => {
+            setQrCardDesign(restaurantDesign);
+            if (mode === 'restaurant') {
+              setTables((prev) =>
+                prev.map((t) =>
+                  t.qrCode && !extractCardOverride(t.qrCode.customDesign)
+                    ? {
+                        ...t,
+                        qrCode: {
+                          ...t.qrCode,
+                          fgColor: restaurantDesign.fgColor,
+                          bgColor: restaurantDesign.bgColor,
+                          logoUrl: restaurantDesign.logoUrl,
+                          customDesign: {
+                            ...(t.qrCode.customDesign || {}),
+                            logoPreset: restaurantDesign.logoPreset,
+                          },
+                        },
+                      }
+                    : t,
+                ),
+              );
+              return;
+            }
+            if (qrCode) {
+              setTables((prev) =>
+                prev.map((t) =>
+                  t.qrCode && t.qrCode.id === qrCode.id
+                    ? { ...t, qrCode: { ...t.qrCode, ...qrCode } }
+                    : t,
+                ),
+              );
+            }
           }}
         />
       ) : null}
