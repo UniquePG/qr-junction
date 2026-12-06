@@ -59,8 +59,9 @@ function SocialFooter({ socials }: { socials: BookSocials }) {
     );
   }
 
+  // Plain glyphs only — radius/bg boxes alias into uneven rings under shell 3D tilt.
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="menu-book-socials flex items-center justify-end gap-3.5">
       {links.map((link) => {
         const Icon = link.icon;
         return (
@@ -70,10 +71,10 @@ function SocialFooter({ socials }: { socials: BookSocials }) {
             target="_blank"
             rel="noreferrer"
             aria-label={link.label}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#c4a574]/55 text-[#8a3f1a] no-underline"
+            className="menu-book-social-link text-[#8a3f1a] no-underline opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100"
             onClick={(event) => event.stopPropagation()}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="block h-4 w-4" strokeWidth={1.65} aria-hidden />
           </a>
         );
       })}

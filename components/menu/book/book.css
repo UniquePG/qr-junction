@@ -167,6 +167,26 @@
     linear-gradient(125deg, rgba(255, 255, 255, 0.28) 0%, transparent 34%, transparent 62%, rgba(0, 0, 0, 0.08) 100%);
 }
 
+/* Diet mark as a tiny paper seal on the plate photo */
+.menu-book-diet-seal {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 4px;
+  background:
+    linear-gradient(165deg, rgba(255, 252, 246, 0.96) 0%, rgba(247, 240, 228, 0.94) 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 0 0 1px rgba(196, 165, 116, 0.55),
+    0 2px 6px rgba(28, 20, 16, 0.28);
+  pointer-events: none;
+}
+
 .menu-book-page-face {
   position: absolute;
   inset: 0;
@@ -271,4 +291,28 @@
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
   animation: menu-book-sheen 5s ease-in-out infinite;
   pointer-events: none;
+}
+
+/* Social footer: no boxes — radius/background layers jag under .menu-book-shell 3D tilt */
+.menu-book-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu-book-social-link:focus-visible {
+  outline: none;
+  opacity: 1;
+}
+
+.menu-book-social-link svg {
+  display: block;
+  overflow: visible;
+  shape-rendering: geometricPrecision;
 }

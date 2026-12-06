@@ -130,6 +130,12 @@ function BookDishSheet({
               <span className="text-[11px] uppercase tracking-[0.16em] text-[#a08b7c]">Photo coming soon</span>
             </div>
           )}
+          {item.isVeg || item.isNonVeg ? (
+            <div className="menu-book-diet-seal left-3 top-3">
+              {item.isVeg ? <SheetVegMark /> : null}
+              {item.isNonVeg ? <SheetNonVegMark /> : null}
+            </div>
+          ) : null}
           <button
             type="button"
             onClick={onClose}
@@ -143,11 +149,7 @@ function BookDishSheet({
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8a3f1a]">Dish</p>
-            <div className="mt-1 flex items-center gap-2">
-              {item.isVeg ? <SheetVegMark /> : null}
-              {item.isNonVeg ? <SheetNonVegMark /> : null}
-              <h3 className="min-w-0 text-xl font-semibold text-[#1c1410]">{item.name}</h3>
-            </div>
+            <h3 className="mt-1 min-w-0 text-xl font-semibold text-[#1c1410]">{item.name}</h3>
             <ItemTags item={item} size="md" className="mt-2.5" />
           </div>
           {item.description ? <p className="text-sm leading-relaxed text-[#6b5a50]">{item.description}</p> : null}

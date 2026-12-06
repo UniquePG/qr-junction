@@ -6,25 +6,40 @@ import { BookAddControl } from "@/components/menu/book/BookAddControl";
 import { ItemTags } from "@/components/menu/ItemTags";
 import { tagsForItem } from "@/lib/menu/item-config";
 
-function VegMark() {
+function VegMark({ size = "sm" }: { size?: "sm" | "md" }) {
+  const box = size === "md" ? "h-3.5 w-3.5" : "h-3 w-3";
+  const dot = size === "md" ? "h-[7px] w-[7px]" : "h-1.5 w-1.5";
   return (
     <span
-      className="inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-[2px] border border-emerald-700 bg-white"
+      className={`inline-flex ${box} shrink-0 items-center justify-center rounded-[2px] border border-emerald-700 bg-white`}
       aria-label="Veg"
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" />
+      <span className={`${dot} rounded-full bg-emerald-700`} />
     </span>
   );
 }
 
-function NonVegMark() {
+function NonVegMark({ size = "sm" }: { size?: "sm" | "md" }) {
+  const box = size === "md" ? "h-3.5 w-3.5" : "h-3 w-3";
+  const dot = size === "md" ? "h-[7px] w-[7px]" : "h-1.5 w-1.5";
   return (
     <span
-      className="inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-[2px] border border-red-700 bg-white"
+      className={`inline-flex ${box} shrink-0 items-center justify-center rounded-[2px] border border-red-700 bg-white`}
       aria-label="Non-veg"
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-red-700" />
+      <span className={`${dot} rounded-full bg-red-700`} />
     </span>
+  );
+}
+
+/** Paper seal on the photo — stays aligned no matter how long the dish name runs. */
+function DietSeal({ isVeg, isNonVeg }: { isVeg?: boolean | null; isNonVeg?: boolean | null }) {
+  if (!isVeg && !isNonVeg) return null;
+  return (
+    <div className="menu-book-diet-seal">
+      {isVeg ? <VegMark size="md" /> : null}
+      {isNonVeg ? <NonVegMark size="md" /> : null}
+    </div>
   );
 }
 
@@ -85,6 +100,7 @@ function PhotoFrame({
             ) : (
               <DishImagePlaceholder name={item.name} />
             )}
+            <DietSeal isVeg={item.isVeg} isNonVeg={item.isNonVeg} />
           </div>
         </div>
       </div>
@@ -116,17 +132,13 @@ export function BookDish({
 
   const copy = (
     <div className={`flex min-w-0 flex-col ${solo ? "items-center px-1 text-center" : "flex-1 justify-center py-1 text-left"}`}>
-      <div className={`flex items-center gap-1.5 ${solo ? "justify-center" : ""}`}>
-        {item.isVeg ? <span className="mt-px shrink-0 self-center"><VegMark /></span> : null}
-        {item.isNonVeg ? <span className="mt-px shrink-0 self-center"><NonVegMark /></span> : null}
-        <h3
-          className={`min-w-0 font-semibold uppercase leading-snug tracking-wide text-[#1c1410] ${
-            solo ? "text-[17px] sm:text-[18px]" : "text-[14px] sm:text-[15px]"
-          }`}
-        >
-          {item.name}
-        </h3>
-      </div>
+      <h3
+        className={`min-w-0 font-semibold uppercase leading-snug tracking-wide text-[#1c1410] ${
+          solo ? "text-[17px] sm:text-[18px]" : "text-[14px] sm:text-[15px]"
+        }`}
+      >
+        {item.name}
+      </h3>
 
       {item.description ? (
         <p
