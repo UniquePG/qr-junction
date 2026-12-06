@@ -441,4 +441,51 @@ export const restaurantService = {
   refreshReviewInsights() {
     return apiRequest({ method: "POST", url: endpoints.restaurant.reviewInsights });
   },
+
+  getItemSuggestions(id: string | number) {
+    return apiRequest({ method: "GET", url: endpoints.restaurant.itemSuggestions(id) });
+  },
+
+  updateItemSuggestions(
+    id: string | number,
+    body: { mode?: string; manualItemIds?: number[]; regenerate?: boolean },
+  ) {
+    return apiRequest({
+      method: "PATCH",
+      url: endpoints.restaurant.itemSuggestions(id),
+      data: body,
+    });
+  },
+
+  listSuggestionBlacklist(params?: { sourceItemId?: number }) {
+    return apiRequest({
+      method: "GET",
+      url: endpoints.restaurant.suggestionsBlacklist,
+      params,
+    });
+  },
+
+  addSuggestionBlacklist(body: { sourceItemId: number; blockedItemId: number }) {
+    return apiRequest({
+      method: "POST",
+      url: endpoints.restaurant.suggestionsBlacklist,
+      data: body,
+    });
+  },
+
+  removeSuggestionBlacklist(body: { id?: number; sourceItemId?: number; blockedItemId?: number }) {
+    return apiRequest({
+      method: "DELETE",
+      url: endpoints.restaurant.suggestionsBlacklist,
+      data: body,
+    });
+  },
+
+  suggestionsReport(params?: { menuId?: number; days?: number }) {
+    return apiRequest({
+      method: "GET",
+      url: endpoints.restaurant.suggestionsReport,
+      params,
+    });
+  },
 };

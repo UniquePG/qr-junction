@@ -4,7 +4,7 @@ import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
 import MenuLanguagesPanel from "@/components/restaurant/MenuLanguagesPanel";
 import { useOrderAlerts } from "@/components/orders/OrderAlerts";
 import { restaurantService } from "@/lib/api";
-import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Star, Volume2 } from "lucide-react";
+import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Sparkles, Star, Volume2 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
@@ -17,6 +17,7 @@ type SettingsState = {
   callWaiter: boolean;
   itemReviewsActive: boolean;
   overallReviewsActive: boolean;
+  menuItemSuggestionsActive: boolean;
   showOverallRatingOnMenu: boolean;
   reviewSuggestionLanguage: string;
 };
@@ -177,6 +178,7 @@ export default function RestaurantSettingsPage() {
     callWaiter: true,
     itemReviewsActive: true,
     overallReviewsActive: true,
+    menuItemSuggestionsActive: true,
     showOverallRatingOnMenu: false,
     reviewSuggestionLanguage: "en",
   });
@@ -197,12 +199,22 @@ export default function RestaurantSettingsPage() {
   const [canManageOverallReviews, setCanManageOverallReviews] = useState(false);
   const [overallReviewsUnlocked, setOverallReviewsUnlocked] = useState(false);
   const [overallReviewsAllowed, setOverallReviewsAllowed] = useState(false);
+  const [canManageMenuItemSuggestions, setCanManageMenuItemSuggestions] = useState(false);
+  const [menuItemSuggestionsUnlocked, setMenuItemSuggestionsUnlocked] = useState(false);
+  const [menuItemSuggestionsAllowed, setMenuItemSuggestionsAllowed] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const applySettingsResponse = (data: {
     settings?: Partial<SettingsState>;
     suggestionLanguages?: SuggestionLanguage[];
-    entitlements?: { digitalBill?: boolean; ordering?: boolean; callWaiter?: boolean; itemReviews?: boolean; overallReviews?: boolean };
+    entitlements?: {
+      digitalBill?: boolean;
+      ordering?: boolean;
+      callWaiter?: boolean;
+      itemReviews?: boolean;
+      overallReviews?: boolean;
+      menuItemSuggestions?: boolean;
+    };
     capabilities?: {
       orderingUnlocked?: boolean;
       canManageAcceptingOrders?: boolean;
@@ -212,6 +224,8 @@ export default function RestaurantSettingsPage() {
       canManageItemReviews?: boolean;
       overallReviewsUnlocked?: boolean;
       canManageOverallReviews?: boolean;
+      menuItemSuggestionsUnlocked?: boolean;
+      canManageMenuItemSuggestions?: boolean;
     };
   }) => {
     setSettings({
@@ -222,6 +236,7 @@ export default function RestaurantSettingsPage() {
       callWaiter: data.settings?.callWaiter !== false,
       itemReviewsActive: data.settings?.itemReviewsActive !== false,
       overallReviewsActive: data.settings?.overallReviewsActive !== false,
+      menuItemSuggestionsActive: data.settings?.menuItemSuggestionsActive !== false,
       showOverallRatingOnMenu: Boolean(data.settings?.showOverallRatingOnMenu),
       reviewSuggestionLanguage: data.settings?.reviewSuggestionLanguage || "en",
     });
@@ -239,6 +254,9 @@ export default function RestaurantSettingsPage() {
     setOverallReviewsAllowed(Boolean(data.entitlements?.overallReviews));
     setOverallReviewsUnlocked(Boolean(data.capabilities?.overallReviewsUnlocked));
     setCanManageOverallReviews(Boolean(data.capabilities?.canManageOverallReviews));
+    setMenuItemSuggestionsAllowed(Boolean(data.entitlements?.menuItemSuggestions));
+    setMenuItemSuggestionsUnlocked(Boolean(data.capabilities?.menuItemSuggestionsUnlocked));
+    setCanManageMenuItemSuggestions(Boolean(data.capabilities?.canManageMenuItemSuggestions));
   };
 
   const load = useCallback(async () => {
@@ -504,6 +522,43 @@ export default function RestaurantSettingsPage() {
             })}
           </div>
         </div>
+      </section>
+
+      <section className="mt-8 space-y-3">
+        <div className="mb-1 flex items-center gap-2 px-1">
+          <Sparkles className="h-4 w-4 text-[#C4622D]" />
+          <h2 className="text-sm font-semibold text-[#1C1410]">Item suggestions</h2>
+        </div>
+        <SimpleToggleCard
+          title="Suggest dishes that pair well"
+          description="When guests open a dish, show AI or manual pairing suggestions from this menu — like bread with curry."
+          checked={canManageMenuItemSuggestions && settings.menuItemSuggestionsActive}
+          disabled={!canManageMenuItemSuggestions}
+          busy={busyKey === "menuItemSuggestionsActive"}
+          onChange={(next) => void patch({ menuItemSuggestionsActive: next }, "menuItemSuggestionsActive")}
+          hint={
+            !canManageMenuItemSuggestions ? (
+              !menuItemSuggestionsAllowed ? (
+                <span>
+                  Item suggestions are not on your plan.{" "}
+                  <Link href="/dashboard/restaurant/billing" className="font-semibold text-[#C4622D]">
+                    View plan
+                  </Link>
+                </span>
+              ) : !menuItemSuggestionsUnlocked ? (
+                <span>Item suggestions are not unlocked yet. Ask support or an admin to turn them on.</span>
+              ) : null
+            ) : (
+              <span>
+                Configure AI or manual picks per dish on the menu editor, and review performance on{" "}
+                <Link href="/dashboard/restaurant/suggestions" className="font-semibold text-[#C4622D]">
+                  Suggestions
+                </Link>
+                .
+              </span>
+            )
+          }
+        />
       </section>
 
       <section className="mt-8 space-y-3">

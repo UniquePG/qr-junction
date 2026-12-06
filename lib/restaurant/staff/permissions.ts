@@ -200,6 +200,7 @@ export function getRoleTemplate(id: string): RoleTemplate | null {
 export const NAV_PERMISSION: Record<string, StaffPermissionKey> = {
   "/dashboard/restaurant": "home.view",
   "/dashboard/restaurant/menu": "menu.view",
+  "/dashboard/restaurant/suggestions": "menu.view",
   "/dashboard/restaurant/offers": "offers.view",
   "/dashboard/restaurant/tables": "tables.view",
   "/dashboard/restaurant/orders": "orders.view",

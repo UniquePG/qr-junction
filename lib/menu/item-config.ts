@@ -29,9 +29,73 @@ export const POPULAR_TAG_ID = "popular";
 
 const PRESET_BY_ID = new Map(MENU_TAG_PRESETS.map((preset) => [preset.id, preset]));
 
+export type SuggestionMode = "off" | "ai" | "manual";
+
+export type ItemSuggestionsConfig = {
+  mode: SuggestionMode;
+  manualItemIds?: number[];
+};
+
 export type ItemConfig = Record<string, unknown> & {
   tags?: string[];
+  suggestions?: ItemSuggestionsConfig;
 };
+
+export const MAX_MANUAL_SUGGESTIONS = 5;
+export const DEFAULT_SUGGESTION_MODE: SuggestionMode = "ai";
+
+export function normalizeSuggestionMode(value: unknown): SuggestionMode {
+  if (value === "off" || value === "ai" || value === "manual") return value;
+  return DEFAULT_SUGGESTION_MODE;
+}
+
+export function normalizeManualItemIds(value: unknown, max = MAX_MANUAL_SUGGESTIONS): number[] {
+  if (!Array.isArray(value)) return [];
+  const ids: number[] = [];
+  const seen = new Set<number>();
+  for (const entry of value) {
+    const id = typeof entry === "number" ? entry : Number(entry);
+    if (!Number.isInteger(id) || id <= 0 || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= max) break;
+  }
+  return ids;
+}
+
+export function parseSuggestionsConfig(value: unknown): ItemSuggestionsConfig {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { mode: DEFAULT_SUGGESTION_MODE };
+  }
+  const raw = value as Record<string, unknown>;
+  const mode = normalizeSuggestionMode(raw.mode);
+  const manualItemIds = normalizeManualItemIds(raw.manualItemIds);
+  return mode === "manual"
+    ? { mode, manualItemIds }
+    : { mode, ...(manualItemIds.length ? { manualItemIds } : {}) };
+}
+
+export function suggestionsFromConfig(value: unknown): ItemSuggestionsConfig {
+  return parseSuggestionsConfig(parseItemConfig(value)?.suggestions);
+}
+
+export function withSuggestions(
+  existing: unknown,
+  suggestions: ItemSuggestionsConfig,
+): ItemConfig | null {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...(existing as Record<string, unknown>) }
+      : {};
+  const mode = normalizeSuggestionMode(suggestions.mode);
+  const manualItemIds = normalizeManualItemIds(suggestions.manualItemIds);
+  const next: ItemSuggestionsConfig =
+    mode === "manual"
+      ? { mode, manualItemIds }
+      : { mode, ...(manualItemIds.length ? { manualItemIds } : {}) };
+  base.suggestions = next;
+  return Object.keys(base).length ? (base as ItemConfig) : null;
+}
 
 function slugTag(value: string) {
   return value
@@ -76,6 +140,9 @@ export function parseItemConfig(value: unknown): ItemConfig | null {
     const tags = normalizeTags(config.tags);
     if (tags.length) config.tags = tags;
     else delete config.tags;
+  }
+  if ("suggestions" in config) {
+    config.suggestions = parseSuggestionsConfig(config.suggestions);
   }
   return Object.keys(config).length ? (config as ItemConfig) : null;
 }

@@ -74,6 +74,7 @@ type RawRestaurant = {
   callWaiterEnabled?: boolean;
   itemReviewsEnabled?: boolean;
   overallReviewsEnabled?: boolean;
+  menuItemSuggestionsEnabled?: boolean;
   showOverallRatingOnMenu?: boolean;
   ratingAvg?: number | null;
   ratingCount?: number;

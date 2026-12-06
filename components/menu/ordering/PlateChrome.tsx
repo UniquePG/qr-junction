@@ -10,6 +10,8 @@ import type { LiveOrder, PlateLine } from "@/components/menu/ordering/PlateConte
 import { usePlate } from "@/components/menu/ordering/PlateContext";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
 import { useMenuReview } from "@/components/menu/reviews/ReviewModal";
+import { CartSuggestionStrip } from "@/components/menu/suggestions/SuggestionRail";
+import { getThemeChrome } from "@/components/menu/themeChrome";
 
 type QuoteLine = {
   menuItemId: number;
@@ -469,6 +471,12 @@ export function PlateChrome({
                   );
                 })}
               </ul>
+
+              <CartSuggestionStrip
+                chrome={getThemeChrome(i18n?.menu?.theme || "modern")}
+                currencySymbol={currencySymbol}
+                themeId={i18n?.menu?.theme || "modern"}
+              />
 
               <section className="mt-5">
                 <div className="overflow-hidden rounded-2xl border border-[#EDE6DE] bg-[#FAF7F3]">

@@ -6,7 +6,13 @@ import { prisma } from "@/lib/prisma";
 import { MENU_I18N_CODES } from "@/lib/menu/i18n/locales";
 import { isAllowedSuggestionLanguage, suggestionLanguageOptions } from "@/lib/reviews/languages";
 import { auditFromContext } from "@/lib/restaurant/audit";
-import { resolveCallWaiterGate, resolveItemReviewsGate, resolveOrderingGate, resolveOverallReviewsGate } from "@/lib/restaurant/gates";
+import {
+  resolveCallWaiterGate,
+  resolveItemReviewsGate,
+  resolveMenuItemSuggestionsGate,
+  resolveOrderingGate,
+  resolveOverallReviewsGate,
+} from "@/lib/restaurant/gates";
 import { restaurantAuth, restaurantErrorResponse } from "@/lib/restaurant/http";
 import {
   getRestaurantSettings,
@@ -37,34 +43,47 @@ async function buildSettingsPayload(
     callWaiterEnabled: boolean;
     itemReviewsEnabled: boolean;
     overallReviewsEnabled: boolean;
+    menuItemSuggestionsEnabled: boolean;
   },
 ) {
   const settings = getRestaurantSettings(restaurant.settings);
-  const [digitalBillAllowed, orderingGate, callWaiterGate, itemReviews, overallReviews, languages] =
-    await Promise.all([
-      allows(ownerUserId, "restaurant.orders.digital_bill"),
-      resolveOrderingGate({
-        userId: ownerUserId,
-        orderingEnabled: restaurant.orderingEnabled,
-        settings: restaurant.settings,
-      }),
-      resolveCallWaiterGate({
-        userId: ownerUserId,
-        callWaiterEnabled: restaurant.callWaiterEnabled,
-        settings: restaurant.settings,
-      }),
-      resolveItemReviewsGate({
-        userId: ownerUserId,
-        itemReviewsEnabled: restaurant.itemReviewsEnabled,
-        settings: restaurant.settings,
-      }),
-      resolveOverallReviewsGate({
-        userId: ownerUserId,
-        overallReviewsEnabled: restaurant.overallReviewsEnabled,
-        settings: restaurant.settings,
-      }),
-      menuLanguageCodes(ownerUserId),
-    ]);
+  const [
+    digitalBillAllowed,
+    orderingGate,
+    callWaiterGate,
+    itemReviews,
+    overallReviews,
+    menuSuggestions,
+    languages,
+  ] = await Promise.all([
+    allows(ownerUserId, "restaurant.orders.digital_bill"),
+    resolveOrderingGate({
+      userId: ownerUserId,
+      orderingEnabled: restaurant.orderingEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveCallWaiterGate({
+      userId: ownerUserId,
+      callWaiterEnabled: restaurant.callWaiterEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveItemReviewsGate({
+      userId: ownerUserId,
+      itemReviewsEnabled: restaurant.itemReviewsEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveOverallReviewsGate({
+      userId: ownerUserId,
+      overallReviewsEnabled: restaurant.overallReviewsEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveMenuItemSuggestionsGate({
+      userId: ownerUserId,
+      menuItemSuggestionsEnabled: restaurant.menuItemSuggestionsEnabled,
+      settings: restaurant.settings,
+    }),
+    menuLanguageCodes(ownerUserId),
+  ]);
 
   return {
     success: true as const,
@@ -75,6 +94,7 @@ async function buildSettingsPayload(
       callWaiter: callWaiterGate.canManageCallWaiter ? settings.callWaiter : false,
       itemReviewsActive: itemReviews.canManage ? settings.itemReviewsActive : false,
       overallReviewsActive: overallReviews.canManage ? settings.overallReviewsActive : false,
+      menuItemSuggestionsActive: menuSuggestions.canManage ? settings.menuItemSuggestionsActive : false,
       showOverallRatingOnMenu: overallReviews.canManage ? settings.showOverallRatingOnMenu : false,
     },
     suggestionLanguages: suggestionLanguageOptions(languages),
@@ -84,6 +104,7 @@ async function buildSettingsPayload(
       callWaiter: callWaiterGate.planAllows,
       itemReviews: itemReviews.planAllows,
       overallReviews: overallReviews.planAllows,
+      menuItemSuggestions: menuSuggestions.planAllows,
     },
     capabilities: {
       orderingUnlocked: orderingGate.unlocked,
@@ -102,6 +123,10 @@ async function buildSettingsPayload(
       canManageOverallReviews: overallReviews.canManage,
       overallReviewsEffective: overallReviews.effective,
       overallReviewsReason: overallReviews.reason,
+      menuItemSuggestionsUnlocked: menuSuggestions.unlocked,
+      canManageMenuItemSuggestions: menuSuggestions.canManage,
+      menuItemSuggestionsEffective: menuSuggestions.effective,
+      menuItemSuggestionsReason: menuSuggestions.reason,
     },
   };
 }
@@ -118,6 +143,7 @@ export async function GET(request: Request) {
       callWaiterEnabled: ctx.restaurant.callWaiterEnabled,
       itemReviewsEnabled: ctx.restaurant.itemReviewsEnabled,
       overallReviewsEnabled: ctx.restaurant.overallReviewsEnabled,
+      menuItemSuggestionsEnabled: ctx.restaurant.menuItemSuggestionsEnabled,
     };
 
     const { cacheGetJson, cacheSetJson } = await import("@/lib/cache/redis");
@@ -157,6 +183,7 @@ export async function PATCH(request: Request) {
       callWaiterEnabled: ctx.restaurant.callWaiterEnabled,
       itemReviewsEnabled: ctx.restaurant.itemReviewsEnabled,
       overallReviewsEnabled: ctx.restaurant.overallReviewsEnabled,
+      menuItemSuggestionsEnabled: ctx.restaurant.menuItemSuggestionsEnabled,
     };
 
     const patch: Partial<RestaurantSettings> = {};
@@ -257,6 +284,23 @@ export async function PATCH(request: Request) {
       }
     }
 
+    if (typeof patch.menuItemSuggestionsActive === "boolean") {
+      const gate = await resolveMenuItemSuggestionsGate({
+        userId: ctx.ownerUserId,
+        menuItemSuggestionsEnabled: restaurant.menuItemSuggestionsEnabled,
+        settings: restaurant.settings,
+      });
+      if (!gate.canManage) {
+        return NextResponse.json(
+          {
+            error: "Menu item suggestions are not unlocked for this restaurant yet.",
+            code: "MENU_SUGGESTIONS_LOCKED",
+          },
+          { status: 403 },
+        );
+      }
+    }
+
     const next = mergeRestaurantSettings(restaurant.settings, patch);
     await prisma.restaurant.update({
       where: { id: restaurant.id },
@@ -283,6 +327,7 @@ export async function PATCH(request: Request) {
       callWaiterEnabled: restaurant.callWaiterEnabled,
       itemReviewsEnabled: restaurant.itemReviewsEnabled,
       overallReviewsEnabled: restaurant.overallReviewsEnabled,
+      menuItemSuggestionsEnabled: restaurant.menuItemSuggestionsEnabled,
     });
     return NextResponse.json(payload);
   } catch (error) {

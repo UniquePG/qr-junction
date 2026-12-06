@@ -7,6 +7,7 @@ import { ItemTags } from "@/components/menu/ItemTags";
 import { ItemPrice } from "@/components/menu/shared";
 import { DishOrderActions } from "@/components/menu/ordering/PlateControl";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
+import { SuggestionRail } from "@/components/menu/suggestions/SuggestionRail";
 
 function VegMark() {
   return (
@@ -146,6 +147,15 @@ export function DishPreviewModal({
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed opacity-90">{item.description}</p>
               </div>
+            ) : null}
+
+            {orderingEnabled ? (
+              <SuggestionRail
+                sourceItemId={item.id}
+                chrome={chrome}
+                currencySymbol={currencySymbol}
+                className="pt-1"
+              />
             ) : null}
           </div>
         </div>

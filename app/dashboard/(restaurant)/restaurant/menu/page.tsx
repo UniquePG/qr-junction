@@ -31,6 +31,7 @@ import { toast } from '@/lib/toast';
 import CustomizableQRCode from '@/components/CustomizableQRCode';
 import QRDesignModal from '@/components/QRDesignModal';
 import { DishReviewsSidebar } from '@/components/restaurant/DishReviewsSidebar';
+import { ItemSuggestionsEditor } from '@/components/restaurant/ItemSuggestionsEditor';
 import MenuLayoutPicker from '@/components/menu/MenuLayoutPicker';
 import { getMenuTheme } from '@/components/menu/themeCatalog';
 import { ItemTags } from '@/components/menu/ItemTags';
@@ -1657,6 +1658,24 @@ export default function MenuManagementPage() {
                   </div>
                   <p className="mt-2 text-[11px] text-[#A89484]">{editingTags.length}/{MAX_ITEM_TAGS} tags</p>
                 </div>
+
+                {editingItem.id ? (
+                  <ItemSuggestionsEditor
+                    itemId={editingItem.id}
+                    itemName={editingItem.name || ''}
+                    menuItems={categories.flatMap((cat) =>
+                      (cat.items || []).map((item) => ({
+                        id: item.id,
+                        name: item.name,
+                        categoryName: cat.name,
+                      })),
+                    )}
+                  />
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-[#E7DDD2] bg-[#FBF8F4] px-4 py-3 text-xs leading-relaxed text-[#6B5A50]">
+                    Save this dish first, then you can set AI or manual pairing suggestions.
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-[#8A7568]">Description</label>

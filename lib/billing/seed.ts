@@ -19,18 +19,24 @@ async function catalogLooksSeeded() {
   const expectedFeatures = FEATURES.length;
   const expectedPlans = PLAN_SEEDS.length;
   const expectedLimits = expectedFeatures * expectedPlans;
-  const [featureCount, planCount, limitCount] = await Promise.all([
+  const [featureCount, planCount, limitCount, definedKeys] = await Promise.all([
     prisma.featureDefinition.count(),
     prisma.plan.count({
       where: { code: { in: PLAN_SEEDS.map((plan) => plan.code) } },
     }),
     prisma.planLimit.count(),
+    prisma.featureDefinition.findMany({ select: { key: true } }),
   ]);
-  return (
-    featureCount >= expectedFeatures &&
-    planCount >= expectedPlans &&
-    limitCount >= expectedLimits
-  );
+  if (
+    featureCount < expectedFeatures ||
+    planCount < expectedPlans ||
+    limitCount < expectedLimits
+  ) {
+    return false;
+  }
+  // Count alone misses newly added catalog keys after a prior seed.
+  const keySet = new Set(definedKeys.map((row) => row.key));
+  return FEATURES.every((feature) => keySet.has(feature.key));
 }
 
 async function writeCatalog() {
@@ -82,6 +88,7 @@ async function writeCatalog() {
       const limit = feature.limits[plan.code as PlanCode];
       await prisma.planLimit.upsert({
         where: { planId_featureKey: { planId: saved.id, featureKey: feature.key } },
+        // Keep existing rows (admin plan edits); only create missing feature×plan limits.
         update: {},
         create: {
           planId: saved.id,

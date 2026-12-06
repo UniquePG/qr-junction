@@ -389,6 +389,7 @@ model Restaurant {
   callWaiterEnabled Boolean    @default(false) @map("call_waiter_enabled")
   itemReviewsEnabled    Boolean @default(false) @map("item_reviews_enabled")
   overallReviewsEnabled Boolean @default(false) @map("overall_reviews_enabled")
+  menuItemSuggestionsEnabled Boolean @default(false) @map("menu_item_suggestions_enabled")
   ratingAvg             Decimal? @db.Decimal(3, 2) @map("rating_avg")
   ratingCount           Int      @default(0) @map("rating_count")
   reviewAiAnalysis      Json?    @map("review_ai_analysis")
@@ -432,6 +433,9 @@ model Restaurant {
   auditLogs      RestaurantAuditLog[]
   dishReviews    DishReview[]
   experienceReviews RestaurantExperienceReview[]
+  suggestionPairs MenuItemSuggestionPair[]
+  suggestionBlacklist MenuItemSuggestionBlacklist[]
+  suggestionEvents MenuItemSuggestionEvent[]
 
   @@index([createdAt])
   @@map("restaurants")
@@ -619,10 +623,87 @@ model MenuItem {
 
   category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   dishReviews  DishReview[]
+  suggestionPairsAsSource MenuItemSuggestionPair[] @relation("SuggestionSourceItem")
+  suggestionPairsAsSuggested MenuItemSuggestionPair[] @relation("SuggestionSuggestedItem")
+  suggestionBlacklistAsSource MenuItemSuggestionBlacklist[] @relation("SuggestionBlacklistSource")
+  suggestionBlacklistAsBlocked MenuItemSuggestionBlacklist[] @relation("SuggestionBlacklistBlocked")
+  suggestionEventsAsSource MenuItemSuggestionEvent[] @relation("SuggestionEventSource")
+  suggestionEventsAsSuggested MenuItemSuggestionEvent[] @relation("SuggestionEventSuggested")
 
   @@index([categoryId])
   @@index([categoryId, order])
   @@map("menu_items")
+}
+
+enum MenuSuggestionPairSource {
+  AI
+  MANUAL
+}
+
+enum MenuSuggestionEventType {
+  IMPRESSION
+  ADD
+  DISMISS
+}
+
+model MenuItemSuggestionPair {
+  id              Int                      @id @default(autoincrement())
+  restaurantId    Int                      @map("restaurant_id")
+  menuId          Int                      @map("menu_id")
+  sourceItemId    Int                      @map("source_item_id")
+  suggestedItemId Int                      @map("suggested_item_id")
+  source          MenuSuggestionPairSource @default(AI)
+  confidence      Float?
+  reason          String?
+  provider        String?
+  model           String?
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
+
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  sourceItem    MenuItem   @relation("SuggestionSourceItem", fields: [sourceItemId], references: [id], onDelete: Cascade)
+  suggestedItem MenuItem   @relation("SuggestionSuggestedItem", fields: [suggestedItemId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceItemId, suggestedItemId])
+  @@index([restaurantId, sourceItemId])
+  @@index([menuId, sourceItemId])
+  @@map("menu_item_suggestion_pairs")
+}
+
+model MenuItemSuggestionBlacklist {
+  id            Int      @id @default(autoincrement())
+  restaurantId  Int      @map("restaurant_id")
+  sourceItemId  Int      @map("source_item_id")
+  blockedItemId Int      @map("blocked_item_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  sourceItem  MenuItem   @relation("SuggestionBlacklistSource", fields: [sourceItemId], references: [id], onDelete: Cascade)
+  blockedItem MenuItem   @relation("SuggestionBlacklistBlocked", fields: [blockedItemId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceItemId, blockedItemId])
+  @@index([restaurantId, sourceItemId])
+  @@map("menu_item_suggestion_blacklist")
+}
+
+model MenuItemSuggestionEvent {
+  id              Int                     @id @default(autoincrement())
+  restaurantId    Int                     @map("restaurant_id")
+  menuId          Int                     @map("menu_id")
+  sourceItemId    Int                     @map("source_item_id")
+  suggestedItemId Int                     @map("suggested_item_id")
+  event           MenuSuggestionEventType
+  sessionKey      String?                 @map("session_key")
+  createdAt       DateTime                @default(now()) @map("created_at")
+
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  sourceItem    MenuItem   @relation("SuggestionEventSource", fields: [sourceItemId], references: [id], onDelete: Cascade)
+  suggestedItem MenuItem   @relation("SuggestionEventSuggested", fields: [suggestedItemId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, sourceItemId, suggestedItemId])
+  @@index([menuId, createdAt])
+  @@map("menu_item_suggestion_events")
 }
 
 model RestaurantTable {

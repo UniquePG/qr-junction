@@ -27,6 +27,7 @@ type RestaurantRow = {
   callWaiterEnabled: boolean;
   itemReviewsEnabled: boolean;
   overallReviewsEnabled: boolean;
+  menuItemSuggestionsEnabled: boolean;
   prepMinutes: number;
 };
 
@@ -69,6 +70,7 @@ const restaurantSelect = {
   callWaiterEnabled: true,
   itemReviewsEnabled: true,
   overallReviewsEnabled: true,
+  menuItemSuggestionsEnabled: true,
   prepMinutes: true,
 } as const;
 

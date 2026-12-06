@@ -138,6 +138,15 @@ export const adminService = {
     });
   },
 
+  setMenuItemSuggestions<T = any>(id: string | number, menuItemSuggestionsEnabled: boolean) {
+    return apiData<T>({
+      method: "PATCH",
+      url: endpoints.admin.restaurant(id),
+      data: { menuItemSuggestionsEnabled },
+      requireAuth: true,
+    });
+  },
+
   pages<T = any>(query?: Query) {
     return list(endpoints.admin.pages, query) as Promise<T>;
   },

@@ -24,6 +24,8 @@ import {
 import { buildBookLeaves } from "@/components/menu/book/paginate";
 import { getMenuTheme } from "@/components/menu/themeCatalog";
 import { ItemTags } from "@/components/menu/ItemTags";
+import { SuggestionRail } from "@/components/menu/suggestions/SuggestionRail";
+import { getThemeChrome } from "@/components/menu/themeChrome";
 import "@/components/menu/book/book.css";
 
 type Restaurant = {
@@ -44,6 +46,7 @@ type Restaurant = {
   instagram?: string | null;
   itemReviewsEnabled?: boolean;
   overallReviewsEnabled?: boolean;
+  menuItemSuggestionsEnabled?: boolean;
   showOverallRatingOnMenu?: boolean;
   ratingAvg?: number | null;
   ratingCount?: number;
@@ -98,10 +101,12 @@ function SheetNonVegMark() {
 function BookDishSheet({
   item,
   currencySymbol,
+  orderingEnabled,
   onClose,
 }: {
   item: MenuItem;
   currencySymbol: string;
+  orderingEnabled: boolean;
   onClose: () => void;
 }) {
   const [variant, setVariant] = useState<string | null>(item.variants?.[0]?.label ?? null);
@@ -150,6 +155,14 @@ function BookDishSheet({
             {currencySymbol}
             {Number(item.price).toFixed(0)}
           </p>
+          {orderingEnabled ? (
+            <SuggestionRail
+              sourceItemId={item.id}
+              chrome={getThemeChrome("premium")}
+              currencySymbol={currencySymbol}
+              themeId="menu-book"
+            />
+          ) : null}
           <DishOrderActions
             item={item}
             variantLabel={variant}
@@ -301,6 +314,7 @@ function MenuBookInner({
             <BookDishSheet
               item={selectedItem}
               currencySymbol={currencySymbol}
+              orderingEnabled={orderingEnabled}
               onClose={() => setSelectedItem(null)}
             />
           ) : null}

@@ -232,6 +232,7 @@ interface Restaurant {
   showOpeningHours?: boolean;
   itemReviewsEnabled?: boolean;
   overallReviewsEnabled?: boolean;
+  menuItemSuggestionsEnabled?: boolean;
   showOverallRatingOnMenu?: boolean;
   ratingAvg?: number | null;
   ratingCount?: number;

@@ -1,4 +1,9 @@
-import { resolveCallWaiterGate, resolveOrderingGate, resolveReviewCapabilities } from "@/lib/restaurant/gates";
+import {
+  resolveCallWaiterGate,
+  resolveMenuItemSuggestionsGate,
+  resolveOrderingGate,
+  resolveReviewCapabilities,
+} from "@/lib/restaurant/gates";
 import { getRestaurantSettings } from "@/lib/restaurant/settings";
 
 /** Fields the public menu is allowed to receive. Address and licences stay on the owner profile. */
@@ -16,6 +21,7 @@ export const guestRestaurantSelect = {
   callWaiterEnabled: true,
   itemReviewsEnabled: true,
   overallReviewsEnabled: true,
+  menuItemSuggestionsEnabled: true,
   ratingAvg: true,
   ratingCount: true,
   settings: true,
@@ -43,6 +49,7 @@ type GuestRestaurantRow = {
   callWaiterEnabled: boolean;
   itemReviewsEnabled: boolean;
   overallReviewsEnabled: boolean;
+  menuItemSuggestionsEnabled: boolean;
   ratingAvg: unknown;
   ratingCount: number;
   settings: unknown;
@@ -61,7 +68,7 @@ type GuestRestaurantRow = {
  * `orderingEnabled` / `callWaiterEnabled` become effective switches (backward compatible).
  */
 export async function toGuestRestaurant(restaurant: GuestRestaurantRow) {
-  const [orderingGate, callWaiterGate, reviews] = await Promise.all([
+  const [orderingGate, callWaiterGate, reviews, menuSuggestions] = await Promise.all([
     resolveOrderingGate({
       userId: restaurant.userId,
       orderingEnabled: restaurant.orderingEnabled,
@@ -76,6 +83,11 @@ export async function toGuestRestaurant(restaurant: GuestRestaurantRow) {
       userId: restaurant.userId,
       itemReviewsEnabled: restaurant.itemReviewsEnabled,
       overallReviewsEnabled: restaurant.overallReviewsEnabled,
+      settings: restaurant.settings,
+    }),
+    resolveMenuItemSuggestionsGate({
+      userId: restaurant.userId,
+      menuItemSuggestionsEnabled: restaurant.menuItemSuggestionsEnabled,
       settings: restaurant.settings,
     }),
   ]);
@@ -93,6 +105,7 @@ export async function toGuestRestaurant(restaurant: GuestRestaurantRow) {
     callWaiterEnabled: callWaiterGate.effective,
     itemReviewsEnabled: reviews.itemReviews.effective,
     overallReviewsEnabled: reviews.overallReviews.effective,
+    menuItemSuggestionsEnabled: menuSuggestions.effective && orderingGate.effective,
     showOverallRatingOnMenu: showOverall,
     ratingAvg: showOverall && restaurant.ratingAvg != null ? Number(restaurant.ratingAvg) : null,
     ratingCount: showOverall ? restaurant.ratingCount : 0,

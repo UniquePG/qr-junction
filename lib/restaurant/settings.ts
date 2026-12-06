@@ -11,6 +11,8 @@ export type RestaurantSettings = {
   itemReviewsActive?: boolean;
   /** Owner switch for overall experience reviews. Missing/undefined means on once unlocked. */
   overallReviewsActive?: boolean;
+  /** Owner switch for dish pairing suggestions. Missing/undefined means on once unlocked. */
+  menuItemSuggestionsActive?: boolean;
   /** Show the restaurant's overall star average on the public menu. */
   showOverallRatingOnMenu?: boolean;
   /** Language used for AI review phrases. Menu locale code or "hinglish". */
@@ -25,6 +27,7 @@ const BOOLEAN_KEYS = new Set([
   "callWaiter",
   "itemReviewsActive",
   "overallReviewsActive",
+  "menuItemSuggestionsActive",
   "showOverallRatingOnMenu",
 ]);
 
@@ -44,6 +47,7 @@ export function getRestaurantSettings(raw: unknown): Required<RestaurantSettings
     callWaiter: source.callWaiter !== false,
     itemReviewsActive: source.itemReviewsActive !== false,
     overallReviewsActive: source.overallReviewsActive !== false,
+    menuItemSuggestionsActive: source.menuItemSuggestionsActive !== false,
     showOverallRatingOnMenu: source.showOverallRatingOnMenu === true,
     reviewSuggestionLanguage:
       typeof source.reviewSuggestionLanguage === "string" && source.reviewSuggestionLanguage.trim()

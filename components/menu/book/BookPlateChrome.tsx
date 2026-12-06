@@ -8,7 +8,10 @@ import { customerStatusCopy } from "@/lib/orders/status";
 import { waitLabel } from "@/lib/orders/eta";
 import type { LiveOrder, PlateLine } from "@/components/menu/ordering/PlateContext";
 import { usePlate } from "@/components/menu/ordering/PlateContext";
+import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
 import { useMenuReview } from "@/components/menu/reviews/ReviewModal";
+import { CartSuggestionStrip } from "@/components/menu/suggestions/SuggestionRail";
+import { getThemeChrome } from "@/components/menu/themeChrome";
 
 const STEP_IDS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
 
@@ -262,6 +265,8 @@ function OrderLeaf({
 
 export function BookPlateChrome() {
   const plate = usePlate();
+  const i18n = useMenuLocaleOptional();
+  const bookTheme = i18n?.menu?.theme || "menu-book";
   const [billBusyId, setBillBusyId] = useState<string | null>(null);
   const qtyTapAt = useRef(0);
   const liveOrders = plate?.liveOrders || [];
@@ -509,6 +514,12 @@ export function BookPlateChrome() {
                   );
                 })}
               </ul>
+
+              <CartSuggestionStrip
+                chrome={getThemeChrome(bookTheme === "menu-book" ? "premium" : bookTheme)}
+                currencySymbol={currencySymbol}
+                themeId={bookTheme}
+              />
 
               <section className="mt-5 border-t border-[#d4c4a8] pt-4">
                 <div className="flex items-center justify-between gap-3">

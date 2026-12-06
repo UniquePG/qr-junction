@@ -48,6 +48,8 @@ export const endpoints = {
   public: {
     qrEvents: "/api/public/qr-events",
     waiterRequests: "/api/public/waiter-requests",
+    menuSuggestions: "/api/public/menu-suggestions",
+    menuSuggestionEvents: "/api/public/menu-suggestions/events",
   },
   billing: {
     current: "/api/billing",
@@ -61,6 +63,9 @@ export const endpoints = {
     categories: "/api/restaurant/categories",
     items: "/api/restaurant/items",
     itemReviews: (id: string | number) => `/api/restaurant/items/${id}/reviews`,
+    itemSuggestions: (id: string | number) => `/api/restaurant/items/${id}/suggestions`,
+    suggestionsBlacklist: "/api/restaurant/suggestions/blacklist",
+    suggestionsReport: "/api/restaurant/suggestions/report",
     generateImage: "/api/restaurant/items/generate-image",
     tables: "/api/restaurant/tables",
     stats: "/api/restaurant/stats",

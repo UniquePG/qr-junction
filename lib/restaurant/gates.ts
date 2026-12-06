@@ -179,3 +179,18 @@ export async function resolveReviewCapabilities(input: {
   ]);
   return { itemReviews, overallReviews, aiSuggestions, aiAnalytics };
 }
+
+/** Dish pairing suggestions: plan AND admin unlock AND owner switch. */
+export async function resolveMenuItemSuggestionsGate(input: {
+  userId: number;
+  menuItemSuggestionsEnabled: boolean;
+  settings: unknown;
+}): Promise<ReviewGateResult> {
+  const settings = getRestaurantSettings(input.settings);
+  const planAllows = await allows(input.userId, "restaurant.menu.item_suggestions");
+  return reviewGate({
+    planAllows,
+    unlocked: input.menuItemSuggestionsEnabled === true,
+    ownerEnabled: settings.menuItemSuggestionsActive,
+  });
+}

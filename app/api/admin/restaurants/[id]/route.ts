@@ -89,7 +89,8 @@ export async function PATCH(
   const hasCallWaiter = typeof body.callWaiterEnabled === "boolean";
   const hasItemReviews = typeof body.itemReviewsEnabled === "boolean";
   const hasOverallReviews = typeof body.overallReviewsEnabled === "boolean";
-  if (!hasOrdering && !hasCallWaiter && !hasItemReviews && !hasOverallReviews) {
+  const hasMenuSuggestions = typeof body.menuItemSuggestionsEnabled === "boolean";
+  if (!hasOrdering && !hasCallWaiter && !hasItemReviews && !hasOverallReviews && !hasMenuSuggestions) {
     return NextResponse.json(
       { error: "Provide a feature unlock boolean." },
       { status: 400 },
@@ -159,6 +160,21 @@ export async function PATCH(
       );
     }
 
+    if (
+      hasMenuSuggestions &&
+      body.menuItemSuggestionsEnabled &&
+      !(await allows(current.userId, "restaurant.menu.item_suggestions"))
+    ) {
+      return NextResponse.json(
+        {
+          error: "plan_limit",
+          message: "This plan does not include menu item suggestions. Grant an override first.",
+          feature: "restaurant.menu.item_suggestions",
+        },
+        { status: 402 },
+      );
+    }
+
     const restaurant = await prisma.restaurant.update({
       where: { id: restaurantId },
       data: {
@@ -166,6 +182,7 @@ export async function PATCH(
         ...(hasCallWaiter ? { callWaiterEnabled: body.callWaiterEnabled } : {}),
         ...(hasItemReviews ? { itemReviewsEnabled: body.itemReviewsEnabled } : {}),
         ...(hasOverallReviews ? { overallReviewsEnabled: body.overallReviewsEnabled } : {}),
+        ...(hasMenuSuggestions ? { menuItemSuggestionsEnabled: body.menuItemSuggestionsEnabled } : {}),
       },
       select: {
         id: true,
@@ -174,6 +191,7 @@ export async function PATCH(
         callWaiterEnabled: true,
         itemReviewsEnabled: true,
         overallReviewsEnabled: true,
+        menuItemSuggestionsEnabled: true,
       },
     });
     const { invalidateRestaurant } = await import("@/lib/cache/invalidate");
