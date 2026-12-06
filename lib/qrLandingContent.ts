@@ -54,11 +54,11 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
   instagram: {
     type: 'instagram',
     tabType: 'instagram',
-    title: 'Free Instagram QR Code Generator | Connect Profile & Reels',
-    description: 'Create a custom Instagram QR code to turn offline audiences into followers. Works perfectly for your Instagram Profile, Posts, Reels, and Story Highlights. No sign-up required.',
-    heroHeading: 'Turn Offline Audiences into Instagram Followers',
-    heroSubheading: 'Generate a sleek, custom-branded QR code that deep-links straight into the Instagram app. Perfect for cafes, salons, creators, and retail stores looking to grow their grid organically.',
-    fact: 'Scanning an Instagram QR code bypasses the clunky mobile browser and opens the native app directly. This simple step increases the chances of a user hitting "Follow" by over 60%.',
+    title: 'Instagram QR Code Generator (Free) | Insta Profile & Reels',
+    description: 'Free Instagram QR code generator for profile, Reels, and posts. Make an Insta QR code that opens the app on scan — how to get an Instagram profile QR without the low-res in-app screenshot.',
+    heroHeading: 'Free Instagram QR Code Generator',
+    heroSubheading: 'Create a custom Instagram QR code (Insta QR) that deep-links into the app — profile, Reel, or post. Built for cafes, salons, creators, and retail print.',
+    fact: 'People search Instagram QR code, insta qr code, and qr code Instagram when they want a camera-scan square — not Instagram’s soft in-app screenshot. A custom code opens the native app and raises the chance they hit Follow.',
     icon: Instagram,
     useCases: [
       { title: 'Cafe Table Tents & Menus', desc: 'Place a custom QR code on your cafe tables with a CTA like "Scan to follow our Instagram for daily specials". It gives waiting customers something engaging to do and builds your local following.' },
@@ -71,10 +71,10 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
       { title: 'Complete Brand Aesthetic Control', desc: 'Customize the QR code with your specific brand colors, modern gradients, and embed your own logo in the center to perfectly match your curated aesthetic.' }
     ],
     howToSteps: [
-      { title: 'Enter your Instagram Handle', desc: 'Simply type in your exact Instagram username (e.g., @yourbrand), or paste the full URL if you want to link to a specific Reel or Post.' },
-      { title: 'Customize the Design', desc: 'Match your brand\'s vibe. Change the pattern, pick a vibrant color gradient, and upload your brand logo to sit perfectly in the center.' },
-      { title: 'Test the Code', desc: 'Before downloading, take out your smartphone, open the camera app, and scan your computer screen to ensure it opens the Instagram app correctly.' },
-      { title: 'Download and Print', desc: 'Download as a high-quality PNG for digital flyers, or get the crisp SVG format if you plan on printing it on large banners or storefront windows.' }
+      { title: 'Enter your Instagram Handle', desc: 'Type your exact Instagram username (e.g., yourbrand), or paste the full URL if you want the Insta QR to open a specific Reel or Post.' },
+      { title: 'Customize the Design', desc: 'Match your brand. Change the pattern, pick colours, and upload your logo for the centre.' },
+      { title: 'Test the Insta QR scan', desc: 'Open your phone camera, scan the preview, and confirm it opens Instagram — not a broken browser page.' },
+      { title: 'Download and Print', desc: 'PNG for digital flyers; SVG for banners and storefront windows so the Instagram QR stays sharp when enlarged.' }
     ],
     comparison: {
       title: 'Instagram Built-in QR vs QR Junction',
@@ -103,12 +103,15 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
       { title: 'Tag Us & Get Featured', desc: 'Great for retail mirrors and shopping bags. Encourages customers to take a photo and mention your brand.' }
     ],
     faq: [
-      { q: 'How do I create a QR code for my Instagram profile?', a: 'Just type your exact Instagram username into our generator above. Customize the colors, add your logo, and hit download. It\'s completely free.' },
-      { q: 'Can I make a QR code for an Instagram Reel or Post?', a: 'Absolutely! Instead of typing your username, open Instagram, copy the exact link to the Reel or Post, and paste that full URL into our generator.' },
-      { q: 'Is Instagram\'s built-in QR code enough?', a: 'Instagram\'s built-in QR is fine for casual use, but it limits your design to basic emojis and only provides a low-res image. For professional printing, branding, and linking to specific Reels, a custom generator is much better.' },
-      { q: 'What happens if I change my Instagram username?', a: 'If you use a static QR code (which links directly to your username URL), changing your username will break the QR code. You will need to generate and print a new one. To avoid this, use a dynamic URL QR code.' },
-      { q: 'Can I track how many people scan my Instagram QR code?', a: 'Static QR codes cannot be tracked. If you need scan analytics (how many people scanned, from where, and when), you should generate a Dynamic URL QR code and paste your Instagram profile link into it.' },
-      { q: 'Does an Instagram QR code expire?', a: 'Our static Instagram QR codes never expire. They will work permanently as long as your Instagram account remains active and your username stays exactly the same.' }
+      { q: 'How do I create a QR code for my Instagram profile?', a: 'Type your exact Instagram username into the Instagram QR code generator above. Customize colours, add your logo, and download. Free for a static code.' },
+      { q: 'How to get an Instagram profile QR code?', a: 'Two paths: Instagram’s in-app code (profile only, soft screenshot), or this free qr code generator Instagram page for SVG, brand colours, and a camera-scan Insta QR. For print, use the second.' },
+      { q: 'How to get an Instagram QR code without the app screenshot?', a: 'Use a dedicated Instagram QR code generator. Enter the handle or paste a Reel/post URL, generate, scan-test, then download PNG or SVG. That is the how-to for shops that need a scannable qr code Instagram on a banner.' },
+      { q: 'What is an Insta QR code?', a: 'Insta QR / insta qr code is shorthand for an Instagram QR — a square that opens a profile, Reel, or post. Same job as “instagram qr”; people just type the short name.' },
+      { q: 'Can I make a QR code for an Instagram Reel or Post?', a: 'Yes. Instead of typing your username, open Instagram, copy the exact link to the Reel or Post, and paste that full URL into our generator.' },
+      { q: 'Is Instagram\'s built-in QR code enough?', a: 'Fine for casual sharing. Weak for professional print: basic emojis, low-res image, profile-only. Use a custom generator for branding and Reels.' },
+      { q: 'What happens if I change my Instagram username?', a: 'A static Instagram QR that encodes the old username URL breaks. Reprint, or use a dynamic URL QR you can retarget.' },
+      { q: 'Can I track how many people scan my Instagram QR code?', a: 'Static codes cannot be tracked. For scan counts, generate a Dynamic URL QR and paste your Instagram profile link into it.' },
+      { q: 'Does an Instagram QR code expire?', a: 'Static Instagram QR codes never expire while the account stays active and the username stays the same.' }
     ]
   },
   facebook: {

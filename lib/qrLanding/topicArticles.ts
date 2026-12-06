@@ -39,13 +39,34 @@ export const TOPIC_ARTICLES: Record<string, ArticleExtra> = {
   instagram: {
     displayName: 'Instagram',
     howToTitle: 'How to create an Instagram QR code',
-    keywords: ['instagram qr code generator', 'qr code for instagram', 'instagram profile qr', 'qr code for instagram reel'],
+    keywords: [
+      'instagram qr code',
+      'instagram qr code generator',
+      'insta qr code',
+      'insta qr',
+      'instagram qr',
+      'qr code instagram',
+      'qr code generator instagram',
+      'how to get instagram profile qr code',
+      'how to get instagram qr code',
+      'insta qr scan',
+      'qr code for instagram',
+      'instagram profile qr',
+      'qr code for instagram reel',
+    ],
     article: [
       {
         heading: 'Instagram profile QR vs a Reel or post link',
         paragraphs: [
           'Most shops want a profile QR: scan, land on the grid, follow. That is a username. A Reel, a product post, or a highlight needs the full share URL from Instagram, not the handle. Mixing those up is the usual reason a “Scan our Instagram” poster opens the wrong place.',
-          'Instagram’s own yellow-and-gradient code from the app only points at the profile and downloads as a soft screenshot. Fine for a story. Weak on a 4-colour menu. This generator gives you SVG, brand colours, and a logo that matches the rest of the print.',
+          'Instagram’s own yellow-and-gradient code from the app only points at the profile and downloads as a soft screenshot. Fine for a story. Weak on a 4-colour menu. This Instagram QR code generator gives you SVG, brand colours, and a logo that matches the rest of the print — the same tool people mean when they search qr code generator Instagram or qr code Instagram.',
+        ],
+      },
+      {
+        heading: 'How to get an Instagram profile QR code (Insta QR)',
+        paragraphs: [
+          'If you searched how to get Instagram profile QR code or how to get Instagram QR code: open this page, type the handle without @, generate, then do an Insta QR scan with your phone camera before you print. That beats exporting Instagram’s in-app code, which is profile-only and soft for large print. Need a Reel or post instead? Paste the full share URL — not just the username.',
+          'Insta QR and insta qr code are the short names for the same square. Label the print Scan for Instagram so guests know what opens.',
         ],
       },
       {
