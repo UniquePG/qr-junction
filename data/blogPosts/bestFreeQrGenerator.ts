@@ -54,8 +54,10 @@ export const bestFreeQrGeneratorBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "qrcode-monkey-vs-dynamic-qr-code-generator",
     "free-vs-paid-qr-code-generator",
+    "me-qr-alternative",
     "static-vs-dynamic-qr-codes-which-one-do-you-actually-need",
   ],
   sections: [

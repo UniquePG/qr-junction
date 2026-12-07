@@ -54,6 +54,7 @@ export const canvaQrVsDedicatedBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "best-free-qr-code-generator-2026",
     "how-to-create-a-custom-qr-code-with-logo",
     "qr-codes-for-business-cards-the-complete-guide",

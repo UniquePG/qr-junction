@@ -54,6 +54,7 @@ export const bitlyVsQrTigerBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "qr-tiger-alternative",
     "how-to-track-qr-code-scans",
     "qr-codes-for-small-businesses-the-practical-guide",

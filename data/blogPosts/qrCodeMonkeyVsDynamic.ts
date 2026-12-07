@@ -62,6 +62,7 @@ export const qrCodeMonkeyVsDynamicBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "best-free-qr-code-generator-2026",
     "static-vs-dynamic-qr-codes-which-one-do-you-actually-need",
     "how-to-track-qr-code-scans",

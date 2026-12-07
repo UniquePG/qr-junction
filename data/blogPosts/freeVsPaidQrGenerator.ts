@@ -54,10 +54,12 @@ export const freeVsPaidQrGeneratorBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "best-free-qr-code-generator-2026",
     "what-is-an-editable-qr-code",
     "static-vs-dynamic-qr-codes-which-one-do-you-actually-need",
     "qr-tiger-alternative",
+    "flowcode-alternative",
   ],
   sections: [
     {

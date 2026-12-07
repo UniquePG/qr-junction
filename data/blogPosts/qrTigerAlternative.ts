@@ -54,6 +54,7 @@ export const qrTigerAlternativeBlog: BlogPost = {
     ],
   },
   relatedSlugs: [
+    "qr-code-generator-comparison",
     "bitly-vs-qr-tiger",
     "free-vs-paid-qr-code-generator",
     "best-free-qr-code-generator-2026",

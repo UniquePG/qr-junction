@@ -78,13 +78,13 @@ Two URLs, two jobs. Do not merge them.
 
 
 
-### Cluster C — Best QR code generators compared — **INJECT DONE 29 Oct 2026** (hub still P1)
+### Cluster C — Best QR code generators compared — **INJECT DONE 29 Oct 2026** (hub shipped 7 Dec 2026)
 
 
 | Keyword                       | Opp.     | Vol     | Intent | Coverage                             | You already have                                   | Action                                                                                                                              |
 | ----------------------------- | -------- | ------- | ------ | ------------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | best free qr code generator   | Medium   | **747** | C      | **DONE** title/H1/H2/FAQ 2026        | `/blog/best-free-qr-code-generator-2026`           | Request indexing in Search Console. Do not write a second homepage for this.                                                        |
-| qr code generator comparison  | **High** | Niche   | C      | Not covered                          | Seven comparison posts, no hub titled “comparison” | **P1 NEW hub** `qr-code-generator-comparison`. Not Days 1–7.                                                                        |
+| qr code generator comparison  | **High** | Niche   | C      | **DONE** hub 7 Dec 2026              | `/blog/qr-code-generator-comparison`               | GSC Inspect. Also shipped Flowcode / ME-QR / Uniqode alts. Research: `2026-12-07_comparison-keywords.md`.                           |
 | qr junction vs qr code monkey | Low      | Niche   | I      | **DONE** H2 + FAQ                    | `/blog/qrcode-monkey-vs-dynamic-qr-code-generator` | No vanity `/qr-junction-vs-monkey` URL.                                                                                             |
 
 
@@ -398,7 +398,7 @@ Use the research string verbatim at least once in a heading.
 **Days 8–21 — P1 new URLs**
 
 - [x] Publish editable-QR blog (1.1K).  
-- [ ] Publish comparison hub.  
+- [x] Publish comparison hub (`/blog/qr-code-generator-comparison` + Flowcode / ME-QR / Uniqode alts, 7 Dec 2026).  
 - [x] `/register` editable + tracking copy.
 
 **Days 22–45 — P2 holes**

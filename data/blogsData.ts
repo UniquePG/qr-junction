@@ -7,10 +7,13 @@ import { canvaQrVsDedicatedBlog } from "@/data/blogPosts/canvaQrVsDedicated";
 import { customLogoBlog } from "@/data/blogPosts/customLogo";
 import { digitalMenuBenefitsBlog } from "@/data/blogPosts/digitalMenuBenefits";
 import { editableQrBlog } from "@/data/blogPosts/editableQr";
+import { flowcodeAlternativeBlog } from "@/data/blogPosts/flowcodeAlternative";
 import { freeVsPaidQrGeneratorBlog } from "@/data/blogPosts/freeVsPaidQrGenerator";
 import { googleReviewQrBlog } from "@/data/blogPosts/googleReviewQr";
 import { howQrWorksBlog } from "@/data/blogPosts/howQrWorks";
 import { instagramQrBlog } from "@/data/blogPosts/instagramQr";
+import { meQrAlternativeBlog } from "@/data/blogPosts/meQrAlternative";
+import { qrCodeGeneratorComparisonBlog } from "@/data/blogPosts/qrCodeGeneratorComparison";
 import { qrCodeMonkeyVsDynamicBlog } from "@/data/blogPosts/qrCodeMonkeyVsDynamic";
 import { qrMenuVsPaperBlog } from "@/data/blogPosts/qrMenuVsPaper";
 import { qrSafetyBlog } from "@/data/blogPosts/qrSafety";
@@ -21,6 +24,7 @@ import { smallBusinessPracticalBlog } from "@/data/blogPosts/smallBusinessPracti
 import { smallBusinessSalesBlog } from "@/data/blogPosts/smallBusinessSales";
 import { staticVsDynamicBlog } from "@/data/blogPosts/staticVsDynamic";
 import { trackScansBlog } from "@/data/blogPosts/trackScans";
+import { uniqodeBeaconstacAlternativeBlog } from "@/data/blogPosts/uniqodeBeaconstacAlternative";
 import { whatIsQrBlog } from "@/data/blogPosts/whatIsQr";
 import { whatsappQrBlog } from "@/data/blogPosts/whatsappQr";
 import { whyCafesDigitalQrBlog } from "@/data/blogPosts/whyCafesDigitalQr";
@@ -57,6 +61,10 @@ const allPosts: BlogPost[] = [
   bitlyVsQrTigerBlog,
   bestRestaurantQrIndiaBlog,
   freeVsPaidQrGeneratorBlog,
+  qrCodeGeneratorComparisonBlog,
+  flowcodeAlternativeBlog,
+  meQrAlternativeBlog,
+  uniqodeBeaconstacAlternativeBlog,
 ];
 
 export const blogs: Record<string, BlogPost> = Object.fromEntries(

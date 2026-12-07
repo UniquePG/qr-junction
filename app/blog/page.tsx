@@ -114,7 +114,11 @@ export default function BlogsPage() {
         blog.slug === "best-qr-code-generator-for-restaurants-india" ||
         blog.slug === "best-qr-menu-software-for-restaurants" ||
         blog.slug === "qr-menu-vs-paper-menu" ||
-        blog.slug === "free-vs-paid-qr-code-generator"
+        blog.slug === "free-vs-paid-qr-code-generator" ||
+        blog.slug === "qr-code-generator-comparison" ||
+        blog.slug === "flowcode-alternative" ||
+        blog.slug === "me-qr-alternative" ||
+        blog.slug === "uniqode-beaconstac-alternative"
       );
     }
     if (selectedCategory === "Security & Safety") {
