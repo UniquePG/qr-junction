@@ -14,6 +14,9 @@ export const endpoints = {
     passwordValidate: "/api/auth/password/validate",
     passwordChange: "/api/auth/password/change",
   },
+  user: {
+    preferences: "/api/user/preferences",
+  },
   dashboard: {
     stats: "/api/dashboard/stats",
   },

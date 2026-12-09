@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getDbUserIdFromRequest } from '@/lib/authHelper';
-import { requireAllowed, requireQuota, requireWritable } from '@/lib/billing/guard';
+import { requireAllowed, requireWritable } from '@/lib/billing/guard';
 import { ensureEnglishLocale, syncRestaurantBrandTranslations } from '@/lib/menu/i18n/sync';
 import {
   requireRestaurantPermission,
@@ -132,7 +132,8 @@ export async function POST(request: Request) {
 
       await ensureEnglishLocale(restaurant.id);
 
-      await requireQuota(userId, 'restaurant.menu.count', 0);
+      // First default menu is part of restaurant setup (including Free).
+      // Extra menus are gated in /api/restaurant/menus via restaurant.menu.count.
       await prisma.menu.create({
         data: {
           restaurantId: restaurant.id,
@@ -190,7 +191,7 @@ export async function POST(request: Request) {
     });
 
     if (menuCount === 0) {
-      await requireQuota(ownerUserId, 'restaurant.menu.count', 0);
+      // Recover restaurants created before the first menu could be written.
       await prisma.menu.create({
         data: {
           restaurantId: restaurant.id,

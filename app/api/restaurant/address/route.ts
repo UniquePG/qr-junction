@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { restaurantAuth } from "@/lib/restaurant/http";
+import { getDbUserIdFromRequest } from "@/lib/authHelper";
 
 export const dynamic = "force-dynamic";
 
@@ -102,8 +102,11 @@ async function lookupCities(country: string, state: string) {
 }
 
 export async function GET(request: Request) {
-  const auth = await restaurantAuth(request, "profile.update");
-  if (auth.error) return auth.error;
+  // Signed-in users only — no restaurant required (onboarding needs PIN lookup first).
+  const userId = await getDbUserIdFromRequest(request);
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const { searchParams } = new URL(request.url);
   const kind = searchParams.get("kind");

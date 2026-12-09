@@ -3,6 +3,7 @@
 import { useAuth } from "@/components/AuthContext";
 import { needsEmailVerification } from "@/lib/emailVerification";
 import { authService } from "@/lib/api";
+import { postAuthDestination } from "@/lib/auth/postAuthDestination";
 import { auth } from "@/lib/firebase";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import PasswordInput from "@/components/PasswordInput";
@@ -25,7 +26,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (authLoading || !user) return;
-    router.push(needsEmailVerification(user) ? "/verify-email" : "/dashboard");
+    router.push(needsEmailVerification(user) ? "/verify-email" : postAuthDestination(user));
   }, [user, authLoading, router]);
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -82,9 +83,13 @@ export default function RegisterPage() {
         toast.error(data?.error || "Invalid email or password.");
         return;
       }
-      await refreshUser();
+      const nextUser = await refreshUser();
       toast.success("Signed in with Google successfully!");
-      router.push("/dashboard");
+      if (nextUser) {
+        router.push(
+          needsEmailVerification(nextUser) ? "/verify-email" : postAuthDestination(nextUser),
+        );
+      }
     } catch (error: any) {
       console.error("Google registration error:", error);
       if (error.code !== "auth/popup-closed-by-user") {

@@ -1,11 +1,21 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthContext';
 import { needsEmailVerification } from '@/lib/emailVerification';
-import { useRouter } from 'next/navigation';
+import {
+  CHOOSE_SUITE_PATH,
+  isSuiteFlowPath,
+  readBrowserSuiteSession,
+} from '@/lib/auth/suites';
+import { usePathname, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { dashboardService } from '@/lib/api';
+
+function hasSuiteQueryBypass() {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('suite') === '1';
+}
 
 export default function DashboardLayout({
   children,
@@ -14,6 +24,9 @@ export default function DashboardLayout({
 }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const [suiteGateReady, setSuiteGateReady] = useState(false);
+  const [needsChooser, setNeedsChooser] = useState(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'development') {
@@ -40,15 +53,41 @@ export default function DashboardLayout({
     }
     if (needsEmailVerification(user)) {
       router.push('/verify-email');
+      return;
     }
-  }, [user, loading, router]);
+
+    // Staff always stay in restaurant suite — never the picker.
+    if (user.restaurantAccess?.kind === 'staff') {
+      setNeedsChooser(false);
+      setSuiteGateReady(true);
+      if (isSuiteFlowPath(pathname) || pathname === '/dashboard' || pathname.startsWith('/dashboard/reviews')) {
+        router.replace('/dashboard/restaurant');
+      }
+      return;
+    }
+
+    const mustChoose =
+      !user.defaultSuite &&
+      !isSuiteFlowPath(pathname) &&
+      !hasSuiteQueryBypass() &&
+      !readBrowserSuiteSession();
+
+    setNeedsChooser(mustChoose);
+    setSuiteGateReady(true);
+
+    if (mustChoose) {
+      router.replace(CHOOSE_SUITE_PATH);
+    }
+  }, [user, loading, router, pathname]);
 
   if (
     loading ||
     !user ||
     user.role === 'ADMIN' ||
     user.role === 'OWNER' ||
-    needsEmailVerification(user)
+    needsEmailVerification(user) ||
+    !suiteGateReady ||
+    needsChooser
   ) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">

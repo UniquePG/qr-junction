@@ -3,6 +3,7 @@
 import { useAuth } from "@/components/AuthContext";
 import { needsEmailVerification } from "@/lib/emailVerification";
 import { authService } from "@/lib/api";
+import { postAuthDestination } from "@/lib/auth/postAuthDestination";
 import { auth } from "@/lib/firebase";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import PasswordInput from "@/components/PasswordInput";
@@ -27,7 +28,7 @@ export default function LoginPage() {
       router.push("/verify-email");
       return;
     }
-    router.push(user.restaurantAccess?.kind === "staff" ? "/dashboard/restaurant" : "/dashboard");
+    router.push(postAuthDestination(user));
   }, [user, authLoading, router]);
 
   const handleCredentialsLogin = async (e: React.FormEvent) => {

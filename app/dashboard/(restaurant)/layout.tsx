@@ -59,20 +59,24 @@ function placeFromRestaurant(restaurant: {
 }
 
 const ALL_ITEMS: SuiteNavItem[] = [
-  { name: "Home", href: "/dashboard/restaurant", icon: LayoutDashboard, mobile: true },
-  { name: "Menus", href: "/dashboard/restaurant/menu", icon: UtensilsCrossed, mobile: true },
-  { name: "Offers", href: "/dashboard/restaurant/offers", icon: Percent },
-  { name: "Suggestions", href: "/dashboard/restaurant/suggestions", icon: Sparkles },
-  { name: "Tables", href: "/dashboard/restaurant/tables", icon: QrCode, mobile: true },
-  { name: "Orders", href: "/dashboard/restaurant/orders", icon: ClipboardList, mobile: true, center: true },
-  { name: "Reviews", href: "/dashboard/restaurant/reviews", icon: Star },
-  { name: "Staff", href: "/dashboard/restaurant/staff", icon: Users },
-  { name: "Logs", href: "/dashboard/restaurant/logs", icon: ScrollText },
-  { name: "Profile", href: "/dashboard/restaurant/profile", icon: Store },
-  { name: "Settings", href: "/dashboard/restaurant/settings", icon: Settings },
-  { name: "Scanner", href: "/dashboard/restaurant/scanner", icon: ScanLine },
-  { name: "Analytics", href: "/dashboard/restaurant/analytics", icon: BarChart3 },
-  { name: "Plan", href: "/dashboard/restaurant/billing", icon: CreditCard },
+  // Floor
+  { name: "Home", href: "/dashboard/restaurant", icon: LayoutDashboard, mobile: true, group: "Floor" },
+  { name: "Orders", href: "/dashboard/restaurant/orders", icon: ClipboardList, mobile: true, center: true, group: "Floor" },
+  { name: "Tables", href: "/dashboard/restaurant/tables", icon: QrCode, mobile: true, group: "Floor" },
+  { name: "Menus", href: "/dashboard/restaurant/menu", icon: UtensilsCrossed, mobile: true, group: "Floor" },
+  // Grow
+  { name: "Offers", href: "/dashboard/restaurant/offers", icon: Percent, group: "Grow" },
+  { name: "Reviews", href: "/dashboard/restaurant/reviews", icon: Star, group: "Grow" },
+  { name: "Suggestions", href: "/dashboard/restaurant/suggestions", icon: Sparkles, group: "Grow" },
+  { name: "Analytics", href: "/dashboard/restaurant/analytics", icon: BarChart3, group: "Grow" },
+  // Team
+  { name: "Staff", href: "/dashboard/restaurant/staff", icon: Users, group: "Team" },
+  { name: "Scanner", href: "/dashboard/restaurant/scanner", icon: ScanLine, group: "Team" },
+  { name: "Logs", href: "/dashboard/restaurant/logs", icon: ScrollText, group: "Team" },
+  // Account
+  { name: "Profile", href: "/dashboard/restaurant/profile", icon: Store, group: "Account" },
+  { name: "Settings", href: "/dashboard/restaurant/settings", icon: Settings, group: "Account" },
+  { name: "Plan", href: "/dashboard/restaurant/billing", icon: CreditCard, group: "Account" },
 ];
 
 function canSeeNav(permissions: string[] | "ALL" | null | undefined, href: string) {

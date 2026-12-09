@@ -47,6 +47,8 @@ export function publicUser(user: {
   provider: string | null;
   role?: string | null;
   avatarUrl?: string | null;
+  defaultSuite?: "PLATFORM" | "RESTAURANT" | "REVIEWS" | null;
+  suiteChosenAt?: Date | string | null;
 }) {
   return {
     id: user.id,
@@ -56,5 +58,11 @@ export function publicUser(user: {
     provider: user.provider,
     role: user.role || "USER",
     avatarUrl: user.avatarUrl ?? null,
+    defaultSuite: user.defaultSuite ?? null,
+    suiteChosenAt: user.suiteChosenAt
+      ? user.suiteChosenAt instanceof Date
+        ? user.suiteChosenAt.toISOString()
+        : String(user.suiteChosenAt)
+      : null,
   };
 }

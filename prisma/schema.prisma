@@ -83,19 +83,28 @@ enum GuestQrEventType {
 }
 
 
+enum DefaultSuite {
+  PLATFORM
+  RESTAURANT
+  REVIEWS
+}
+
 model User {
-  id             Int        @id @default(autoincrement())
-  firebaseUid    String?    @unique @map("firebase_uid")
-  email          String     @unique
+  id             Int           @id @default(autoincrement())
+  firebaseUid    String?       @unique @map("firebase_uid")
+  email          String        @unique
   name           String?
-  avatarUrl      String?    @map("avatar_url")
-  role           UserRole   @default(USER)
-  passwordHash   String?    @map("password_hash")
+  avatarUrl      String?       @map("avatar_url")
+  role           UserRole      @default(USER)
+  passwordHash   String?       @map("password_hash")
   provider       String?
-  providerId     String?    @map("provider_id")
-  emailVerified  Boolean    @default(false) @map("email_verified")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
+  providerId     String?       @map("provider_id")
+  emailVerified  Boolean       @default(false) @map("email_verified")
+  /// Preferred landing suite after login; null = ask every time.
+  defaultSuite   DefaultSuite? @map("default_suite")
+  suiteChosenAt  DateTime?     @map("suite_chosen_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
   qrCodes        QRCode[]
   campaigns      Campaign[]

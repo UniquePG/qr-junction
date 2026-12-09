@@ -3,6 +3,7 @@
 import { authService } from "@/lib/api";
 import { useAuth } from "@/components/AuthContext";
 import { needsEmailVerification, maskEmail } from "@/lib/emailVerification";
+import { postAuthDestination } from "@/lib/auth/postAuthDestination";
 import { ArrowRight, Loader2, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -63,8 +64,8 @@ export default function VerifyEmailPage() {
         }
 
         if (data.alreadyVerified) {
-          await refreshUser();
-          router.replace("/dashboard");
+          const nextUser = await refreshUser();
+          router.replace(nextUser ? postAuthDestination(nextUser) : "/dashboard/choose-suite");
           return;
         }
 
@@ -95,7 +96,7 @@ export default function VerifyEmailPage() {
     }
 
     if (!needsEmailVerification(user)) {
-      router.replace("/dashboard");
+      router.replace(postAuthDestination(user));
       return;
     }
 
@@ -139,8 +140,8 @@ export default function VerifyEmailPage() {
 
       sessionStorage.removeItem(OTP_LOCK_KEY);
       toast.success("Email verified. Welcome to QR Junction.");
-      await refreshUser();
-      router.replace("/dashboard");
+      const nextUser = await refreshUser();
+      router.replace(nextUser ? postAuthDestination(nextUser) : "/dashboard/choose-suite");
     } catch {
       toast.error("Could not verify that code. Please try again.");
     } finally {

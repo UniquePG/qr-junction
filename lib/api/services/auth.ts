@@ -118,4 +118,12 @@ export const authService = {
       data: body,
     });
   },
+
+  updatePreferences(body: { defaultSuite: "PLATFORM" | "RESTAURANT" | "REVIEWS" | null }) {
+    return apiRequest({
+      method: "PATCH",
+      url: endpoints.user.preferences,
+      data: body,
+    });
+  },
 };

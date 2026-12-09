@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { authService } from "@/lib/api";
+import { isSuiteId, type SuiteId, writeBrowserSuiteSession } from "@/lib/auth/suites";
 
 export type RestaurantAccessInfo = {
   kind: "owner" | "staff";
@@ -22,6 +23,8 @@ export interface AuthUser {
   emailVerified: boolean;
   provider: string | null;
   role: string;
+  defaultSuite: SuiteId | null;
+  suiteChosenAt: string | null;
   restaurantAccess: RestaurantAccessInfo | null;
 }
 
@@ -29,14 +32,14 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   logout: async () => {},
-  refreshUser: async () => {},
+  refreshUser: async () => null,
 });
 
 /** Guest surfaces never use auth — skip /api/auth/me to avoid 401 noise. */
@@ -56,6 +59,8 @@ function mapPublicUser(raw: any, restaurantAccess: any = null): AuthUser {
     emailVerified: Boolean(raw?.emailVerified),
     provider: raw?.provider ?? "password",
     role: raw?.role || "USER",
+    defaultSuite: isSuiteId(raw?.defaultSuite) ? raw.defaultSuite : null,
+    suiteChosenAt: raw?.suiteChosenAt ? String(raw.suiteChosenAt) : null,
     restaurantAccess: restaurantAccess
       ? {
           kind: restaurantAccess.kind === "staff" ? "staff" : "owner",
@@ -74,22 +79,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshUser = useCallback(async () => {
+  const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
       const res = await authService.me();
       if (!res.ok) {
         setUser(null);
-        return;
+        return null;
       }
       const data = await res.json().catch(() => null);
       if (data?.user) {
-        setUser(mapPublicUser(data.user, data.restaurantAccess));
-      } else {
-        setUser(null);
+        const mapped = mapPublicUser(data.user, data.restaurantAccess);
+        setUser(mapped);
+        return mapped;
       }
+      setUser(null);
+      return null;
     } catch (error) {
       console.error("Error refreshing user:", error);
       setUser(null);
+      return null;
     }
   }, []);
 
@@ -115,6 +123,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (typeof window !== "undefined") {
         sessionStorage.removeItem("qrj_otp_lock");
         sessionStorage.removeItem("temp_auth_pwd");
+        writeBrowserSuiteSession(null);
       }
       await authService.logout();
       try {

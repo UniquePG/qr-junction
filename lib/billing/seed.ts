@@ -39,8 +39,46 @@ async function catalogLooksSeeded() {
   return FEATURES.every((feature) => keySet.has(feature.key));
 }
 
+const FREE_RESTAURANT_BOOTSTRAP_KEYS = [
+  "restaurant.menu.count",
+  "restaurant.menu.items_per_menu",
+  "restaurant.tables",
+] as const;
+
+/** Keep Free restaurant setup quotas aligned with catalog (avoids stale quota: 0). */
+async function syncFreeRestaurantBootstrapLimits() {
+  const free = await prisma.plan.findUnique({ where: { code: "free" } });
+  if (!free) return;
+
+  for (const key of FREE_RESTAURANT_BOOTSTRAP_KEYS) {
+    const feature = FEATURES.find((item) => item.key === key);
+    if (!feature) continue;
+    const limit = feature.limits.free;
+    await prisma.planLimit.upsert({
+      where: { planId_featureKey: { planId: free.id, featureKey: key } },
+      update: {
+        enabled: limit.enabled,
+        quota: limit.quota,
+        allowlist: limit.allowlist as Prisma.InputJsonValue,
+        ...(limit.config ? { config: limit.config as Prisma.InputJsonValue } : {}),
+      },
+      create: {
+        planId: free.id,
+        featureKey: key,
+        enabled: limit.enabled,
+        quota: limit.quota,
+        allowlist: limit.allowlist as Prisma.InputJsonValue,
+        ...(limit.config ? { config: limit.config as Prisma.InputJsonValue } : {}),
+      },
+    });
+  }
+}
+
 async function writeCatalog() {
-  if (await catalogLooksSeeded()) return;
+  if (await catalogLooksSeeded()) {
+    await syncFreeRestaurantBootstrapLimits();
+    return;
+  }
 
   for (const feature of FEATURES) {
     await prisma.featureDefinition.upsert({
@@ -86,10 +124,21 @@ async function writeCatalog() {
 
     for (const feature of FEATURES) {
       const limit = feature.limits[plan.code as PlanCode];
+      const syncFreeRestaurantBootstrap =
+        plan.code === "free" &&
+        (FREE_RESTAURANT_BOOTSTRAP_KEYS as readonly string[]).includes(feature.key);
       await prisma.planLimit.upsert({
         where: { planId_featureKey: { planId: saved.id, featureKey: feature.key } },
         // Keep existing rows (admin plan edits); only create missing feature×plan limits.
-        update: {},
+        // Exception: free restaurant bootstrap quotas — sync from catalog.
+        update: syncFreeRestaurantBootstrap
+          ? {
+              enabled: limit.enabled,
+              quota: limit.quota,
+              allowlist: limit.allowlist as Prisma.InputJsonValue,
+              ...(limit.config ? { config: limit.config as Prisma.InputJsonValue } : {}),
+            }
+          : {},
         create: {
           planId: saved.id,
           featureKey: feature.key,
