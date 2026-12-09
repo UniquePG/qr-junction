@@ -4,6 +4,10 @@ import { Download, Eye, Printer, X } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
 import BillReceiptView from "@/components/orders/BillReceiptView";
 import { useOrderAlerts } from "@/components/orders/OrderAlerts";
+import DataTable, {
+  DataTableBadge,
+  type DataTableColumn,
+} from "@/components/ui/DataTable";
 import { restaurantService } from "@/lib/api";
 import { endpoints } from "@/lib/api/endpoints";
 import type { BillOrder, BillRestaurant } from "@/lib/orders/bill";
@@ -726,16 +730,6 @@ function EarlierDialog({ order, history, onClose }: { order: Ticket; history: Ti
   );
 }
 
-function OrderTimes({ order, servedAt, compact = true }: { order: Ticket; servedAt: string | null; compact?: boolean }) {
-  return (
-    <p className={`flex flex-wrap gap-x-3 gap-y-1 text-[#6B5A50] ${compact ? "mt-2 text-xs leading-5" : "text-sm"}`}>
-      <span className="whitespace-nowrap">Received {whenLabel(order.createdAt)}</span>
-      {servedAt ? <span className="whitespace-nowrap">Served {whenLabel(servedAt)}</span> : null}
-      {order.paidAt ? <span className="whitespace-nowrap">Paid {whenLabel(order.paidAt)}</span> : null}
-    </p>
-  );
-}
-
 /** Mobile Safari/Chrome hide empty date placeholders — overlay our own label. */
 function DateField({
   value,
@@ -887,10 +881,6 @@ function PaymentsBoard({
     void load({ quiet: true, refreshStats: true });
   }, [alerts.liveTick, load]);
 
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(total, page * pageSize);
-
   const markPaid = async (order: Ticket, paid: boolean) => {
     const snapshot = {
       rows,
@@ -944,200 +934,336 @@ function PaymentsBoard({
     }
   };
 
+  const paymentColumns = useMemo<DataTableColumn<Ticket>[]>(
+    () => [
+      {
+        id: "customer",
+        header: "Customer",
+        minWidth: 120,
+        sticky: "left",
+        cell: (order) => (
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-[#1C1410]">{order.customerName}</p>
+            <p className="mt-0.5 text-[11px] text-[#6B5A50]">{placeLabel(order.tableNumber)}</p>
+          </div>
+        ),
+      },
+      {
+        id: "order",
+        header: "Order",
+        minWidth: 120,
+        cell: (order) => (
+          <span className="font-mono text-sm font-semibold tracking-wide text-[#C4622D]">
+            {orderCallCode(order.publicId, order.tableNumber)}
+          </span>
+        ),
+      },
+      {
+        id: "items",
+        header: "Items",
+        minWidth: 220,
+        cell: (order) => (
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-sm text-[#2A211C]">
+              {order.items
+                .map(
+                  (item) =>
+                    `${item.quantity} × ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+                )
+                .join(", ")}
+            </p>
+            {order.customerNote ? (
+              <p className="mt-1 truncate text-[11px] text-[#C4622D]">Note · {order.customerNote}</p>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: "total",
+        header: "Total",
+        align: "right",
+        minWidth: 100,
+        cell: (order) => (
+          <span className="font-bold tabular-nums text-[#1C1410]">
+            {money(order.currency, order.total)}
+          </span>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        minWidth: 110,
+        cell: (order) => (
+          <DataTableBadge
+            tone={
+              order.status === "REJECTED" ? "neutral" : order.paidAt ? "success" : "brand"
+            }
+          >
+            {order.status === "REJECTED" ? "Rejected" : order.paidAt ? "Paid" : "Unpaid"}
+          </DataTableBadge>
+        ),
+      },
+      {
+        id: "actions",
+        header: "Actions",
+        align: "right",
+        minWidth: 168,
+        width: 168,
+        // sticky: "right",
+        cell: (order) => {
+          const code = orderCallCode(order.publicId, order.tableNumber);
+          const served = order.status === "SERVED";
+          const iconBtn =
+            "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E7DDD2] bg-white text-[#1C1410] transition hover:bg-[#F6F1EA] disabled:cursor-not-allowed disabled:opacity-50";
+          return (
+            <div className="inline-flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => setDetail(order)}
+                aria-label={`View ${code}`}
+                title="View"
+                className={iconBtn}
+              >
+                <Eye className="h-3.5 w-3.5" />
+              </button>
+              {served ? (
+                <button
+                  type="button"
+                  disabled={busy === order.publicId}
+                  onClick={() => void markPaid(order, !order.paidAt)}
+                  title={order.paidAt ? "Mark unpaid" : "Mark paid"}
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border-none px-2.5 text-[11px] font-bold disabled:opacity-60 ${
+                    order.paidAt
+                      ? "bg-[#F6F1EA] text-[#1C1410] hover:bg-[#EFE4D8]"
+                      : "bg-[#1C1410] text-white hover:bg-[#2A211C]"
+                  }`}
+                >
+                  {order.paidAt ? "Unpaid" : "Mark paid"}
+                </button>
+              ) : null}
+              {digitalBillEnabled && served ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={Boolean(billBusy)}
+                    onClick={() => void openBill(order)}
+                    aria-label={`Print bill ${code}`}
+                    title="Print"
+                    className={iconBtn}
+                  >
+                    <Printer className="h-3.5 w-3.5 text-[#C4622D]" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(billBusy)}
+                    onClick={() => void downloadBill(order)}
+                    aria-label={`Download PDF ${code}`}
+                    title="PDF"
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-[#C4622D] text-white transition hover:bg-[#A95224] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              ) : null}
+            </div>
+          );
+        },
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [billBusy, busy, digitalBillEnabled],
+  );
+
+  const currency = rows[0]?.currency || "INR";
+  const filtersActive = Boolean(draftQ || draftFrom || draftTo || q || from || to || place);
+  const statusCards = [
+    {
+      id: "unpaid" as const,
+      label: "Unpaid",
+      value: counts.unpaid,
+      hint: `${money(currency, unpaidTotal)} to collect`,
+      activeClass: "border-[#1C1410] bg-[#1C1410] text-white shadow-sm",
+      idleClass: "border-[#E7DDD2] bg-white text-[#1C1410] hover:border-[#D9C7B5]",
+      hintActive: "text-white/70",
+      hintIdle: "text-[#6B5A50]",
+    },
+    {
+      id: "paid" as const,
+      label: "Paid",
+      value: counts.paid,
+      hint: "Marked paid",
+      activeClass: "border-[#2F6B4F] bg-[#2F6B4F] text-white shadow-sm",
+      idleClass: "border-[#E7DDD2] bg-white text-[#1C1410] hover:border-[#D9C7B5]",
+      hintActive: "text-white/70",
+      hintIdle: "text-[#6B5A50]",
+    },
+    {
+      id: "rejected" as const,
+      label: "Rejected",
+      value: counts.rejected,
+      hint: "Not served",
+      activeClass: "border-[#6B5A50] bg-[#6B5A50] text-white shadow-sm",
+      idleClass: "border-[#E7DDD2] bg-white text-[#1C1410] hover:border-[#D9C7B5]",
+      hintActive: "text-white/70",
+      hintIdle: "text-[#6B5A50]",
+    },
+    {
+      id: "all" as const,
+      label: "All finished",
+      value: counts.all,
+      hint: "Every status",
+      activeClass: "border-[#C4622D] bg-[#C4622D] text-white shadow-sm",
+      idleClass: "border-[#E7DDD2] bg-white text-[#1C1410] hover:border-[#D9C7B5]",
+      hintActive: "text-white/70",
+      hintIdle: "text-[#6B5A50]",
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {statsLoading ? (
-          Array.from({ length: 4 }).map((_, index) => (
-            <div key={`pay-skel-${index}`} className="min-h-[5.5rem] animate-pulse rounded-2xl bg-[#E7DDD2]/70 px-4 py-4">
-              <div className="h-3 w-16 rounded bg-white/50" />
-              <div className="mt-3 h-7 w-10 rounded bg-white/60" />
-              <div className="mt-2 h-3 w-24 rounded bg-white/40" />
-            </div>
-          ))
-        ) : (
-          <>
-            <div className="rounded-2xl bg-[#1C1410] px-4 py-4 text-white">
-              <p className="text-xs uppercase tracking-wide text-white/60">Unpaid</p>
-              <p className="mt-1 text-2xl font-semibold">{counts.unpaid}</p>
-              <p className="text-sm text-white/70">{money(rows[0]?.currency || "INR", unpaidTotal)} to collect</p>
-            </div>
-            <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4">
-              <p className="text-xs uppercase tracking-wide text-[#6B5A50]">Paid</p>
-              <p className="mt-1 text-2xl font-semibold text-[#1C1410]">{counts.paid}</p>
-              <p className="text-sm text-[#6B5A50]">Marked paid</p>
-            </div>
-            <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4">
-              <p className="text-xs uppercase tracking-wide text-[#6B5A50]">Rejected</p>
-              <p className="mt-1 text-2xl font-semibold text-[#1C1410]">{counts.rejected}</p>
-              <p className="text-sm text-[#6B5A50]">Not served</p>
-            </div>
-            <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4">
-              <p className="text-xs uppercase tracking-wide text-[#6B5A50]">All finished</p>
-              <p className="mt-1 text-2xl font-semibold text-[#1C1410]">{counts.all}</p>
-              <p className="text-sm text-[#6B5A50]">Every status</p>
-            </div>
-          </>
-        )}
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {statsLoading
+          ? Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={`pay-skel-${index}`}
+                className="min-h-[4.5rem] animate-pulse rounded-2xl bg-[#E7DDD2]/70 px-3 py-3"
+              />
+            ))
+          : statusCards.map((card) => {
+              const active = pay === card.id;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => {
+                    setPay(card.id);
+                    setPage(1);
+                  }}
+                  className={`rounded-2xl border px-3 py-3 text-left transition ${
+                    active ? card.activeClass : card.idleClass
+                  }`}
+                >
+                  <p className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${active ? "text-white/70" : "text-[#8A776C]"}`}>
+                    {card.label}
+                  </p>
+                  <p className="mt-1 text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{card.value}</p>
+                  <p className={`mt-0.5 truncate text-[11px] ${active ? card.hintActive : card.hintIdle}`}>
+                    {card.hint}
+                  </p>
+                </button>
+              );
+            })}
       </div>
 
-      <form
-        className="grid gap-2 rounded-2xl border border-[#E7DDD2] bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto_auto_auto_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setQ(draftQ);
-          setFrom(draftFrom);
-          setTo(draftTo);
-          setPage(1);
-        }}
-      >
-        <input value={draftQ} onChange={(event) => setDraftQ(event.target.value)} placeholder="Order id, customer, customer id, table" className="h-10 min-w-0 rounded-xl border border-[#E7DDD2] px-3 text-sm sm:col-span-2 lg:col-span-1" />
-        <select value={place} aria-label="Table or menu" onChange={(event) => { setPlace(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm text-[#2A211C] sm:col-span-2 lg:col-span-1">
-          <option value="">All tables and menus</option>
-          <optgroup label="Tables">
-            {tables.map((table) => (
-              <option key={table.tableNumber} value={`table:${table.tableNumber}`}>{placeLabel(table.tableNumber)}</option>
-            ))}
-            <option value="counter">Counter</option>
-          </optgroup>
-          {menus.length ? (
-            <optgroup label="Menus">
-              {menus.map((menu) => (
-                <option key={menu.id} value={`menu:${menu.id}`}>{menu.name}</option>
-              ))}
-            </optgroup>
-          ) : null}
-        </select>
-        <DateField value={draftFrom} onChange={setDraftFrom} label="From date" placeholder="From · dd/mm/yyyy" />
-        <DateField value={draftTo} onChange={setDraftTo} label="To date" placeholder="To · dd/mm/yyyy" />
-        <button type="submit" className="h-10 cursor-pointer rounded-xl border-none bg-[#1C1410] px-4 text-sm font-semibold text-white">Search</button>
-        <button
-          type="button"
-          disabled={!draftQ && !draftFrom && !draftTo && !q && !from && !to && !place}
-          onClick={() => {
-            setDraftQ("");
-            setDraftFrom("");
-            setDraftTo("");
-            setQ("");
-            setFrom("");
-            setTo("");
-            setPlace("");
-            setPage(1);
-          }}
-          className="h-10 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white px-4 text-sm font-semibold text-[#2A211C] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Reset
-        </button>
-      </form>
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {([
-          ["unpaid", "Unpaid"],
-          ["paid", "Paid"],
-          ["rejected", "Rejected"],
-          ["all", "All finished"],
-        ] as const).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => { setPay(id); setPage(1); }} className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${pay === id ? "border-[#1C1410] bg-[#1C1410] text-white" : "border-[#E7DDD2] bg-white text-[#2A211C]"}`}>
-            {label}
-            <span className={pay === id ? "text-white/75" : "text-[#6B5A50]"}>{counts[id]}</span>
-          </button>
-        ))}
-      </div>
-
-      {listLoading ? (
-        <div className="grid gap-3 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div key={`pay-card-skel-${index}`} className="min-h-[10rem] animate-pulse rounded-2xl border border-[#E7DDD2] bg-white p-4">
-              <div className="h-5 w-28 rounded bg-[#E7DDD2]/80" />
-              <div className="mt-3 h-4 w-20 rounded bg-[#E7DDD2]/60" />
-              <div className="mt-4 h-4 w-full rounded bg-[#E7DDD2]/50" />
-              <div className="mt-2 h-4 w-3/4 rounded bg-[#E7DDD2]/40" />
-              <div className="mt-4 h-10 w-full rounded-xl bg-[#E7DDD2]/55" />
+      <DataTable
+        columns={paymentColumns}
+        data={rows}
+        rowKey={(row) => row.publicId}
+        title="Finished orders"
+        description={
+          statsLoading
+            ? "Updating totals…"
+            : `${counts[pay]} in this tab · ${money(currency, unpaidTotal)} unpaid overall`
+        }
+        toolbar={
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setQ(draftQ);
+              setFrom(draftFrom);
+              setTo(draftTo);
+              setPage(1);
+            }}
+          >
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(10rem,14rem)_minmax(8rem,10rem)_minmax(8rem,10rem)_auto]">
+              <input
+                value={draftQ}
+                onChange={(event) => setDraftQ(event.target.value)}
+                placeholder="Search order, customer, table…"
+                className="h-10 min-w-0 rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 text-sm text-[#1C1410] outline-none placeholder:text-[#A99888] focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15 sm:col-span-2 xl:col-span-1"
+              />
+              <select
+                value={place}
+                aria-label="Table or menu"
+                onChange={(event) => {
+                  setPlace(event.target.value);
+                  setPage(1);
+                }}
+                className="h-10 min-w-0 rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 text-sm text-[#2A211C] outline-none focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+              >
+                <option value="">All tables and menus</option>
+                <optgroup label="Tables">
+                  {tables.map((table) => (
+                    <option key={table.tableNumber} value={`table:${table.tableNumber}`}>
+                      {placeLabel(table.tableNumber)}
+                    </option>
+                  ))}
+                  <option value="counter">Counter</option>
+                </optgroup>
+                {menus.length ? (
+                  <optgroup label="Menus">
+                    {menus.map((menu) => (
+                      <option key={menu.id} value={`menu:${menu.id}`}>
+                        {menu.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+              </select>
+              <DateField
+                value={draftFrom}
+                onChange={setDraftFrom}
+                label="From date"
+                placeholder="From · dd/mm/yyyy"
+              />
+              <DateField
+                value={draftTo}
+                onChange={setDraftTo}
+                label="To date"
+                placeholder="To · dd/mm/yyyy"
+              />
+              <div className="flex gap-2 sm:col-span-2 xl:col-span-1">
+                <button
+                  type="submit"
+                  className="h-10 flex-1 cursor-pointer rounded-xl border-none bg-[#1C1410] px-4 text-sm font-semibold text-white xl:flex-none"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  disabled={!filtersActive}
+                  onClick={() => {
+                    setDraftQ("");
+                    setDraftFrom("");
+                    setDraftTo("");
+                    setQ("");
+                    setFrom("");
+                    setTo("");
+                    setPlace("");
+                    setPage(1);
+                  }}
+                  className="h-10 cursor-pointer rounded-xl border border-[#E8D5C4] bg-white px-3 text-sm font-semibold text-[#2A211C] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#E7DDD2] bg-white px-4 py-10 text-center text-sm text-[#6B5A50]">Nothing in this list.</p>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-3">
-          {rows.map((order) => {
-            const servedAt = eventTime(order, "SERVED");
-            return (
-              <article key={order.publicId} className="rounded-2xl border border-[#E7DDD2] bg-white p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className="text-lg font-semibold leading-tight text-[#1C1410]">{order.customerName}</p>
-                      <span className="inline-flex rounded-full bg-[#F6F1EA] px-2.5 py-0.5 text-xs font-semibold text-[#2A211C]">{placeLabel(order.tableNumber)}</span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-start gap-2">
-                    <div className="text-right">
-                      <p className="text-lg font-bold leading-tight text-[#1C1410]">{money(order.currency, order.total)}</p>
-                      <p className={`text-xs font-semibold ${order.status === "REJECTED" ? "text-[#6B5A50]" : order.paidAt ? "text-emerald-700" : "text-[#C4622D]"}`}>
-                        {order.status === "REJECTED" ? "Rejected" : order.paidAt ? "Paid" : "Unpaid"}
-                      </p>
-                    </div>
-                    <button type="button" onClick={() => setDetail(order)} aria-label={`View ${orderCallCode(order.publicId, order.tableNumber)}`} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E7DDD2] bg-white text-[#1C1410]">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B5A50]">Order</p>
-                  <p className="mt-0.5 font-mono text-sm font-semibold tracking-wide text-[#C4622D]">
-                    {orderCallCode(order.publicId, order.tableNumber)}
-                  </p>
-                </div>
-                <p className="mt-3 text-sm text-[#2A211C]">{order.items.map((item) => `${item.quantity} × ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`).join(", ")}</p>
-                {order.customerNote ? (
-                  <p className="mt-2 rounded-xl border border-[#E8C4AE] bg-[#FFF8F3] px-3 py-2 text-sm text-[#2A211C]">
-                    <span className="font-semibold text-[#C4622D]">Kitchen note · </span>{order.customerNote}
-                  </p>
-                ) : null}
-                <OrderTimes order={order} servedAt={servedAt} />
-                {order.status === "SERVED" ? (
-                  <button type="button" disabled={busy === order.publicId} onClick={() => void markPaid(order, !order.paidAt)} className={`mt-3 h-10 w-full cursor-pointer rounded-xl border-none text-sm font-semibold disabled:opacity-70 ${order.paidAt ? "bg-[#F6F1EA] text-[#1C1410]" : "bg-[#1C1410] text-white"}`}>
-                    {order.paidAt ? "Mark unpaid" : "Mark paid"}
-                  </button>
-                ) : null}
-                {digitalBillEnabled && order.status === "SERVED" ? (
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(billBusy)}
-                      onClick={() => void openBill(order)}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E7DDD2] bg-white text-xs font-semibold text-[#1C1410] disabled:opacity-50"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-[#C4622D]" />
-                      {billBusy === order.publicId + ":view" ? "…" : "View / Print"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(billBusy)}
-                      onClick={() => void downloadBill(order)}
-                      className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-none bg-[#C4622D] text-xs font-semibold text-white disabled:opacity-50"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {billBusy === order.publicId + ":pdf" ? "…" : "PDF"}
-                    </button>
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-      )}
-      {total > pageSize ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#6B5A50]">{rangeStart}–{rangeEnd} of {total}</p>
-          <div className="flex items-center gap-2">
-            <button type="button" disabled={page <= 1 || listLoading} onClick={() => setPage((current) => Math.max(1, current - 1))} className="h-9 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#1C1410] disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
-            <span className="text-sm text-[#6B5A50]">{page} / {pageCount}</span>
-            <button type="button" disabled={page >= pageCount || listLoading} onClick={() => setPage((current) => current + 1)} className="h-9 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#1C1410] disabled:cursor-not-allowed disabled:opacity-40">Next</button>
-          </div>
-        </div>
-      ) : null}
+          </form>
+        }
+        pagination="server"
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={setPage}
+        noun="orders"
+        loading={listLoading}
+        refreshing={listLoading && rows.length > 0}
+        onRefresh={() => void load()}
+        minTableWidth={860}
+        emptyTitle="Nothing in this list"
+        emptyDescription="Try another status card, place, or date range."
+      />
       {detail ? <PaymentDetail order={detail} onClose={() => setDetail(null)} /> : null}
       {billPreview ? (
         <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" onClick={() => setBillPreview(null)}>

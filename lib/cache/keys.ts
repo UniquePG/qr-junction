@@ -56,5 +56,6 @@ export function statsRangeCacheKey(
   end?: Date | null,
   allTime?: boolean,
 ) {
-  return restaurantCacheKey(restaurantId, `stats:${rangeStamp(start, end, allTime)}`);
+  // v2: reviews / suggestions / offers / conversion modules
+  return restaurantCacheKey(restaurantId, `stats:v2:${rangeStamp(start, end, allTime)}`);
 }

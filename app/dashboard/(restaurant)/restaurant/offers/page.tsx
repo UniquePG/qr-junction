@@ -1,5 +1,9 @@
 "use client";
 
+import DataTable, {
+  DataTableBadge,
+  type DataTableColumn,
+} from "@/components/ui/DataTable";
 import { restaurantService, uploadService } from "@/lib/api";
 import type { MenuOfferType } from "@/lib/offers/types";
 import { defaultRulesFor } from "@/lib/offers/rules";
@@ -148,6 +152,7 @@ export default function RestaurantOffersPage() {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [offerSearch, setOfferSearch] = useState("");
 
   const [templateId, setTemplateId] = useState<TemplateId>("percent_off");
   const [title, setTitle] = useState("");
@@ -633,6 +638,140 @@ export default function RestaurantOffersPage() {
     );
   }
 
+  const filteredOffers = useMemo(() => {
+    const q = offerSearch.trim().toLowerCase();
+    if (!q) return offers;
+    return offers.filter((offer) =>
+      [offer.title, offer.subtitle || "", offer.type, offer.status, offer.badgeLabel || ""].some((value) =>
+        value.toLowerCase().includes(q),
+      ),
+    );
+  }, [offerSearch, offers]);
+
+  const offerColumns = useMemo<DataTableColumn<OfferRow>[]>(
+    () => [
+      {
+        id: "title",
+        header: "Offer",
+        sortable: true,
+        minWidth: 240,
+        sticky: "left",
+        sortValue: (row) => row.title,
+        cell: (row) => (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[#1C1410]">{row.title}</p>
+            {row.subtitle ? (
+              <p className="mt-0.5 truncate text-xs text-[#6B5A50]">{row.subtitle}</p>
+            ) : row.badgeLabel ? (
+              <p className="mt-0.5 truncate text-xs text-[#6B5A50]">{row.badgeLabel}</p>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        id: "type",
+        header: "Type",
+        sortable: true,
+        minWidth: 120,
+        sortValue: (row) => row.type,
+        cell: (row) => (
+          <DataTableBadge tone="neutral">{row.type.replaceAll("_", " ")}</DataTableBadge>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        sortable: true,
+        minWidth: 110,
+        sortValue: (row) => row.status,
+        cell: (row) => (
+          <DataTableBadge
+            tone={row.status === "ACTIVE" ? "success" : row.status === "PAUSED" ? "warning" : "neutral"}
+          >
+            {row.status}
+          </DataTableBadge>
+        ),
+      },
+      {
+        id: "priority",
+        header: "Priority",
+        sortable: true,
+        align: "right",
+        minWidth: 90,
+        accessor: "priority",
+        className: "tabular-nums font-semibold text-[#1C1410]",
+      },
+      {
+        id: "schedule",
+        header: "Schedule",
+        minWidth: 160,
+        cell: (row) => {
+          const window = row.schedule?.windows?.[0];
+          if (window) return <span className="text-xs text-[#6B5A50]">{window.start}–{window.end}</span>;
+          if (row.endsAt) return <span className="text-xs text-[#6B5A50]">Ends {formatWhen(row.endsAt)}</span>;
+          if (row.startsAt) return <span className="text-xs text-[#6B5A50]">Starts {formatWhen(row.startsAt)}</span>;
+          return <span className="text-xs text-[#8A776C]">Always on</span>;
+        },
+      },
+      {
+        id: "actions",
+        header: "Actions",
+        align: "right",
+        minWidth: 280,
+        cell: (row) => (
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => openView(row)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410]"
+            >
+              <Eye className="h-3.5 w-3.5" /> View
+            </button>
+            <button
+              type="button"
+              disabled={!entitled}
+              onClick={() => openEdit(row)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-50"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </button>
+            {row.status === "ACTIVE" ? (
+              <button
+                type="button"
+                disabled={busyId === row.id}
+                onClick={() => void setStatus(row, "PAUSED")}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-60"
+              >
+                <Pause className="h-3.5 w-3.5" /> Pause
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busyId === row.id}
+                onClick={() => void setStatus(row, "ACTIVE")}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-60"
+              >
+                <Play className="h-3.5 w-3.5" /> Go live
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busyId === row.id}
+              onClick={() => void removeOffer(row)}
+              aria-label={`Delete ${row.title}`}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    // Action handlers close over current page state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [busyId, entitled],
+  );
+
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center text-[#6B5A50]">
@@ -671,91 +810,52 @@ export default function RestaurantOffersPage() {
         </div>
       ) : null}
 
-      {!offers.length ? (
-        <div className="rounded-3xl border border-dashed border-[#E0D4C8] bg-white/70 px-6 py-14 text-center">
-          <Sparkles className="mx-auto h-8 w-8 text-[#C4622D]" />
-          <h2 className="mt-3 text-lg font-semibold text-[#1C1410]">No offers yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#6B5A50]">
-            Start with a template — Buy 1 Get 1, a combo at a set price, Under ₹199, or a happy-hour window.
-          </p>
-          <button
-            type="button"
-            onClick={openWizard}
-            disabled={!entitled}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#1C1410] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            Create your first offer
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {offers.map((offer) => (
-            <div
-              key={offer.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4"
+      <DataTable
+        columns={offerColumns}
+        data={filteredOffers}
+        rowKey={(row) => String(row.id)}
+        title="All offers"
+        description="Live, paused, and draft promotions"
+        sorting="client"
+        defaultSort={{ id: "priority", direction: "desc" }}
+        pagination="client"
+        pageSize={25}
+        pageSizeOptions={[10, 25, 50]}
+        noun="offers"
+        search={{
+          value: offerSearch,
+          onChange: setOfferSearch,
+          placeholder: "Search offers…",
+        }}
+        minTableWidth={900}
+        emptyTitle={offers.length === 0 ? "No offers yet" : "No offers match your search"}
+        emptyDescription={
+          offers.length === 0
+            ? "Start with a template — Buy 1 Get 1, a combo at a set price, Under ₹199, or a happy-hour window."
+            : "Try another title, type, or status."
+        }
+        emptyAction={
+          offers.length === 0 ? (
+            <button
+              type="button"
+              onClick={openWizard}
+              disabled={!entitled}
+              className="inline-flex items-center gap-2 rounded-full bg-[#1C1410] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-[#1C1410]">{offer.title}</p>
-                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusTone(offer.status)}`}>
-                    {offer.status}
-                  </span>
-                  <span className="rounded-full bg-[#F6F1EA] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#6B5A50]">
-                    {offer.type.replace("_", " ")}
-                  </span>
-                </div>
-                {offer.subtitle ? <p className="mt-1 text-xs text-[#6B5A50]">{offer.subtitle}</p> : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openView(offer)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410]"
-                >
-                  <Eye className="h-3.5 w-3.5" /> View
-                </button>
-                <button
-                  type="button"
-                  disabled={!entitled}
-                  onClick={() => openEdit(offer)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-50"
-                >
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </button>
-                {offer.status === "ACTIVE" ? (
-                  <button
-                    type="button"
-                    disabled={busyId === offer.id}
-                    onClick={() => void setStatus(offer, "PAUSED")}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410]"
-                  >
-                    <Pause className="h-3.5 w-3.5" /> Pause
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busyId === offer.id}
-                    onClick={() => void setStatus(offer, "ACTIVE")}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410]"
-                  >
-                    <Play className="h-3.5 w-3.5" /> Go live
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={busyId === offer.id}
-                  onClick={() => void removeOffer(offer)}
-                  aria-label={`Delete ${offer.title}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-700"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+              <Plus className="h-4 w-4" />
+              Create your first offer
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOfferSearch("")}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E8D5C4] bg-white px-4 py-2.5 text-sm font-semibold text-[#1C1410]"
+            >
+              Clear search
+            </button>
+          )
+        }
+      />
 
       {viewOffer ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">

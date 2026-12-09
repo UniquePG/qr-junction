@@ -1,6 +1,10 @@
 "use client";
 
 import { useAuth } from "@/components/AuthContext";
+import DataTable, {
+  DataTableBadge,
+  type DataTableColumn,
+} from "@/components/ui/DataTable";
 import { restaurantService } from "@/lib/api";
 import { hasPermission, type StaffPermissionKey } from "@/lib/restaurant/staff/permissions";
 import { toast } from "@/lib/toast";
@@ -57,10 +61,10 @@ function formatDate(value: string | null | undefined) {
 function StatusPill({ status }: { status: string }) {
   const active = status === "ACTIVE";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${active ? "bg-emerald-50 text-emerald-700" : "bg-[#F0E8DE] text-[#6B5A50]"}`}>
+    <DataTableBadge tone={active ? "success" : "neutral"}>
       <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-[#A99888]"}`} />
       {active ? "Active" : "Disabled"}
-    </span>
+    </DataTableBadge>
   );
 }
 
@@ -293,23 +297,113 @@ export default function RestaurantStaffPage() {
   const selectedRole = roles.find((r) => String(r.id) === form.roleId) || null;
   const filtersActive = search.trim() !== "" || statusFilter !== "ALL" || roleFilter !== "ALL";
 
-  const rowActions = (row: StaffRow) =>
-    canTouch(row) ? (
-      <div className="flex items-center justify-end gap-1">
-        <button type="button" onClick={() => openEdit(row)} className="h-8 cursor-pointer rounded-lg border border-[#E7DDD2] bg-white px-3 text-xs font-semibold text-[#1C1410] hover:bg-[#F6F1EA]">
-          Edit
-        </button>
-        {isSelf(row) ? null : row.status === "ACTIVE" ? (
-          <button type="button" onClick={() => void setStatus(row, "DISABLED")} className="h-8 cursor-pointer rounded-lg border-none bg-transparent px-3 text-xs font-semibold text-[#8A7568] hover:bg-[#F6F1EA]">
-            Disable
-          </button>
-        ) : (
-          <button type="button" onClick={() => void setStatus(row, "ACTIVE")} className="h-8 cursor-pointer rounded-lg border-none bg-transparent px-3 text-xs font-semibold text-[#C4622D] hover:bg-[#FDF1EA]">
-            Enable
-          </button>
-        )}
-      </div>
-    ) : null;
+  const columns = useMemo<DataTableColumn<StaffRow>[]>(() => {
+    const cols: DataTableColumn<StaffRow>[] = [
+      {
+        id: "member",
+        header: "Member",
+        sortable: true,
+        minWidth: 220,
+        sticky: "left",
+        sortValue: (row) => row.displayName,
+        cell: (row) => (
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar name={row.displayName} id={row.id} />
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-[#1C1410]">{row.displayName}</p>
+              <p className="truncate text-xs text-[#6B5A50]">{row.email}</p>
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "role",
+        header: "Role",
+        sortable: true,
+        minWidth: 140,
+        sortValue: (row) => row.role.name,
+        cell: (row) => {
+          const role = roles.find((r) => r.id === row.role.id);
+          return (
+            <div>
+              <span className="inline-flex rounded-full bg-[#F6F1EA] px-2.5 py-0.5 text-xs font-semibold text-[#1C1410]">
+                {row.role.name}
+              </span>
+              {role ? (
+                <p className="mt-1 text-[11px] text-[#8A7568]">{role.permissionCount} permissions</p>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
+        id: "phone",
+        header: "Phone",
+        sortable: true,
+        minWidth: 120,
+        sortValue: (row) => row.phone || "",
+        accessor: (row) => row.phone || "—",
+      },
+      {
+        id: "joined",
+        header: "Joined",
+        sortable: true,
+        minWidth: 120,
+        sortValue: (row) => row.joinedAt || row.createdAt || "",
+        cell: (row) => formatDate(row.joinedAt || row.createdAt),
+      },
+      {
+        id: "status",
+        header: "Status",
+        sortable: true,
+        minWidth: 110,
+        sortValue: (row) => row.status,
+        cell: (row) => <StatusPill status={row.status} />,
+      },
+    ];
+
+    if (canManage) {
+      cols.push({
+        id: "actions",
+        header: "Actions",
+        align: "right",
+        minWidth: 160,
+        cell: (row) =>
+          canTouch(row) ? (
+            <div className="flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => openEdit(row)}
+                className="h-8 cursor-pointer rounded-lg border border-[#E7DDD2] bg-white px-3 text-xs font-semibold text-[#1C1410] hover:bg-[#F6F1EA]"
+              >
+                Edit
+              </button>
+              {isSelf(row) ? null : row.status === "ACTIVE" ? (
+                <button
+                  type="button"
+                  onClick={() => void setStatus(row, "DISABLED")}
+                  className="h-8 cursor-pointer rounded-lg border-none bg-transparent px-3 text-xs font-semibold text-[#8A7568] hover:bg-[#F6F1EA]"
+                >
+                  Disable
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void setStatus(row, "ACTIVE")}
+                  className="h-8 cursor-pointer rounded-lg border-none bg-transparent px-3 text-xs font-semibold text-[#C4622D] hover:bg-[#FDF1EA]"
+                >
+                  Enable
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-[#8A7568]">—</span>
+          ),
+      });
+    }
+
+    return cols;
+  }, [canManage, canTouch, isSelf, roles]);
 
   return (
     <div className="space-y-5">
@@ -411,111 +505,67 @@ export default function RestaurantStaffPage() {
         ) : null}
       </div>
 
-      {/* List */}
-      {loading ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[72px] animate-pulse rounded-2xl border border-[#E7DDD2] bg-white" />
-          ))}
-        </div>
-      ) : staff.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D9CCBD] bg-white px-6 py-12 text-center">
-          <p className="text-base font-semibold text-[#1C1410]">No staff yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-[#6B5A50]">
-            {roles.length === 0 ? "Start by creating a role, then add the people who will use it." : "Add your first team member and assign them a role."}
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {roles.length === 0 && canRoles ? (
-              <Link href="/dashboard/restaurant/staff/roles" className="inline-flex h-10 items-center rounded-xl bg-[#1C1410] px-4 text-sm font-semibold text-white no-underline">
+      <DataTable
+        columns={columns}
+        data={filtered}
+        rowKey={(row) => String(row.id)}
+        title="Team roster"
+        description={
+          filtersActive
+            ? `${filtered.length} matching member${filtered.length === 1 ? "" : "s"}`
+            : "Search, filter, and manage access"
+        }
+        sorting="client"
+        defaultSort={{ id: "member", direction: "asc" }}
+        pagination="client"
+        pageSize={25}
+        pageSizeOptions={[10, 25, 50]}
+        noun="members"
+        loading={loading}
+        onRefresh={() => void load()}
+        minTableWidth={820}
+        getRowClassName={(row) => (row.status !== "ACTIVE" ? "opacity-70" : undefined)}
+        emptyTitle={staff.length === 0 ? "No staff yet" : "No staff match your filters"}
+        emptyDescription={
+          staff.length === 0
+            ? roles.length === 0
+              ? "Start by creating a role, then add the people who will use it."
+              : "Add your first team member and assign them a role."
+            : "Try another search, status, or role filter."
+        }
+        emptyAction={
+          staff.length === 0 ? (
+            roles.length === 0 && canRoles ? (
+              <Link
+                href="/dashboard/restaurant/staff/roles"
+                className="inline-flex h-10 items-center rounded-xl bg-[#1C1410] px-4 text-sm font-semibold text-white no-underline"
+              >
                 Create a role
               </Link>
             ) : canManage ? (
-              <button type="button" onClick={openCreate} className="h-10 cursor-pointer rounded-xl border-none bg-[#1C1410] px-4 text-sm font-semibold text-white">
+              <button
+                type="button"
+                onClick={openCreate}
+                className="h-10 cursor-pointer rounded-xl border-none bg-[#1C1410] px-4 text-sm font-semibold text-white"
+              >
                 + Add staff
               </button>
-            ) : null}
-          </div>
-        </div>
-      ) : filtered.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#E7DDD2] bg-white px-4 py-10 text-center text-sm text-[#6B5A50]">No staff match your filters.</p>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-[#E7DDD2] bg-white md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#F0E8DE] bg-[#FCFAF7] text-xs uppercase tracking-wide text-[#8A7568]">
-                  <th className="px-4 py-3 font-semibold">Member</th>
-                  <th className="px-4 py-3 font-semibold">Role</th>
-                  <th className="px-4 py-3 font-semibold">Phone</th>
-                  <th className="px-4 py-3 font-semibold">Joined</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  {canManage ? <th className="px-4 py-3 text-right font-semibold">Actions</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const role = roles.find((r) => r.id === row.role.id);
-                  return (
-                    <tr key={row.id} className={`border-b border-[#F6F1EA] last:border-b-0 ${row.status !== "ACTIVE" ? "opacity-70" : ""}`}>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar name={row.displayName} id={row.id} />
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#1C1410]">{row.displayName}</p>
-                            <p className="truncate text-xs text-[#6B5A50]">{row.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-flex rounded-full bg-[#F6F1EA] px-2.5 py-0.5 text-xs font-semibold text-[#1C1410]">{row.role.name}</span>
-                        {role ? <p className="mt-1 text-[11px] text-[#8A7568]">{role.permissionCount} permissions</p> : null}
-                      </td>
-                      <td className="px-4 py-3 text-[#2A211C]">{row.phone || "—"}</td>
-                      <td className="px-4 py-3 text-[#2A211C]">{formatDate(row.joinedAt || row.createdAt)}</td>
-                      <td className="px-4 py-3"><StatusPill status={row.status} /></td>
-                      {canManage ? <td className="px-4 py-3">{rowActions(row)}</td> : null}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="space-y-3 md:hidden">
-            {filtered.map((row) => (
-              <article key={row.id} className={`rounded-2xl border border-[#E7DDD2] bg-white p-4 ${row.status !== "ACTIVE" ? "opacity-70" : ""}`}>
-                <div className="flex items-start gap-3">
-                  <Avatar name={row.displayName} id={row.id} size="h-11 w-11" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="truncate text-base font-semibold text-[#1C1410]">{row.displayName}</p>
-                      <StatusPill status={row.status} />
-                    </div>
-                    <p className="truncate text-sm text-[#6B5A50]">{row.email}</p>
-                  </div>
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <dt className="text-[#8A7568]">Role</dt>
-                    <dd className="mt-0.5 font-semibold text-[#1C1410]">{row.role.name}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#8A7568]">Phone</dt>
-                    <dd className="mt-0.5 font-semibold text-[#1C1410]">{row.phone || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#8A7568]">Joined</dt>
-                    <dd className="mt-0.5 font-semibold text-[#1C1410]">{formatDate(row.joinedAt || row.createdAt)}</dd>
-                  </div>
-                </dl>
-                {canManage ? <div className="mt-3 border-t border-[#F0E8DE] pt-3">{rowActions(row)}</div> : null}
-              </article>
-            ))}
-          </div>
-        </>
-      )}
+            ) : null
+          ) : filtersActive ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("ALL");
+                setRoleFilter("ALL");
+              }}
+              className="h-10 cursor-pointer rounded-xl border border-[#E8D5C4] bg-white px-4 text-sm font-semibold text-[#1C1410]"
+            >
+              Reset filters
+            </button>
+          ) : null
+        }
+      />
 
       {/* Drawer */}
       {open ? (

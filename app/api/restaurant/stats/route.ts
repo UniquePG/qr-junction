@@ -120,6 +120,20 @@ export async function GET(request: Request) {
       ${orderRangeAliased}
     `;
 
+    const experienceRange = dateFilter(Prisma.raw(`created_at`), start, end);
+    const suggestionRange = dateFilter(Prisma.raw(`created_at`), start, end);
+    const waiterRange = dateFilter(Prisma.raw(`created_at`), start, end);
+
+    let previousStart: Date | undefined;
+    let previousEnd: Date | undefined;
+    if (!allTime && start && end) {
+      const span = Math.max(0, end.getTime() - start.getTime());
+      previousEnd = new Date(start.getTime() - 1);
+      previousStart = new Date(previousEnd.getTime() - span);
+    }
+    const previousOrderRange = dateFilter(Prisma.raw(`created_at`), previousStart, previousEnd);
+    const previousScanRange = dateFilter(Prisma.raw(`s.scanned_at`), previousStart, previousEnd);
+
     const [
       totals,
       service,
@@ -134,6 +148,18 @@ export async function GET(request: Request) {
       dietRows,
       orderPlaces,
       scanPlaces,
+      offerTotals,
+      offerBreakdown,
+      activeOffers,
+      experienceReviewStats,
+      dishReviewStats,
+      experienceDistribution,
+      attentionDishes,
+      suggestionEvents,
+      topSuggestionPairs,
+      waiterStats,
+      previousTotals,
+      previousScans,
     ] = await Promise.all([
       prisma.$queryRaw<
         {
@@ -306,6 +332,175 @@ export async function GET(request: Request) {
         ORDER BY scans DESC
         LIMIT 8
       `,
+      prisma.$queryRaw<
+        { offer_orders: number; discount_total: number; offer_sales: number }[]
+      >`
+        SELECT
+          COUNT(*) FILTER (
+            WHERE status::text <> 'REJECTED'
+              AND COALESCE(discount, 0) > 0
+          )::int AS offer_orders,
+          COALESCE(SUM(discount) FILTER (
+            WHERE status::text <> 'REJECTED'
+              AND COALESCE(discount, 0) > 0
+          ), 0)::float AS discount_total,
+          COALESCE(SUM(total) FILTER (
+            WHERE status::text <> 'REJECTED'
+              AND COALESCE(discount, 0) > 0
+          ), 0)::float AS offer_sales
+        FROM menu_orders
+        WHERE restaurant_id = ${restaurant.id}
+        ${orderRange}
+      `,
+      prisma.$queryRaw<
+        { offer_id: number; title: string; type: string; redemptions: number; discount: number }[]
+      >`
+        SELECT
+          COALESCE(NULLIF(elem->>'offerId', '')::int, 0) AS offer_id,
+          COALESCE(NULLIF(elem->>'title', ''), 'Offer') AS title,
+          COALESCE(NULLIF(elem->>'type', ''), 'ITEM_DISCOUNT') AS type,
+          COUNT(*)::int AS redemptions,
+          COALESCE(SUM(COALESCE(NULLIF(elem->>'amount', '')::float, 0)), 0)::float AS discount
+        FROM menu_orders o
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE
+            WHEN o.offers_applied IS NULL THEN '[]'::jsonb
+            WHEN jsonb_typeof(o.offers_applied::jsonb) = 'array' THEN o.offers_applied::jsonb
+            ELSE '[]'::jsonb
+          END
+        ) AS elem
+        WHERE o.restaurant_id = ${restaurant.id}
+          AND o.status::text <> 'REJECTED'
+          ${orderRangeAliased}
+        GROUP BY 1, 2, 3
+        HAVING COUNT(*) > 0
+        ORDER BY redemptions DESC, discount DESC
+        LIMIT 6
+      `,
+      prisma.menuOffer.findMany({
+        where: { restaurantId: restaurant.id, status: "ACTIVE" },
+        orderBy: [{ priority: "desc" }, { updatedAt: "desc" }],
+        take: 8,
+        select: {
+          id: true,
+          title: true,
+          type: true,
+          status: true,
+          startsAt: true,
+          endsAt: true,
+          badgeLabel: true,
+        },
+      }),
+      prisma.$queryRaw<{ count: number; avg: number; low: number }[]>`
+        SELECT
+          COUNT(*)::int AS count,
+          COALESCE(AVG(rating), 0)::float AS avg,
+          COUNT(*) FILTER (WHERE rating <= 2)::int AS low
+        FROM restaurant_experience_reviews
+        WHERE restaurant_id = ${restaurant.id}
+        ${experienceRange}
+      `,
+      prisma.$queryRaw<{ count: number; avg: number; low: number }[]>`
+        SELECT
+          COUNT(*)::int AS count,
+          COALESCE(AVG(rating), 0)::float AS avg,
+          COUNT(*) FILTER (WHERE rating <= 2)::int AS low
+        FROM dish_reviews
+        WHERE restaurant_id = ${restaurant.id}
+        ${experienceRange}
+      `,
+      prisma.$queryRaw<{ rating: number; count: number }[]>`
+        SELECT rating::int AS rating, COUNT(*)::int AS count
+        FROM restaurant_experience_reviews
+        WHERE restaurant_id = ${restaurant.id}
+        ${experienceRange}
+        GROUP BY 1
+        ORDER BY 1
+      `,
+      prisma.$queryRaw<{ id: number; name: string; image: string | null; avg: number; count: number }[]>`
+        SELECT
+          mi.id,
+          mi.name,
+          mi.image,
+          AVG(dr.rating)::float AS avg,
+          COUNT(*)::int AS count
+        FROM dish_reviews dr
+        JOIN menu_items mi ON mi.id = dr.menu_item_id
+        WHERE dr.restaurant_id = ${restaurant.id}
+          AND dr.menu_item_id IS NOT NULL
+          ${dateFilter(Prisma.raw(`dr.created_at`), start, end)}
+        GROUP BY mi.id, mi.name, mi.image
+        HAVING COUNT(*) >= 1 AND AVG(dr.rating) < 4
+        ORDER BY avg ASC, count DESC
+        LIMIT 5
+      `,
+      prisma.$queryRaw<{ event: string; count: number }[]>`
+        SELECT event::text AS event, COUNT(*)::int AS count
+        FROM menu_item_suggestion_events
+        WHERE restaurant_id = ${restaurant.id}
+        ${suggestionRange}
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<
+        {
+          source_item_id: number;
+          suggested_item_id: number;
+          source_name: string;
+          suggested_name: string;
+          impressions: number;
+          adds: number;
+        }[]
+      >`
+        SELECT
+          e.source_item_id,
+          e.suggested_item_id,
+          COALESCE(src.name, CONCAT('Dish #', e.source_item_id)) AS source_name,
+          COALESCE(sug.name, CONCAT('Dish #', e.suggested_item_id)) AS suggested_name,
+          COUNT(*) FILTER (WHERE e.event::text = 'IMPRESSION')::int AS impressions,
+          COUNT(*) FILTER (WHERE e.event::text = 'ADD')::int AS adds
+        FROM menu_item_suggestion_events e
+        LEFT JOIN menu_items src ON src.id = e.source_item_id
+        LEFT JOIN menu_items sug ON sug.id = e.suggested_item_id
+        WHERE e.restaurant_id = ${restaurant.id}
+        ${dateFilter(Prisma.raw(`e.created_at`), start, end)}
+        GROUP BY 1, 2, 3, 4
+        HAVING COUNT(*) FILTER (WHERE e.event::text = 'IMPRESSION') > 0
+        ORDER BY adds DESC, impressions DESC
+        LIMIT 5
+      `,
+      prisma.$queryRaw<{ total: number; pending: number; avg_ack_minutes: number }[]>`
+        SELECT
+          COUNT(*)::int AS total,
+          COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending,
+          COALESCE(
+            AVG(
+              EXTRACT(EPOCH FROM (acknowledged_at - created_at)) / 60
+            ) FILTER (WHERE acknowledged_at IS NOT NULL),
+            0
+          )::float AS avg_ack_minutes
+        FROM waiter_requests
+        WHERE restaurant_id = ${restaurant.id}
+        ${waiterRange}
+      `,
+      previousStart && previousEnd
+        ? prisma.$queryRaw<{ orders: number; sales: number }[]>`
+            SELECT
+              COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
+              COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales
+            FROM menu_orders
+            WHERE restaurant_id = ${restaurant.id}
+            ${previousOrderRange}
+          `
+        : Promise.resolve([{ orders: 0, sales: 0 }]),
+      previousStart && previousEnd
+        ? prisma.$queryRaw<{ scans: number }[]>`
+            SELECT COUNT(*)::int AS scans
+            FROM scans s
+            JOIN qr_codes q ON q.id = s.qr_code_id
+            WHERE q.restaurant_id = ${restaurant.id}
+            ${previousScanRange}
+          `
+        : Promise.resolve([{ scans: 0 }]),
     ]);
 
     const series = new Map<string, { sales: number; orders: number; scans: number }>();
@@ -353,6 +548,9 @@ export async function GET(request: Request) {
     const speed = service[0];
     const sales = num(total?.sales);
     const orders = num(total?.orders);
+    const scans = num(scanTotals[0]?.scans);
+    const guestVisits = num(scanTotals[0]?.guests);
+    const guestMix = guests[0];
     const pace =
       speed && num(speed.served) > 0
         ? [
@@ -362,6 +560,36 @@ export async function GET(request: Request) {
             { label: "30m+", count: num(speed.over_30) },
           ]
         : [];
+
+    const suggestionMap = new Map(
+      suggestionEvents.map((row) => [row.event, num(row.count)] as const),
+    );
+    const suggestionImpressions = suggestionMap.get("IMPRESSION") || 0;
+    const suggestionAdds = suggestionMap.get("ADD") || 0;
+    const suggestionDismisses = suggestionMap.get("DISMISS") || 0;
+
+    const experienceCount = num(experienceReviewStats[0]?.count);
+    const dishCount = num(dishReviewStats[0]?.count);
+    const experienceAvg = num(experienceReviewStats[0]?.avg);
+    const dishAvg = num(dishReviewStats[0]?.avg);
+    const overallReviewCount = experienceCount + dishCount;
+    const overallReviewAvg =
+      overallReviewCount > 0
+        ? (experienceAvg * experienceCount + dishAvg * dishCount) / overallReviewCount
+        : 0;
+
+    const offerOrderCount = num(offerTotals[0]?.offer_orders);
+    const discountTotal = num(offerTotals[0]?.discount_total);
+    const now = new Date();
+    const liveOffers = activeOffers.filter((offer) => {
+      if (offer.startsAt && offer.startsAt > now) return false;
+      if (offer.endsAt && offer.endsAt < now) return false;
+      return true;
+    });
+
+    const prevSales = num(previousTotals[0]?.sales);
+    const prevOrders = num(previousTotals[0]?.orders);
+    const prevScans = num(previousScans[0]?.scans);
 
     const payload = {
       success: true as const,
@@ -378,17 +606,105 @@ export async function GET(request: Request) {
         orders,
         average: orders > 0 ? sales / orders : 0,
         customers: num(total?.customers),
-        scans: num(scanTotals[0]?.scans),
-        guests: num(scanTotals[0]?.guests),
+        scans,
+        guests: guestVisits,
         paid: num(total?.paid),
         unpaid: num(total?.unpaid),
         rejectedOrders: num(total?.rejected_orders),
         rejectedSales: num(total?.rejected_sales),
-        firstTime: num(guests[0]?.first_time),
-        returning: num(guests[0]?.returning),
-        items: num(guests[0]?.items),
+        firstTime: num(guestMix?.first_time),
+        returning: num(guestMix?.returning),
+        items: num(guestMix?.items),
         avgMinutes: num(speed?.avg_minutes),
         served: num(speed?.served),
+        previous:
+          previousStart && previousEnd
+            ? { sales: prevSales, orders: prevOrders, scans: prevScans }
+            : null,
+      },
+      conversion: {
+        scanToOrder: scans > 0 ? Number((orders / scans).toFixed(3)) : 0,
+        guestToOrder: guestVisits > 0 ? Number((orders / guestVisits).toFixed(3)) : 0,
+        itemsPerOrder: orders > 0 ? Number((num(guestMix?.items) / orders).toFixed(2)) : 0,
+        rejectRate: orders + num(total?.rejected_orders) > 0
+          ? Number(
+              (
+                num(total?.rejected_orders) /
+                (orders + num(total?.rejected_orders))
+              ).toFixed(3),
+            )
+          : 0,
+      },
+      reviews: {
+        experienceCount,
+        dishCount,
+        experienceAvg: Number(experienceAvg.toFixed(2)),
+        dishAvg: Number(dishAvg.toFixed(2)),
+        overallAvg: Number(overallReviewAvg.toFixed(2)),
+        overallCount: overallReviewCount,
+        lowExperience: num(experienceReviewStats[0]?.low),
+        lowDish: num(dishReviewStats[0]?.low),
+        distribution: [1, 2, 3, 4, 5].map((star) => ({
+          star,
+          count: num(experienceDistribution.find((row) => num(row.rating) === star)?.count),
+        })),
+        attentionDishes: attentionDishes.map((row) => ({
+          id: num(row.id),
+          name: row.name,
+          image: row.image,
+          avg: Number(num(row.avg).toFixed(2)),
+          count: num(row.count),
+        })),
+      },
+      suggestions: {
+        impressions: suggestionImpressions,
+        adds: suggestionAdds,
+        dismisses: suggestionDismisses,
+        ctr:
+          suggestionImpressions > 0
+            ? Number((suggestionAdds / suggestionImpressions).toFixed(3))
+            : 0,
+        topPairs: topSuggestionPairs.map((row) => ({
+          sourceItemId: num(row.source_item_id),
+          suggestedItemId: num(row.suggested_item_id),
+          sourceName: row.source_name,
+          suggestedName: row.suggested_name,
+          impressions: num(row.impressions),
+          adds: num(row.adds),
+          ctr:
+            num(row.impressions) > 0
+              ? Number((num(row.adds) / num(row.impressions)).toFixed(3))
+              : 0,
+        })),
+      },
+      offers: {
+        activeCount: liveOffers.length,
+        catalogActive: activeOffers.length,
+        ordersWithOffer: offerOrderCount,
+        discountTotal,
+        offerSales: num(offerTotals[0]?.offer_sales),
+        attachRate: orders > 0 ? Number((offerOrderCount / orders).toFixed(3)) : 0,
+        active: liveOffers.map((offer) => ({
+          id: offer.id,
+          title: offer.title,
+          type: offer.type,
+          badgeLabel: offer.badgeLabel,
+          endsAt: offer.endsAt?.toISOString() || null,
+        })),
+        top: offerBreakdown
+          .filter((row) => num(row.offer_id) > 0 || row.title)
+          .map((row) => ({
+            offerId: num(row.offer_id),
+            title: row.title,
+            type: row.type,
+            redemptions: num(row.redemptions),
+            discount: num(row.discount),
+          })),
+      },
+      serviceDesk: {
+        waiterCalls: num(waiterStats[0]?.total),
+        pendingCalls: num(waiterStats[0]?.pending),
+        avgAckMinutes: Number(num(waiterStats[0]?.avg_ack_minutes).toFixed(1)),
       },
       series: points.map((key) => ({
         label: axisLabel(key, bucket),

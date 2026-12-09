@@ -481,7 +481,16 @@ export const restaurantService = {
     });
   },
 
-  suggestionsReport(params?: { menuId?: number; days?: number }) {
+  suggestionsReport(params?: {
+    menuId?: number;
+    days?: number;
+    page?: number;
+    pageSize?: number;
+    sourceItemId?: number;
+    suggestedItemId?: number;
+    sortBy?: string;
+    sortDir?: "asc" | "desc";
+  }) {
     return apiRequest({
       method: "GET",
       url: endpoints.restaurant.suggestionsReport,
