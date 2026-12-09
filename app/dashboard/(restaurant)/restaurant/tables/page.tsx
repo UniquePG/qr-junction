@@ -657,18 +657,20 @@ export default function TablesManagementPage() {
                 {/* QR + quick stats */}
                 <div className="flex gap-4 px-4 py-4 sm:px-5">
                   <div className="flex h-[112px] w-[112px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E7DDD2] bg-[#FBF8F4] p-2">
-                    <CustomizableQRCode
-                      value={getQrUrl(qr.shortCode)}
-                      fgColor={qr.fgColor || '#000000'}
-                      bgColor={qr.bgColor || '#FFFFFF'}
-                      logoUrl={qr.logoUrl}
-                      logoPreset={qr.customDesign?.logoPreset || 'none'}
-                      frameId={qr.customDesign?.frameId || 'no_frame'}
-                      frameText={qr.customDesign?.frameText || ''}
-                      frameColor={qr.customDesign?.frameColor || '#001b50'}
-                      frameTextColor={qr.customDesign?.frameTextColor || '#ffffff'}
-                      size={96}
-                    />
+                    {(() => {
+                      const design = designForTable(table);
+                      return (
+                        <CustomizableQRCode
+                          value={getQrUrl(qr.shortCode)}
+                          fgColor={design.fgColor}
+                          bgColor={design.bgColor}
+                          logoUrl={design.logoUrl}
+                          logoPreset={design.logoPreset}
+                          frameId="no_frame"
+                          size={96}
+                        />
+                      );
+                    })()}
                   </div>
                   <div className="min-w-0 flex-1 space-y-2.5">
                     <div className="grid grid-cols-2 gap-2">

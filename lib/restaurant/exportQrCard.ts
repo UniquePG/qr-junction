@@ -55,11 +55,97 @@ function parseColor(input: string, fallback = "#ffffff"): string {
   return fallback;
 }
 
-/** Serialize the QR SVG that lives inside a card. */
-export function serializeInnerQrSvg(qrSvgId: string): string | null {
+async function urlToDataUrl(url: string): Promise<string> {
+  if (!url || url.startsWith("data:")) return url;
+  try {
+    const res = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (res.ok) {
+      const blob = await res.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Could not read logo"));
+        reader.readAsDataURL(blob);
+      });
+    }
+  } catch {
+    // fall through to image+canvas
+  }
+
+  return await new Promise<string>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, img.naturalWidth || 64);
+        canvas.height = Math.max(1, img.naturalHeight || 64);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas unsupported"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error("Logo image failed to load"));
+    img.src = url;
+  });
+}
+
+/**
+ * Serialize the QR SVG that lives inside a card.
+ * Inlines any external <image href> (custom logos) as data URLs so PNG/PDF export keeps them.
+ */
+export async function serializeInnerQrSvg(qrSvgId: string): Promise<string | null> {
   const el = document.getElementById(qrSvgId);
   if (!el || el.tagName.toLowerCase() !== "svg") return null;
-  return new XMLSerializer().serializeToString(el);
+
+  const clone = el.cloneNode(true) as SVGElement;
+  const images = Array.from(clone.querySelectorAll("image"));
+  await Promise.all(
+    images.map(async (image) => {
+      const href =
+        image.getAttribute("href") ||
+        image.getAttributeNS("http://www.w3.org/1999/xlink", "href") ||
+        "";
+      if (!href) return;
+
+      // Always keep explicit logo box size (qrcode.react sets these in viewBox units).
+      const w = image.getAttribute("width");
+      const h = image.getAttribute("height");
+      if (!w || !h) {
+        image.setAttribute("width", w || "24");
+        image.setAttribute("height", h || "24");
+      }
+      image.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+      if (href.startsWith("data:")) return;
+      try {
+        const dataUrl = await urlToDataUrl(href);
+        image.setAttribute("href", dataUrl);
+        image.setAttributeNS("http://www.w3.org/1999/xlink", "href", dataUrl);
+        image.removeAttribute("crossorigin");
+        image.removeAttribute("crossOrigin");
+      } catch {
+        // Drop broken external logos rather than leaving a huge broken paint.
+        image.remove();
+      }
+    }),
+  );
+
+  // Ensure xmlns so standalone SVG files open cleanly.
+  if (!clone.getAttribute("xmlns")) {
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  }
+  if (!clone.getAttribute("xmlns:xlink")) {
+    clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+  }
+
+  return new XMLSerializer().serializeToString(clone);
 }
 
 type CardChrome = {
@@ -122,15 +208,15 @@ type BuiltCard = {
  * Compact stand card — height hugs content (headline + QR + table name).
  * No tall empty band under the title.
  */
-export function buildCardSvg(cardId: string, qrSvgId: string): string | null {
-  const built = buildCardArtifact(cardId, qrSvgId);
+export async function buildCardSvg(cardId: string, qrSvgId: string): Promise<string | null> {
+  const built = await buildCardArtifact(cardId, qrSvgId);
   return built?.svg ?? null;
 }
 
-function buildCardArtifact(cardId: string, qrSvgId: string): BuiltCard | null {
+async function buildCardArtifact(cardId: string, qrSvgId: string): Promise<BuiltCard | null> {
   const cardEl = document.getElementById(cardId);
   if (!cardEl) return null;
-  const qrSvg = serializeInnerQrSvg(qrSvgId);
+  const qrSvg = await serializeInnerQrSvg(qrSvgId);
   if (!qrSvg) return null;
 
   const chrome = readCardChrome(cardEl);
@@ -149,10 +235,15 @@ function buildCardArtifact(cardId: string, qrSvgId: string): BuiltCard | null {
   const mmW = STICKER_MM_W;
   const mmH = Math.round(((mmW * H) / W) * 10) / 10;
 
-  const embedded = qrSvg
-    .replace(/<\?xml[^>]*>/i, "")
-    .replace(/\s(width|height)="[^"]*"/gi, "")
-    .replace(/<svg\b/i, `<svg width="${qrSize}" height="${qrSize}" x="${qrX}" y="${qrY}"`);
+  // Only rewrite the root <svg> size — never strip width/height from nested
+  // <image> (custom logos). Doing so made logos render at intrinsic size and
+  // cover most of the QR in PNG/PDF exports.
+  const embedded = qrSvg.replace(/<\?xml[^>]*>/i, "").replace(/<svg\b([^>]*)>/i, (_match, attrs: string) => {
+    const cleaned = String(attrs)
+      .replace(/\s(width|height)="[^"]*"/gi, "")
+      .replace(/\s(x|y)="[^"]*"/gi, "");
+    return `<svg width="${qrSize}" height="${qrSize}" x="${qrX}" y="${qrY}"${cleaned}>`;
+  });
 
   const strokeDash = chrome.borderStyle === "dashed" ? `stroke-dasharray="6 5"` : "";
   const strokeWidth =
@@ -238,7 +329,7 @@ export async function exportQrCard(options: {
 }): Promise<boolean> {
   const { cardId, qrSvgId, filenameBase, format } = options;
   const safe = filenameBase.replace(/[^\w\-]+/g, "_").slice(0, 60) || "qr-card";
-  const built = buildCardArtifact(cardId, qrSvgId);
+  const built = await buildCardArtifact(cardId, qrSvgId);
   if (!built) return false;
 
   if (format === "svg") {
@@ -278,7 +369,7 @@ export async function exportQrCardsPdf(
 
   const embedded: Array<{ png: Awaited<ReturnType<typeof pdf.embedPng>>; wPt: number; hPt: number }> = [];
   for (const card of cards) {
-    const built = buildCardArtifact(card.cardId, card.qrSvgId);
+    const built = await buildCardArtifact(card.cardId, card.qrSvgId);
     if (!built) continue;
     const pxW = mmToPx(built.mmW);
     const pxH = mmToPx(built.mmH);

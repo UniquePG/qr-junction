@@ -120,12 +120,12 @@ function BookDishSheet({
         className="menu-book-paper flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#c4a574]/45 shadow-2xl sm:rounded-md"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="relative min-h-[42dvh] w-full shrink-0 bg-[#1a100c] sm:min-h-[280px]">
+        <div className="relative h-44 w-full shrink-0 bg-[#1a100c] sm:h-52">
           {item.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.image} alt={item.name} className="h-full max-h-[52dvh] w-full object-contain sm:max-h-[360px]" />
+            <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-[42dvh] w-full flex-col items-center justify-center gap-2 bg-[#ebe0ce] text-[#8a3f1a] sm:h-[280px]">
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#ebe0ce] text-[#8a3f1a]">
               <span className="text-3xl font-semibold">{item.name.slice(0, 1).toUpperCase()}</span>
               <span className="text-[11px] uppercase tracking-[0.16em] text-[#a08b7c]">Photo coming soon</span>
             </div>
@@ -146,7 +146,7 @@ function BookDishSheet({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8a3f1a]">Dish</p>
             <h3 className="mt-1 min-w-0 text-xl font-semibold text-[#1c1410]">{item.name}</h3>
@@ -158,20 +158,28 @@ function BookDishSheet({
             {Number(item.price).toFixed(0)}
           </p>
           {orderingEnabled ? (
-            <SuggestionRail
-              sourceItemId={item.id}
-              chrome={getThemeChrome("premium")}
-              currencySymbol={currencySymbol}
-              themeId="menu-book"
-            />
+            <div className="border-t border-[#e0d0b8] pt-3">
+              <SuggestionRail
+                sourceItemId={item.id}
+                chrome={getThemeChrome("menu-book")}
+                currencySymbol={currencySymbol}
+                themeId="menu-book"
+              />
+            </div>
           ) : null}
-          <DishOrderActions
-            item={item}
-            variantLabel={variant}
-            onVariant={setVariant}
-            currencySymbol={currencySymbol}
-          />
         </div>
+
+        {orderingEnabled ? (
+          <div className="shrink-0 border-t border-[#e0d0b8] bg-[#fffaf2] px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <DishOrderActions
+              item={item}
+              variantLabel={variant}
+              onVariant={setVariant}
+              currencySymbol={currencySymbol}
+              sticky
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   );

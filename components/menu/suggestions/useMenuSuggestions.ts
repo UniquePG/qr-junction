@@ -30,7 +30,12 @@ export function useMenuSuggestions(input: {
   itemId: number | null;
   plateItemIds?: number[];
 }) {
-  const [state, setState] = useState<State>({ loading: false, mode: "off", items: [] });
+  const canFetch = Boolean(input.enabled && input.itemId && input.restaurantId && input.menuId);
+  const [state, setState] = useState<State>(() => ({
+    loading: canFetch,
+    mode: "off",
+    items: [],
+  }));
   const plateKey = (input.plateItemIds || []).slice().sort((a, b) => a - b).join(",");
   const reqRef = useRef(0);
 

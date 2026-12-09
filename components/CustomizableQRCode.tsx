@@ -60,7 +60,9 @@ export default function CustomizableQRCode({
     y: undefined,
     height: 24,
     width: 24,
-    excavate: true
+    excavate: true,
+    // Helps canvas/SVG export load Cloudinary logos without tainting.
+    crossOrigin: 'anonymous' as const,
   } : undefined;
 
   // Render plain QR Code

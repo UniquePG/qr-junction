@@ -391,6 +391,27 @@ export function getThemeChrome(theme: string): ThemeChrome {
     };
   }
 
+  if (theme === "menu-book") {
+    return {
+      page: "bg-[#ebe0ce] text-[#1c1410]",
+      card: "bg-[#fffaf2] border-[#d4c4a8] text-[#1c1410]",
+      title: "text-[#1c1410] font-serif font-black",
+      sticky: "bg-[#ebe0ce]/95 border-[#d4c4a8]",
+      input: "bg-[#fffaf2] border-[#d4c4a8] focus:ring-[#8a3f1a]/20 focus:border-[#8a3f1a] text-[#1c1410]",
+      footer: "border-[#d4c4a8] bg-[#e2d4be] text-[#6b5a50]",
+      empty: "bg-[#f3e8d6] border-[#d4c4a8] text-[#1c1410]",
+      menuChip: "bg-[#8a3f1a] text-[#fffaf2] border-[#8a3f1a]",
+      catPill: (active) =>
+        active ? "bg-[#8a3f1a] text-[#fffaf2] border-[#8a3f1a] font-bold" : "bg-[#fffaf2] border-[#d4c4a8] text-[#1c1410]",
+      dietPill: (type, active) =>
+        baseDiet(type, active, "bg-[#8a3f1a] text-[#fffaf2] border-transparent font-bold", "bg-[#fffaf2] border border-[#d4c4a8] text-[#1c1410]"),
+      popularPill: (active) =>
+        active ? "bg-[#c9a24d] text-[#1c1410] border-transparent font-bold" : "bg-[#fffaf2] border border-[#c9a24d] text-[#8a3f1a]",
+      modal: "bg-[#fffaf2] text-[#1c1410] border border-[#d4c4a8]",
+      modalMuted: "text-[#6b5a50]",
+    };
+  }
+
   return {
     page: "bg-slate-50 text-slate-800",
     card: "bg-white border-slate-200/80 text-slate-900",

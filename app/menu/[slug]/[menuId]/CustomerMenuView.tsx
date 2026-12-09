@@ -321,6 +321,7 @@ function CustomerMenuViewInner({
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const [langMenuStyle, setLangMenuStyle] = useState<React.CSSProperties>({});
+  const [welcomeOpen, setWelcomeOpen] = useState(Boolean(layoutPreview));
   const langRef = useRef<HTMLDivElement>(null);
   const langMenuRef = useRef<HTMLUListElement>(null);
   const orderingEnabled = !layoutPreview && Boolean(restaurant.orderingEnabled);
@@ -528,7 +529,14 @@ function CustomerMenuViewInner({
         restaurantName={restaurant.name}
         logoUrl={restaurant.logoUrl}
         disabled={Boolean(layoutPreview)}
+        onGateChange={setWelcomeOpen}
       />
+      <div
+        className={`transition-opacity duration-300 ease-out ${
+          welcomeOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        aria-hidden={!welcomeOpen}
+      >
       {layoutPreview && (
         <div className="sticky top-0 z-40 px-3 py-2 text-center text-[11px] font-bold leading-snug bg-[#001B50] text-white wrap-anywhere">
           Previewing {getMenuTheme(layoutPreview).name} — not applied to guests yet
@@ -921,6 +929,7 @@ function CustomerMenuViewInner({
           onClose={() => setSelectedItem(null)}
         />
       ) : null}
+      </div>
     </div>
     </OfferProvider>
     </PlateProvider>

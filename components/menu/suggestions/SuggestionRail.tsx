@@ -6,6 +6,7 @@ import type { ThemeChrome } from "@/components/menu/themeChrome";
 import { usePlate } from "@/components/menu/ordering/PlateContext";
 import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider";
 import type { GuestSuggestionItem } from "@/lib/menu/suggestions/types";
+import { toast } from "@/lib/toast";
 import { getSuggestionThemeVoice } from "./themeVoice";
 import { logSuggestionEvent, useMenuSuggestions } from "./useMenuSuggestions";
 
@@ -26,19 +27,78 @@ function toMenuItem(item: GuestSuggestionItem): MenuItem {
   };
 }
 
-function SuggestionSkeleton({ chrome, layout }: { chrome: ThemeChrome; layout: string }) {
+function SuggestionSkeleton({
+  chrome,
+  layout,
+  title,
+}: {
+  chrome: ThemeChrome;
+  layout: string;
+  title: string;
+}) {
   const rounded =
     layout === "ticket" || layout === "magazine" || layout === "playbill" || layout === "book"
       ? "rounded-sm"
       : layout === "thali"
         ? "rounded-full"
-        : "rounded-2xl";
+        : layout === "polaroid" || layout === "stamp"
+          ? "rounded-md"
+          : "rounded-2xl";
+
+  const cardShell =
+    layout === "book"
+      ? "border border-[#d4c4a8] bg-[#fffaf2] shadow-[2px_3px_0_rgba(28,20,16,0.06)]"
+      : layout === "neon"
+        ? "border border-[#3a1d55] bg-[#12091f]"
+        : layout === "board"
+          ? "border border-[#2a2f3a] bg-[#12151c]"
+          : layout === "chalk"
+            ? "border border-white/10 bg-black/20"
+            : `${chrome.empty} border`;
+
+  const pulseBar =
+    layout === "book"
+      ? "bg-[#e8d9c4]"
+      : layout === "neon"
+        ? "bg-[#3a1d55]"
+        : layout === "board"
+          ? "bg-[#2a2f3a]"
+          : "bg-current/15";
+
+  const waitingLabel =
+    layout === "book"
+      ? "Finding the next page…"
+      : layout === "neon"
+        ? "Scanning the night…"
+        : layout === "board"
+          ? "Writing the specials…"
+          : layout === "ticket" || layout === "playbill"
+            ? "Checking the programme…"
+            : layout === "thali"
+              ? "Choosing a side…"
+              : "Finding the best match…";
+
   return (
-    <div className="space-y-2.5">
-      <div className={`h-3 w-36 animate-pulse rounded ${chrome.empty}`} />
+    <div className="space-y-2.5" aria-busy="true" aria-live="polite">
+      <div className="flex items-center justify-between gap-3">
+        <p className={`truncate ${chrome.modalMuted}`}>{title}</p>
+        <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold ${chrome.modalMuted}`}>
+          <span
+            className={`h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70`}
+          />
+          {waitingLabel}
+        </span>
+      </div>
       <div className="flex gap-2.5 overflow-hidden">
         {[0, 1, 2].map((key) => (
-          <div key={key} className={`h-[7.5rem] w-[8.5rem] shrink-0 animate-pulse ${rounded} ${chrome.empty}`} />
+          <div key={key} className={`w-[8.85rem] shrink-0 overflow-hidden ${rounded} ${cardShell}`}>
+            <div className={`h-20 w-full animate-pulse ${pulseBar}`} />
+            <div className="space-y-2 p-2.5">
+              <div className={`h-3 w-[80%] animate-pulse rounded ${pulseBar}`} />
+              <div className={`h-2.5 w-[55%] animate-pulse rounded ${pulseBar}`} />
+              <div className={`mt-1 h-6 w-full animate-pulse rounded ${pulseBar}`} />
+            </div>
+          </div>
         ))}
       </div>
     </div>
@@ -81,10 +141,13 @@ export function SuggestionRail({
   });
 
   if (!enabled) return null;
+
+  const title = surface === "cart" ? voice.cartTitle : voice.dishTitle;
+
   if (loading) {
     return (
       <div className={className}>
-        <SuggestionSkeleton chrome={chrome} layout={voice.layout} />
+        <SuggestionSkeleton chrome={chrome} layout={voice.layout} title={title} />
       </div>
     );
   }
@@ -95,8 +158,10 @@ export function SuggestionRail({
     const menuItem = toMenuItem(item);
     if (menuItem.variants?.length) {
       plate.openItem(menuItem);
+      toast.info(`Choose a portion for ${item.name}`);
     } else {
       plate.add(menuItem, null);
+      toast.success(`${item.name} added to your cart`);
     }
     logSuggestionEvent({
       restaurantId,
@@ -107,7 +172,6 @@ export function SuggestionRail({
     });
   };
 
-  const title = surface === "cart" ? voice.cartTitle : voice.dishTitle;
   const gap = voice.layout === "polaroid" || voice.layout === "stamp" ? "gap-3.5" : "gap-2.5";
 
   return (

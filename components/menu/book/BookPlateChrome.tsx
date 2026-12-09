@@ -516,7 +516,7 @@ export function BookPlateChrome() {
               </ul>
 
               <CartSuggestionStrip
-                chrome={getThemeChrome(bookTheme === "menu-book" ? "premium" : bookTheme)}
+                chrome={getThemeChrome(bookTheme)}
                 currencySymbol={currencySymbol}
                 themeId={bookTheme}
               />
