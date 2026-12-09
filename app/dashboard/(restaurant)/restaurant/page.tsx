@@ -4,7 +4,7 @@ import { useAuth } from "@/components/AuthContext";
 import { money, type FloorOverview } from "@/components/restaurant/FloorCharts";
 import { restaurantService } from "@/lib/api";
 import { restaurantKeys } from "@/lib/restaurant/queryKeys";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ClipboardList,
@@ -117,6 +117,7 @@ export default function RestaurantHomePage() {
     queryKey: restaurantKeys.overview(rangeKey(bounds.start, bounds.end), range),
     enabled: Boolean(user),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     queryFn: () => loadOverview(bounds.start, bounds.end),
   });
 
@@ -125,7 +126,10 @@ export default function RestaurantHomePage() {
     setBounds({ start, end });
   };
 
-  if (!user || overviewQuery.isLoading) {
+  const initialLoading = !user || (overviewQuery.isPending && !overviewQuery.data);
+  const periodRefreshing = overviewQuery.isFetching && Boolean(overviewQuery.data);
+
+  if (initialLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[#C4622D]" />
@@ -220,17 +224,49 @@ export default function RestaurantHomePage() {
   ];
 
   const actions = [
-    { name: "Orders", href: "/dashboard/restaurant/orders", icon: ClipboardList, detail: "Live kitchen" },
-    { name: "Tables", href: "/dashboard/restaurant/tables", icon: QrCode, detail: "Floor QR" },
-    { name: "Menus", href: "/dashboard/restaurant/menu", icon: UtensilsCrossed, detail: "Dishes" },
-    { name: "Scanner", href: "/dashboard/restaurant/scanner", icon: ScanLine, detail: "AI menu" },
+    {
+      name: "Orders",
+      href: "/dashboard/restaurant/orders",
+      icon: ClipboardList,
+      detail: "Live kitchen",
+      iconBg: "bg-[#FFF1E8]",
+      iconFg: "text-[#C4622D]",
+      iconRing: "ring-[#F0D2BC]",
+    },
+    {
+      name: "Tables",
+      href: "/dashboard/restaurant/tables",
+      icon: QrCode,
+      detail: "Floor QR",
+      iconBg: "bg-[#F3E5DA]",
+      iconFg: "text-[#8A5A3A]",
+      iconRing: "ring-[#E5D2C0]",
+    },
+    {
+      name: "Menus",
+      href: "/dashboard/restaurant/menu",
+      icon: UtensilsCrossed,
+      detail: "Dishes",
+      iconBg: "bg-[#E8F5EE]",
+      iconFg: "text-[#2F6B4F]",
+      iconRing: "ring-[#C9E4D4]",
+    },
+    {
+      name: "Scanner",
+      href: "/dashboard/restaurant/scanner",
+      icon: ScanLine,
+      detail: "AI menu",
+      iconBg: "bg-[#FFF6E0]",
+      iconFg: "text-[#9A6B12]",
+      iconRing: "ring-[#EBD9A8]",
+    },
   ];
 
   const greeting =
     new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className={`mx-auto w-full max-w-6xl space-y-5 ${overviewQuery.isFetching ? "opacity-70" : ""}`}>
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Hero — light café / dining floor */}
       <section className="relative overflow-hidden rounded-[1.75rem] border border-[#EAD9C8] bg-gradient-to-br from-[#FFFCF8] via-[#FFF7F0] to-[#F3E6D8] px-5 py-6 shadow-[0_18px_40px_rgba(90,64,48,0.08)] sm:px-8 sm:py-8">
         {/* soft café wash */}
@@ -252,19 +288,19 @@ export default function RestaurantHomePage() {
             mixBlendMode: "soft-light",
           }}
         />
-        {/* plate ring watermark */}
+        {/* plate ring watermark — stay behind content */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-10 top-1/2 hidden h-56 w-56 -translate-y-1/2 rounded-full border-[14px] border-[#E8D5C4]/55 sm:block lg:h-64 lg:w-64"
+          className="pointer-events-none absolute -right-16 top-[42%] z-0 hidden h-56 w-56 -translate-y-1/2 rounded-full border-[14px] border-[#E8D5C4]/45 sm:block lg:h-64 lg:w-64"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-2 top-1/2 hidden h-36 w-36 -translate-y-1/2 rounded-full border border-dashed border-[#D4B89A]/70 sm:block lg:h-44 lg:w-44"
+          className="pointer-events-none absolute -right-6 top-[42%] z-0 hidden h-36 w-36 -translate-y-1/2 rounded-full border border-dashed border-[#D4B89A]/55 sm:block lg:h-44 lg:w-44"
         />
-        {/* steam curls */}
+        {/* steam curls — keep clear of period tray */}
         <svg
           aria-hidden
-          className="pointer-events-none absolute right-16 top-5 hidden h-16 w-14 text-[#C4622D]/25 sm:block"
+          className="pointer-events-none absolute right-8 top-4 hidden h-14 w-12 text-[#C4622D]/22 lg:block"
           viewBox="0 0 56 64"
           fill="none"
         >
@@ -272,16 +308,8 @@ export default function RestaurantHomePage() {
           <path d="M28 56c0-10 8-12 8-22s-8-12-8-22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
           <path d="M42 56c0-10 8-12 8-22s-8-12-8-22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
-        {/* floating café chips */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute bottom-5 right-6 hidden items-center gap-2 rounded-full border border-[#E8D5C4]/80 bg-white/70 px-3 py-1.5 text-[#9A4E28] shadow-sm backdrop-blur-sm lg:inline-flex"
-        >
-          <Coffee className="h-3.5 w-3.5" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">Service floor</span>
-        </span>
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 max-w-xl">
             <div className="flex flex-wrap items-center gap-2">
               <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A4E28]">
@@ -314,7 +342,7 @@ export default function RestaurantHomePage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href="/dashboard/restaurant/menu"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D5C4] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#1C1410] no-underline shadow-sm transition hover:border-[#E0B896] hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D5C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1410] no-underline shadow-sm transition hover:border-[#E0B896]"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F3E5DA] text-[#9A4E28]">
                   <UtensilsCrossed className="h-3 w-3" />
@@ -323,25 +351,30 @@ export default function RestaurantHomePage() {
               </Link>
               <Link
                 href="/dashboard/restaurant/tables"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D5C4] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#1C1410] no-underline shadow-sm transition hover:border-[#E0B896] hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E8D5C4] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1410] no-underline shadow-sm transition hover:border-[#E0B896]"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F3E5DA] text-[#9A4E28]">
                   <QrCode className="h-3 w-3" />
                 </span>
                 {data.restaurant.tableCount} {data.restaurant.tableCount === 1 ? "table" : "tables"}
               </Link>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#E0B896] bg-[#FFF8F1]/80 px-3 py-1.5 text-xs font-medium text-[#8A776C]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#E0B896] bg-[#FFF8F1] px-3 py-1.5 text-xs font-medium text-[#8A776C]">
                 <Coffee className="h-3.5 w-3.5 text-[#C4622D]" />
                 Café ready
               </span>
             </div>
           </div>
 
-          <div className="min-w-0 shrink-0">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8A776C]">
-              Period
-            </p>
-            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E8D5C4] bg-white/85 p-1.5 shadow-sm backdrop-blur-sm">
+          <div className="relative z-20 min-w-0 shrink-0">
+            <div className="mb-2 flex items-center gap-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8A776C]">
+                Period
+              </p>
+              {periodRefreshing ? (
+                <Loader2 className="h-3 w-3 animate-spin text-[#C4622D]" aria-label="Updating" />
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E8D5C4] bg-white p-1.5 shadow-sm">
               {RANGES.map((item) => (
                 <button
                   key={item.key}
@@ -463,7 +496,11 @@ export default function RestaurantHomePage() {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div
+        className={`grid grid-cols-2 gap-3 transition-opacity duration-200 lg:grid-cols-4 ${
+          periodRefreshing ? "opacity-60" : "opacity-100"
+        }`}
+      >
         {cards.map((card) => (
           <Link
             key={card.label}
@@ -511,10 +548,12 @@ export default function RestaurantHomePage() {
               <Link
                 key={action.href}
                 href={action.href}
-                className="group flex items-center gap-3 rounded-2xl border border-[#E7DDD2] bg-gradient-to-br from-white to-[#FFFBF7] px-3.5 py-3.5 no-underline shadow-sm transition hover:border-[#E0B896] hover:shadow-md"
+                className="group flex items-center gap-3 rounded-2xl border border-[#E7DDD2] bg-gradient-to-br from-white to-[#FFFBF7] px-3.5 py-3.5 no-underline shadow-sm transition hover:border-[#E0B896] hover:bg-white hover:shadow-md"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1C1410] text-[#F0B429] transition group-hover:bg-[#C4622D] group-hover:text-white">
-                  <Icon className="h-4 w-4" strokeWidth={2.1} />
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 transition group-hover:scale-[1.03] ${action.iconBg} ${action.iconFg} ${action.iconRing}`}
+                >
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-[#1C1410]">{action.name}</span>
@@ -526,7 +565,9 @@ export default function RestaurantHomePage() {
         </div>
       </section>
 
-      <FloorBoard data={data} />
+      <div className={`transition-opacity duration-200 ${periodRefreshing ? "opacity-60" : "opacity-100"}`}>
+        <FloorBoard data={data} />
+      </div>
     </div>
   );
 }

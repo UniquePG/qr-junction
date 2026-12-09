@@ -71,6 +71,72 @@ function PlaceAvatar({
   );
 }
 
+/** Quiet café atmosphere for restaurant sidebar — decorative only. */
+function DiningSidebarMotif({ accent }: { accent: string }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* top-right warm lamp wash */}
+      <span
+        className="suite-ember absolute -right-10 -top-8 h-36 w-36 rounded-full blur-3xl"
+        style={{ background: `color-mix(in srgb, ${accent} 55%, #F0B429)` }}
+      />
+      {/* soft plate watermark */}
+      <span
+        className="suite-plate-drift absolute -right-8 top-[42%] h-40 w-40 rounded-full border-[10px] opacity-[0.14]"
+        style={{ borderColor: accent }}
+      />
+      <span
+        className="absolute -right-2 top-[42%] h-24 w-24 -translate-y-1/2 rounded-full border border-dashed opacity-[0.16]"
+        style={{ borderColor: accent }}
+      />
+      {/* rising steam */}
+      <svg
+        className="suite-steam absolute right-5 top-3 h-14 w-11 opacity-90"
+        viewBox="0 0 44 56"
+        fill="none"
+      >
+        <path
+          d="M10 50c0-9 7-11 7-20S10 19 10 10"
+          stroke={accent}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M22 50c0-9 7-11 7-20S22 19 22 10"
+          stroke={accent}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M34 50c0-9 7-11 7-20S34 19 34 10"
+          stroke={accent}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+      {/* bottom ember */}
+      <span
+        className="suite-ember absolute -bottom-12 -left-8 h-40 w-40 rounded-full blur-3xl"
+        style={{ background: `color-mix(in srgb, ${accent} 40%, transparent)`, animationDelay: "1.2s" }}
+      />
+      {/* tiny coffee cup silhouette near bottom */}
+      <svg
+        className="absolute bottom-[5.75rem] left-1/2 h-7 w-8 -translate-x-1/2 text-[#F6EDE3] opacity-[0.16]"
+        viewBox="0 0 32 28"
+        fill="none"
+      >
+        <path
+          d="M4 8h18v10a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <path d="M22 11h3a3 3 0 0 1 0 6h-3" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M6 4.5c1.2-1.5 2.4-1.5 3.6 0M12 4.5c1.2-1.5 2.4-1.5 3.6 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 function splitDock(items: SuiteNavItem[]) {
   const center = items.find((item) => item.center) ?? items[Math.floor(items.length / 2)] ?? null;
   const sides = center ? items.filter((item) => item.href !== center.href) : items;
@@ -344,10 +410,11 @@ function SuiteShellFrame({
   return (
     <div className="suite-shell h-dvh flex overflow-hidden print:h-auto print:overflow-visible print:block" style={{ background: theme.background, color: theme.text }}>
       <aside
-        className="suite-chrome hidden md:flex flex-col w-64 shrink-0 h-full border-r"
+        className="suite-chrome relative hidden md:flex flex-col w-64 shrink-0 h-full border-r"
         style={{ background: theme.sidebar, borderColor: theme.sidebarBorder, color: "#F8F4EF" }}
       >
-        <div className="px-4 pt-4 pb-4 border-b" style={{ borderColor: theme.sidebarBorder }}>
+        {place ? <DiningSidebarMotif accent={theme.accent} /> : null}
+        <div className="relative z-[1] px-4 pt-4 pb-4 border-b" style={{ borderColor: theme.sidebarBorder }}>
           <Link
             href="/dashboard"
             prefetch={false}
@@ -361,7 +428,7 @@ function SuiteShellFrame({
             <Link
               href={place.href || suiteHome}
               prefetch={false}
-              className="relative mt-3 block overflow-hidden rounded-2xl px-3 py-3.5 ring-1 ring-white/12 no-underline transition hover:ring-white/25"
+              className="group relative mt-3 block overflow-hidden rounded-2xl px-3 py-3.5 ring-1 ring-white/12 no-underline transition hover:ring-white/25"
               style={{
                 background:
                   "linear-gradient(145deg, color-mix(in srgb, " +
@@ -371,7 +438,7 @@ function SuiteShellFrame({
             >
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full opacity-35 blur-2xl"
+                className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full opacity-35 blur-2xl transition duration-500 group-hover:opacity-55"
                 style={{ background: theme.accent }}
               />
               <span
@@ -379,6 +446,17 @@ function SuiteShellFrame({
                 className="pointer-events-none absolute -bottom-10 left-4 h-20 w-20 rounded-full opacity-20 blur-2xl"
                 style={{ background: "#F0B429" }}
               />
+              {/* steam over place card — speeds slightly on hover */}
+              <svg
+                aria-hidden
+                className="suite-steam pointer-events-none absolute right-3 top-2 h-8 w-7 opacity-50 transition group-hover:opacity-80"
+                viewBox="0 0 44 56"
+                fill="none"
+              >
+                <path d="M10 50c0-9 7-11 7-20S10 19 10 10" stroke={theme.accent} strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M22 50c0-9 7-11 7-20S22 19 22 10" stroke={theme.accent} strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M34 50c0-9 7-11 7-20S34 19 34 10" stroke={theme.accent} strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
               <div className="relative flex items-center gap-3">
                 <PlaceAvatar place={place} className="h-12 w-12 rounded-2xl ring-2 ring-white/20 shadow-lg" />
                 <div className="min-w-0">
@@ -401,7 +479,7 @@ function SuiteShellFrame({
             </>
           )}
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <nav className="relative z-[1] flex-1 overflow-y-auto px-3 py-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {(() => {
             const hasGroups = items.some((item) => item.group);
             if (!hasGroups) {
@@ -434,7 +512,7 @@ function SuiteShellFrame({
             );
           })()}
         </nav>
-        <div className="p-4 border-t" style={{ borderColor: theme.sidebarBorder }}>
+        <div className="relative z-[1] p-4 border-t" style={{ borderColor: theme.sidebarBorder }}>
           <p className="text-sm text-white truncate">{user?.displayName || "Account"}</p>
           <p className="text-xs truncate mb-3" style={{ color: theme.muted }}>{user?.email}</p>
           <button
