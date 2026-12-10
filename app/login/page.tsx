@@ -1,17 +1,24 @@
 "use client";
 
 import { useAuth } from "@/components/AuthContext";
+import AuthShell, {
+  AuthDivider,
+  AuthGoogleButton,
+  AuthLoading,
+  authFieldClass,
+  authPasswordClass,
+} from "@/components/auth/AuthShell";
+import PasswordInput from "@/components/PasswordInput";
 import { needsEmailVerification } from "@/lib/emailVerification";
 import { authService } from "@/lib/api";
 import { postAuthDestination } from "@/lib/auth/postAuthDestination";
 import { auth } from "@/lib/firebase";
+import { toast } from "@/lib/toast";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import PasswordInput from "@/components/PasswordInput";
-import { ArrowRight, Chrome, Loader2, Mail } from "lucide-react";
+import { ArrowRight, Loader2, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { toast } from '@/lib/toast';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -76,7 +83,6 @@ export default function LoginPage() {
       }
       await refreshUser();
       toast.success("Signed in with Google successfully!");
-      // Destination comes from auth effect (staff → restaurant suite).
     } catch (error: any) {
       console.error("Google login error:", error);
       if (error.code !== "auth/popup-closed-by-user") {
@@ -88,121 +94,84 @@ export default function LoginPage() {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
-      </div>
-    );
+    return <AuthLoading />;
   }
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center px-4 relative overflow-hidden">
-      <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-[120px]" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-[#001B50]/5 blur-[120px]" />
-
-      <div className="w-full max-w-md bg-white border border-slate-200 p-8 rounded-2xl shadow-lg relative z-10 animate-fade-in">
-        <div className="text-center mb-8">
-          <Link
-            href="/"
-            className="inline-block text-2xl font-bold tracking-tight bg-gradient-to-r from-primary to-[#001B50] bg-clip-text text-transparent hover:opacity-95 transition-opacity"
-          >
-            QR Junction
+    <AuthShell
+      mode="login"
+      title="Welcome back"
+      subtitle="Sign in to manage menus, table QR codes, and your QR workspace."
+      footer={
+        <>
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="font-semibold text-primary no-underline transition hover:underline">
+            Sign up free
           </Link>
-          <h2 className="text-2xl font-semibold text-[#001B50] mt-4">
-            Welcome back
-          </h2>
-          <p className="text-slate-650 text-sm mt-1">
-            Manage your dynamic QR codes and track conversion ROI
-          </p>
+        </>
+      }
+    >
+      <AuthGoogleButton
+        label="Continue with Google"
+        loading={googleLoading}
+        disabled={loading}
+        onClick={() => void handleGoogleLogin()}
+      />
+
+      <AuthDivider />
+
+      <form onSubmit={handleCredentialsLogin} className="space-y-3.5 lg:space-y-3">
+        <div className="space-y-1.5">
+          <label className="text-[13px] font-semibold text-slate-600">Email address</label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@restaurant.com"
+              className={authFieldClass}
+              required
+              autoComplete="email"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <label className="text-[13px] font-semibold text-slate-600">Password</label>
+            <Link
+              href="/forgot-password"
+              className="shrink-0 text-[13px] font-semibold text-primary no-underline transition hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <PasswordInput
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            required
+            autoComplete="current-password"
+            className={authPasswordClass}
+          />
         </div>
 
         <button
-          onClick={handleGoogleLogin}
-          disabled={googleLoading || loading}
-          type="button"
-          className="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-medium py-3 px-4 rounded-xl border border-slate-200 hover:border-slate-300 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group shadow-xs border-solid"
+          type="submit"
+          disabled={loading || googleLoading}
+          className="group mt-1 inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(0,70,161,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-[0_16px_36px_rgba(0,70,161,0.34)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 lg:h-10"
         >
-          {googleLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+          {loading ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <Chrome className="w-5 h-5 text-red-400 group-hover:scale-105 transition-transform" />
+            <>
+              <span>Sign in</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </>
           )}
-          <span>Sign in with Google</span>
         </button>
-
-        <div className="flex items-center my-6">
-          <div className="flex-grow border-t border-slate-200" />
-          <span className="px-3 text-xs text-slate-500 uppercase tracking-widest">
-            or
-          </span>
-          <div className="flex-grow border-t border-slate-200" />
-        </div>
-
-        <form onSubmit={handleCredentialsLogin} className="space-y-5">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full bg-slate-50 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-3 pl-12 pr-4 text-slate-800 placeholder-slate-400 transition-all outline-none"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-                Password
-              </label>
-              <Link
-                href="/forgot-password"
-                className="text-xs text-primary hover:underline transition-all"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <PasswordInput
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              autoComplete="current-password"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || googleLoading}
-            className="w-full bg-primary hover:bg-primary-hover text-white font-medium py-3 px-4 rounded-xl shadow-primary hover:shadow-primary-hover flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group mt-2 border-none"
-          >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              <>
-                <span>Sign In</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </>
-            )}
-          </button>
-        </form>
-
-        <p className="text-center text-slate-600 text-sm mt-8">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/register"
-            className="text-primary font-medium hover:underline"
-          >
-            Sign up free
-          </Link>
-        </p>
-      </div>
-    </div>
+      </form>
+    </AuthShell>
   );
 }

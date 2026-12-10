@@ -930,6 +930,217 @@
   }
 }
 
+/* Auth pages — navy platform + warm restaurant suite bridge */
+.auth-grid {
+  background-image:
+    linear-gradient(rgba(0, 70, 161, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 70, 161, 0.045) 1px, transparent 1px);
+  background-size: 2.75rem 2.75rem;
+  animation: authGridDrift 28s linear infinite;
+}
+
+.auth-orb {
+  animation: authOrbFloat 7s ease-in-out infinite;
+}
+
+.auth-orb-warm {
+  animation: authOrbFloat 8.5s ease-in-out infinite reverse;
+}
+
+.auth-pulse {
+  animation: authPulse 1.8s ease-out infinite;
+}
+
+.auth-accent-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.08em;
+  height: 0.28em;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(0, 70, 161, 0.35), rgba(196, 98, 45, 0.45));
+  transform-origin: left center;
+  animation: authUnderline 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+.auth-scan {
+  top: 12%;
+  animation: authScan 3.4s ease-in-out infinite;
+}
+
+.auth-progress {
+  width: 62%;
+  animation: authProgress 2.8s ease-in-out infinite;
+}
+
+@keyframes authGridDrift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 2.75rem 2.75rem;
+  }
+}
+
+@keyframes authOrbFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -14px, 0) scale(1.05);
+  }
+}
+
+@keyframes authPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes authUnderline {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes authScan {
+  0%,
+  12% {
+    top: 10%;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    top: 78%;
+    opacity: 0.85;
+  }
+  68%,
+  100% {
+    top: 84%;
+    opacity: 0;
+  }
+}
+
+@keyframes authProgress {
+  0%,
+  100% {
+    width: 38%;
+    opacity: 0.85;
+  }
+  50% {
+    width: 78%;
+    opacity: 1;
+  }
+}
+
+.auth-form-dots {
+  background-image: radial-gradient(rgba(0, 70, 161, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 20%, transparent 75%);
+}
+
+.auth-form-orb-a {
+  animation: authOrbFloat 8s ease-in-out infinite;
+}
+
+.auth-form-orb-b {
+  animation: authOrbFloat 9.5s ease-in-out infinite reverse;
+}
+
+.auth-form-ring {
+  animation: authFormRing 18s linear infinite;
+}
+
+.auth-form-float-a {
+  animation: authFormFloat 6.5s ease-in-out infinite;
+}
+
+.auth-form-float-b {
+  animation: authFormFloat 7.5s ease-in-out infinite reverse;
+}
+
+.auth-form-shine {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 45%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: authFormShine 5.5s ease-in-out 1s infinite;
+}
+
+@keyframes authFormRing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes authFormFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes authFormShine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  80%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-grid,
+  .auth-orb,
+  .auth-orb-warm,
+  .auth-pulse,
+  .auth-accent-line,
+  .auth-scan,
+  .auth-progress,
+  .auth-form-orb-a,
+  .auth-form-orb-b,
+  .auth-form-ring,
+  .auth-form-float-a,
+  .auth-form-float-b,
+  .auth-form-shine {
+    animation: none !important;
+  }
+
+  .auth-accent-line {
+    opacity: 1;
+    transform: none;
+  }
+
+  .auth-scan {
+    opacity: 0;
+  }
+}
+
 /* Dark-themed horizontal scrollbar (QR tab strips, etc.) */
 .scrollbar-dark-h {
   scrollbar-width: thin;
