@@ -8,6 +8,7 @@ import DataTable, {
   DataTableBadge,
   type DataTableColumn,
 } from "@/components/ui/DataTable";
+import SuiteTabs from "@/components/ui/SuiteTabs";
 import { restaurantService } from "@/lib/api";
 import { endpoints } from "@/lib/api/endpoints";
 import type { BillOrder, BillRestaurant } from "@/lib/orders/bill";
@@ -366,13 +367,20 @@ export default function RestaurantOrdersPage() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl bg-[#F3EBE3] p-1">
-            <button type="button" onClick={() => setView("floor")} className={`h-9 cursor-pointer rounded-lg border-none px-3 text-sm font-semibold ${view === "floor" ? "bg-white text-[#1C1410] shadow-sm" : "bg-transparent text-[#6B5A50]"}`}>Orders</button>
-            <button type="button" onClick={() => { setView("payments"); setServedNote(""); }} className={`relative h-9 cursor-pointer rounded-lg border-none px-3 text-sm font-semibold ${view === "payments" ? "bg-white text-[#1C1410] shadow-sm" : "bg-transparent text-[#6B5A50]"}`}>
-              Payments
-              {unpaidCount > 0 ? <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C4622D] px-1 text-[11px] font-bold text-white">{unpaidCount}</span> : null}
-            </button>
-          </div>
+          <SuiteTabs
+            aria-label="Kitchen views"
+            tone="soft"
+            size="sm"
+            value={view}
+            onChange={(next) => {
+              setView(next);
+              if (next === "payments") setServedNote("");
+            }}
+            items={[
+              { id: "floor", label: "Orders" },
+              { id: "payments", label: "Payments", count: unpaidCount > 0 ? unpaidCount : null },
+            ]}
+          />
           <div className="relative">
             <button type="button" onClick={() => setPrepOpen((open) => !open)} className="h-10 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#2A211C]" aria-expanded={prepOpen}>
               Kitchen time · {prepDraft || "12"} min

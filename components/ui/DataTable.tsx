@@ -95,6 +95,26 @@ function toCssSize(value: number | string | undefined): string | undefined {
   return typeof value === "number" ? `${value}px` : value;
 }
 
+/**
+ * Sticky + auto table layout ignore minWidth alone — content can grow the column.
+ * Bound sticky columns with an explicit width/maxWidth so truncate works.
+ */
+function columnBoxStyle(column: DataTableColumn<unknown>): CSSProperties {
+  const minWidth = toCssSize(column.minWidth);
+  const width = toCssSize(column.width) ?? (column.sticky ? minWidth : undefined);
+  const maxWidth =
+    toCssSize(column.maxWidth) ??
+    (column.sticky ? toCssSize(column.width) ?? minWidth : undefined);
+
+  return {
+    width,
+    minWidth,
+    maxWidth,
+    ...(maxWidth || width ? { overflow: "hidden" } : null),
+    ...stickyStyle(column.sticky),
+  };
+}
+
 function readAccessor<T>(row: T, accessor: DataTableColumn<T>["accessor"]): unknown {
   if (accessor == null) return undefined;
   if (typeof accessor === "function") return accessor(row);
@@ -165,12 +185,7 @@ function SkeletonRows({
             <td
               key={column.id}
               className={`${dense ? "px-3 py-2.5" : "px-4 py-3.5 sm:px-5"} ${alignClass(column.align)}`}
-              style={{
-                width: toCssSize(column.width),
-                minWidth: toCssSize(column.minWidth),
-                maxWidth: toCssSize(column.maxWidth),
-                ...stickyStyle(column.sticky),
-              }}
+              style={columnBoxStyle(column)}
             >
               <div className="mx-auto h-3.5 max-w-[9rem] animate-pulse rounded-full bg-[#EFE4D8]" />
             </td>
@@ -436,7 +451,7 @@ export default function DataTable<T>({
         <div className="overflow-x-auto [scrollbar-width:thin]">
           <table
             className={`w-full border-collapse text-sm ${tableClassName}`}
-            style={{ minWidth: toCssSize(minTableWidth) }}
+            style={{ minWidth: toCssSize(minTableWidth), tableLayout: "fixed" }}
           >
             <thead className="border-b border-[#E7DDD2] bg-[#FBF8F4] text-[11px] font-semibold uppercase tracking-wide text-[#8A7568]">
               <tr>
@@ -445,10 +460,7 @@ export default function DataTable<T>({
                     key={column.id}
                     className={`${dense ? "px-3 py-2.5" : "px-4 py-3.5 sm:px-5"} ${alignClass(column.align)} ${column.headerClassName || ""}`}
                     style={{
-                      width: toCssSize(column.width),
-                      minWidth: toCssSize(column.minWidth),
-                      maxWidth: toCssSize(column.maxWidth),
-                      ...stickyStyle(column.sticky),
+                      ...columnBoxStyle(column as DataTableColumn<unknown>),
                       background: column.sticky ? "#FBF8F4" : undefined,
                     }}
                   >
@@ -473,7 +485,7 @@ export default function DataTable<T>({
           <div className={`overflow-x-auto [scrollbar-width:thin] ${softLoading ? "opacity-60" : ""}`}>
             <table
               className={`w-full border-collapse text-left text-sm ${tableClassName}`}
-              style={{ minWidth: toCssSize(minTableWidth) }}
+              style={{ minWidth: toCssSize(minTableWidth), tableLayout: "fixed" }}
             >
               <thead className="sticky top-0 z-[1] border-b border-[#E7DDD2] bg-[#FBF8F4] text-[11px] font-semibold uppercase tracking-wide text-[#8A7568]">
                 <tr>
@@ -517,10 +529,7 @@ export default function DataTable<T>({
                           canSort ? "cursor-pointer select-none hover:text-[#1C1410]" : ""
                         }`}
                         style={{
-                          width: toCssSize(column.width),
-                          minWidth: toCssSize(column.minWidth),
-                          maxWidth: toCssSize(column.maxWidth),
-                          ...stickyStyle(column.sticky),
+                          ...columnBoxStyle(column as DataTableColumn<unknown>),
                           background: column.sticky ? "#FBF8F4" : undefined,
                           boxShadow:
                             column.sticky === "left"
@@ -569,10 +578,7 @@ export default function DataTable<T>({
                               column.sticky ? "bg-white group-hover:bg-[#FFFBF7]" : ""
                             }`}
                             style={{
-                              width: toCssSize(column.width),
-                              minWidth: toCssSize(column.minWidth),
-                              maxWidth: toCssSize(column.maxWidth),
-                              ...stickyStyle(column.sticky),
+                              ...columnBoxStyle(column as DataTableColumn<unknown>),
                               boxShadow:
                                 column.sticky === "left"
                                   ? "4px 0 12px rgba(28,20,16,0.04)"

@@ -1,6 +1,7 @@
 "use client";
 
 import { DishReviewsSidebar } from "@/components/restaurant/DishReviewsSidebar";
+import SuiteTabs from "@/components/ui/SuiteTabs";
 import { restaurantService } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import {
@@ -234,29 +235,13 @@ export default function RestaurantReviewsPage() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#1C1410]">Reviews</h1>
           <p className="mt-1 text-sm text-[#6B5A50]">What guests say about the restaurant and about each dish.</p>
         </div>
-        <div className="flex w-full flex-wrap gap-1 rounded-2xl border border-[#E7DDD2] bg-white p-1 shadow-sm sm:w-auto sm:flex-nowrap sm:rounded-full">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => chooseTab(item.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-none px-3 py-2 text-sm font-semibold transition sm:px-4 ${
-                tab === item.id ? "bg-[#1C1410] text-white shadow" : "bg-transparent text-[#6B5A50] hover:text-[#1C1410]"
-              }`}
-            >
-              {item.label}
-              {item.count != null ? (
-                <span
-                  className={`rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
-                    tab === item.id ? "bg-white/20 text-white" : "bg-[#F6F1EA] text-[#8A5A32]"
-                  }`}
-                >
-                  {item.count}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
+        <SuiteTabs
+          aria-label="Review sections"
+          className="w-full sm:w-auto"
+          value={tab}
+          onChange={chooseTab}
+          items={tabs}
+        />
       </div>
 
       {loading && !data ? (

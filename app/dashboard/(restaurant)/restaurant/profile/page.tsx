@@ -15,7 +15,18 @@ import {
   type WeekHours,
   type WeekdayKey,
 } from '@/lib/restaurant/profile';
-import { Image as ImageIcon, Loader2, Store } from 'lucide-react';
+import {
+  Check,
+  Clock3,
+  Image as ImageIcon,
+  Loader2,
+  MapPin,
+  Phone,
+  Receipt,
+  ShieldCheck,
+  Store,
+  Upload,
+} from 'lucide-react';
 import { toast } from '@/lib/toast';
 
 type ProfileForm = {
@@ -77,7 +88,7 @@ const emptyForm = (): ProfileForm => ({
 });
 
 const fieldClass =
-  'h-11 w-full min-w-0 rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm text-[#2A211C] outline-none transition placeholder:text-[#B3A59B] focus:border-[#C4622D] focus:ring-2 focus:ring-[#C4622D]/15';
+  'h-11 w-full min-w-0 rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 text-sm text-[#1C1410] outline-none transition placeholder:text-[#A99888] focus:border-[#C4622D]/55 focus:ring-2 focus:ring-[#C4622D]/15';
 
 function textValue(value: unknown) {
   return typeof value === 'string' ? value : '';
@@ -348,7 +359,7 @@ export default function RestaurantProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div className="flex min-h-[40vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[#C4622D]" />
       </div>
     );
@@ -356,30 +367,35 @@ export default function RestaurantProfilePage() {
 
   const india = data.country === 'India';
   const stateOptions = data.state && !states.includes(data.state) ? [data.state, ...states] : states;
-  const placeLine = [data.venueType, data.city].filter(Boolean).join(' · ');
+  const placeLine = [data.venueType, data.city || data.district].filter(Boolean).join(' · ');
+  const addressPreview = [data.addressLine1, data.city, data.state].filter(Boolean).join(', ');
 
   return (
     <form
-      className="mx-auto w-full max-w-6xl pb-4"
+      className="relative mx-auto w-full max-w-6xl space-y-5 pb-6 md:pb-2"
       onSubmit={(event) => {
         event.preventDefault();
         void handleSave();
       }}
     >
-      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-[#E7DDD2] bg-white px-4 py-3 shadow-[0_8px_24px_rgba(28,20,16,0.04)] sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C4622D]">Setup</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#1C1410] sm:text-3xl">Restaurant profile</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-[#6B5A50]">
-            Identity, address, hours, and the language guests will see first.
+          <p className="text-sm font-semibold text-[#1C1410]">Restaurant profile</p>
+          <p className="mt-0.5 text-xs text-[#8A776C]">
+            Brand, address, hours, and billing for every menu.
           </p>
         </div>
-        <SaveButton saving={saving} className="sm:w-auto" />
+        <SaveProfileButton saving={saving} />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="order-2 min-w-0 space-y-5 lg:order-1">
-          <Section title="Identity" text="The name and description already used on your menus.">
+          <Section
+            eyebrow="Basics"
+            icon={Store}
+            title="Identity"
+            text="The name and story already used on your menus."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Restaurant name" className="sm:col-span-2">
                 <input
@@ -444,7 +460,12 @@ export default function RestaurantProfilePage() {
             </div>
           </Section>
 
-          <Section title="Contact" text="Numbers and links you can show with the menu later.">
+          <Section
+            eyebrow="Reach"
+            icon={Phone}
+            title="Contact"
+            text="Numbers and links you can show with the menu later."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Phone">
                 <input
@@ -499,11 +520,13 @@ export default function RestaurantProfilePage() {
           </Section>
 
           <Section
+            eyebrow="Location"
+            icon={MapPin}
             title="Address"
             text={
               india
-                ? "A 6-digit PIN fills the city, district, and state from India Post. Every field stays editable."
-                : "State and city lists load for the country you pick. You can still type them."
+                ? 'A 6-digit PIN fills the city, district, and state from India Post. Every field stays editable.'
+                : 'State and city lists load for the country you pick. You can still type them.'
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
@@ -548,7 +571,7 @@ export default function RestaurantProfilePage() {
                     {india ? (
                       <button
                         type="button"
-                        className="h-11 shrink-0 rounded-xl border border-[#E7DDD2] bg-[#F6F1EA] px-3 text-sm font-semibold text-[#1C1410] disabled:opacity-50"
+                        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#E8D5C4] bg-white px-3.5 text-sm font-semibold text-[#1C1410] transition hover:border-[#E0B896] disabled:cursor-not-allowed disabled:opacity-50"
                         onClick={() => void lookupPin(data.pincode, true)}
                         disabled={looking || data.pincode.length !== 6}
                       >
@@ -570,7 +593,9 @@ export default function RestaurantProfilePage() {
                 </Field>
               ) : null}
               {lookupNote ? (
-                <p className="text-sm text-[#6B5A50] sm:col-span-2">{lookupNote}</p>
+                <p className="rounded-xl border border-[#F0E0D0] bg-[#FFF8F1] px-3 py-2 text-xs leading-5 text-[#6B5A50] sm:col-span-2">
+                  {lookupNote}
+                </p>
               ) : null}
               <Field label="Address line" className="sm:col-span-2">
                 <input
@@ -648,22 +673,26 @@ export default function RestaurantProfilePage() {
           </Section>
 
           <Section
+            eyebrow="Schedule"
+            icon={Clock3}
             title="Opening hours"
             text="One sitting each day. A closing time earlier than opening is treated as after midnight."
             action={
               <button
                 type="button"
                 onClick={copyMonday}
-                className="text-sm font-semibold text-[#C4622D]"
+                className="cursor-pointer rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 py-1.5 text-xs font-semibold text-[#C4622D] transition hover:border-[#E0B896]"
               >
                 Use Monday for every day
               </button>
             }
           >
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#E7DDD2] bg-[#F6F1EA] px-3 py-3">
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[#E8D5C4] bg-gradient-to-br from-[#FFFBF7] to-[#F6F1EA] px-3.5 py-3.5">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#1C1410]">Show hours on the menu</p>
-                <p className="mt-0.5 text-xs leading-5 text-[#6B5A50]">Turn this on when guests should see today, and the full week if they ask for it.</p>
+                <p className="text-sm font-semibold text-[#1C1410]">Show hours on the menu</p>
+                <p className="mt-0.5 text-xs leading-5 text-[#6B5A50]">
+                  Turn this on when guests should see today, and the full week if they ask for it.
+                </p>
               </div>
               <button
                 type="button"
@@ -671,23 +700,34 @@ export default function RestaurantProfilePage() {
                 aria-checked={data.showOpeningHours}
                 aria-label="Show hours on the menu"
                 onClick={() => setData((prev) => ({ ...prev, showOpeningHours: !prev.showOpeningHours }))}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition ${data.showOpeningHours ? 'bg-[#1C1410]' : 'bg-[#E7DDD2]'}`}
+                className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition ${
+                  data.showOpeningHours ? 'bg-[#1C1410]' : 'bg-[#E7DDD2]'
+                }`}
               >
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition ${data.showOpeningHours ? 'left-5' : 'left-0.5'}`} />
+                <span
+                  className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition ${
+                    data.showOpeningHours ? 'left-5' : 'left-0.5'
+                  }`}
+                />
               </button>
             </div>
-            <div className="divide-y divide-[#F0E6DC]">
+            <div className="space-y-2">
               {WEEKDAYS.map((day) => {
                 const row = data.openingHours[day.key];
                 const overnight = !row.closed && row.close <= row.open;
                 return (
-                  <div key={day.key} className="py-3 sm:flex sm:flex-nowrap sm:items-center sm:gap-x-3">
+                  <div
+                    key={day.key}
+                    className="rounded-2xl border border-[#F0E8DF] bg-[#FFFCFA] px-3 py-3 sm:flex sm:flex-nowrap sm:items-center sm:gap-x-3"
+                  >
                     <div className="flex items-center justify-between gap-3 sm:contents">
-                      <p className="text-sm font-medium text-[#1C1410] sm:w-28 sm:shrink-0">{day.label}</p>
+                      <p className="text-sm font-semibold text-[#1C1410] sm:w-28 sm:shrink-0">{day.label}</p>
                       <button
                         type="button"
                         onClick={() => setDay(day.key, { closed: !row.closed })}
-                        className={`h-9 shrink-0 rounded-full px-3 text-xs font-semibold sm:order-last sm:ml-auto ${row.closed ? 'bg-[#F3E6DC] text-[#6B5A50]' : 'bg-[#1C1410] text-white'}`}
+                        className={`h-8 shrink-0 cursor-pointer rounded-full px-3 text-[11px] font-bold uppercase tracking-wide sm:order-last sm:ml-auto ${
+                          row.closed ? 'bg-[#F3E6DC] text-[#6B5A50]' : 'bg-[#1C1410] text-white'
+                        }`}
                       >
                         {row.closed ? 'Closed' : 'Open'}
                       </button>
@@ -699,7 +739,7 @@ export default function RestaurantProfilePage() {
                         <input
                           type="time"
                           aria-label={`${day.label} opening time`}
-                          className="h-10 w-full min-w-0 rounded-lg border border-[#E7DDD2] bg-white px-2 text-sm text-[#2A211C] [min-inline-size:0] sm:w-32"
+                          className="h-10 w-full min-w-0 rounded-xl border border-[#E8D5C4] bg-white px-2 text-sm text-[#1C1410] [min-inline-size:0] sm:w-32"
                           value={row.open}
                           onChange={(event) => {
                             if (/^\d{2}:\d{2}$/.test(event.target.value)) setDay(day.key, { open: event.target.value });
@@ -709,13 +749,15 @@ export default function RestaurantProfilePage() {
                         <input
                           type="time"
                           aria-label={`${day.label} closing time`}
-                          className="h-10 w-full min-w-0 rounded-lg border border-[#E7DDD2] bg-white px-2 text-sm text-[#2A211C] [min-inline-size:0] sm:w-32"
+                          className="h-10 w-full min-w-0 rounded-xl border border-[#E8D5C4] bg-white px-2 text-sm text-[#1C1410] [min-inline-size:0] sm:w-32"
                           value={row.close}
                           onChange={(event) => {
                             if (/^\d{2}:\d{2}$/.test(event.target.value)) setDay(day.key, { close: event.target.value });
                           }}
                         />
-                        {overnight ? <span className="col-span-3 text-xs text-[#8A776C] sm:col-span-1">After midnight</span> : null}
+                        {overnight ? (
+                          <span className="col-span-3 text-xs text-[#8A776C] sm:col-span-1">After midnight</span>
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -725,17 +767,22 @@ export default function RestaurantProfilePage() {
           </Section>
         </div>
 
-        <div className="contents lg:order-2 lg:flex lg:min-w-0 lg:flex-col lg:gap-5 lg:self-start">
-        <div className="order-1 min-w-0">
-          <section className="overflow-hidden rounded-2xl border border-[#E7DDD2] bg-white">
-            <div className="relative z-0 h-36 bg-[#EFE6DC] sm:h-40">
+        <aside className="order-1 min-w-0 space-y-5 lg:order-2 lg:sticky lg:top-4">
+          <section className="overflow-hidden rounded-[1.5rem] border border-[#E7DDD2] bg-white shadow-[0_8px_24px_rgba(28,20,16,0.04)]">
+            <div className="relative h-44 bg-[#EFE6DC] sm:h-48">
               {data.coverImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img src={data.coverImage} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full items-center justify-center text-[#B3A59B]">
+                <div className="flex h-full flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_top,_#FFF7F0,_#EFE6DC)] text-[#A99888]">
                   <ImageIcon className="h-8 w-8" />
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em]">Add a cover</p>
                 </div>
               )}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent"
+              />
               <input
                 id="cover-upload"
                 type="file"
@@ -746,13 +793,14 @@ export default function RestaurantProfilePage() {
               />
               <label
                 htmlFor="cover-upload"
-                className="absolute bottom-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#1C1410] shadow-sm"
+                className="absolute bottom-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#1C1410] shadow-sm backdrop-blur"
               >
-                {uploadingCover ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                {uploadingCover ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                 Cover
               </label>
             </div>
-            <div className="flex items-end gap-3 px-4 pb-4">
+
+            <div className="relative px-4 pb-5 pt-0">
               <input
                 id="logo-upload"
                 type="file"
@@ -763,26 +811,51 @@ export default function RestaurantProfilePage() {
               />
               <label
                 htmlFor="logo-upload"
-                className="relative z-10 -mt-8 flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-[#F6F1EA] text-[#8A776C] shadow-sm"
+                className="relative z-10 -mt-10 flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-[1.25rem] border-4 border-white bg-[#F6F1EA] text-[#8A776C] shadow-[0_8px_20px_rgba(28,20,16,0.12)]"
+                title="Upload logo"
               >
                 {uploadingLogo ? (
                   <Loader2 className="h-5 w-5 animate-spin text-[#C4622D]" />
                 ) : data.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={data.logoUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <Store className="h-6 w-6" />
+                  <Store className="h-7 w-7" />
                 )}
               </label>
-              <div className="min-w-0 pt-3">
-                <p className="truncate text-sm font-semibold text-[#1C1410]">{data.name || 'Your restaurant'}</p>
-                <p className="truncate text-xs text-[#6B5A50]">{placeLine || 'Logo and cover for your menus'}</p>
+
+              <div className="mt-3 min-w-0">
+                <p className="truncate text-lg font-bold tracking-tight text-[#1C1410]">
+                  {data.name || 'Your restaurant'}
+                </p>
+                <p className="mt-0.5 truncate text-sm text-[#6B5A50]">
+                  {placeLine || 'Logo and cover for your menus'}
+                </p>
+                {addressPreview ? (
+                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#8A776C]">{addressPreview}</p>
+                ) : null}
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-[#F6F1EA] px-3 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A776C]">Currency</p>
+                  <p className="mt-1 text-sm font-bold text-[#1C1410]">{data.currency || '—'}</p>
+                </div>
+                <div className="rounded-xl bg-[#FFF1E8] px-3 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9A4E28]">Tax</p>
+                  <p className="mt-1 text-sm font-bold text-[#1C1410]">
+                    {data.taxName || 'Tax'} {Number(data.taxRate) || 0}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 hidden lg:block">
+                <SaveProfileButton saving={saving} className="w-full" />
               </div>
             </div>
           </section>
-        </div>
 
-        <div className="order-3 min-w-0 space-y-5">
-          <Section title="Bills" text="Currency and tax already apply to guest orders.">
+          <Section eyebrow="Checkout" icon={Receipt} title="Bills" text="Currency and tax already apply to guest orders.">
             <div className="grid gap-4">
               <Field label="Currency">
                 <select
@@ -791,7 +864,9 @@ export default function RestaurantProfilePage() {
                   onChange={(event) => setField('currency', event.target.value)}
                 >
                   {CURRENCIES.map((currency) => (
-                    <option key={currency} value={currency}>{currency}</option>
+                    <option key={currency} value={currency}>
+                      {currency}
+                    </option>
                   ))}
                 </select>
               </Field>
@@ -812,7 +887,9 @@ export default function RestaurantProfilePage() {
                     max="100"
                     step="0.01"
                     value={data.taxRate}
-                    onChange={(event) => setField('taxRate', event.target.value === '' ? 0 : Number(event.target.value))}
+                    onChange={(event) =>
+                      setField('taxRate', event.target.value === '' ? 0 : Number(event.target.value))
+                    }
                   />
                 </Field>
               </div>
@@ -820,7 +897,12 @@ export default function RestaurantProfilePage() {
           </Section>
 
           {india ? (
-            <Section title="Registrations" text="Stored on your account. They are not sent to the public menu.">
+            <Section
+              eyebrow="Compliance"
+              icon={ShieldCheck}
+              title="Registrations"
+              text="Stored on your account. They are not sent to the public menu."
+            >
               <div className="grid gap-4">
                 <Field label="GSTIN">
                   <input
@@ -844,48 +926,69 @@ export default function RestaurantProfilePage() {
               </div>
             </Section>
           ) : null}
-
-        </div>
-        </div>
+        </aside>
       </div>
 
-      <div className="mt-5 flex justify-end">
-        <SaveButton saving={saving} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-[#E7DDD2] bg-[#FFFBF7] px-4 py-3 sm:px-5 lg:hidden">
+        <p className="text-sm text-[#6B5A50]">Done editing?</p>
+        <SaveProfileButton saving={saving} />
       </div>
     </form>
   );
 }
 
-function SaveButton({ saving, className = '' }: { saving: boolean; className?: string }) {
+function SaveProfileButton({
+  saving,
+  className = '',
+}: {
+  saving: boolean;
+  className?: string;
+}) {
   return (
     <button
       type="submit"
       disabled={saving}
-      className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1C1410] px-5 text-sm font-semibold text-white disabled:opacity-70 ${className}`}
+      className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#C4622D] px-4 text-sm font-semibold text-white transition hover:bg-[#A95224] disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
     >
-      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-      Save profile
+      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+      {saving ? 'Saving…' : 'Save profile'}
     </button>
   );
 }
 
 function Section({
+  eyebrow,
+  icon: Icon,
   title,
   text,
   action,
   children,
 }: {
+  eyebrow?: string;
+  icon?: typeof Store;
   title: string;
   text?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E7DDD2] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[#1C1410]">{title}</h2>
-          {text ? <p className="mt-1 text-sm leading-6 text-[#6B5A50]">{text}</p> : null}
+    <section className="rounded-[1.5rem] border border-[#E7DDD2] bg-white p-4 shadow-[0_8px_24px_rgba(28,20,16,0.03)] sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon ? (
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1E8] text-[#C4622D]">
+              <Icon className="h-4 w-4" />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            {eyebrow ? (
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A4E28]">{eyebrow}</p>
+            ) : null}
+            <h2 className={`text-base font-bold tracking-tight text-[#1C1410] ${eyebrow ? 'mt-0.5' : ''}`}>
+              {title}
+            </h2>
+            {text ? <p className="mt-1 text-sm leading-6 text-[#6B5A50]">{text}</p> : null}
+          </div>
         </div>
         {action}
       </div>

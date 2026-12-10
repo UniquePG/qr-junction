@@ -7,7 +7,6 @@ import {
   Ban,
   ChevronRight,
   Eye,
-  Filter,
   Loader2,
   MousePointerClick,
   ShoppingBag,
@@ -23,6 +22,7 @@ import DataTable, {
   type DataTableColumn,
   type DataTableSortState,
 } from "@/components/ui/DataTable";
+import SuiteTabs from "@/components/ui/SuiteTabs";
 
 type ReportRow = {
   sourceItemId: number;
@@ -172,7 +172,8 @@ export default function SuggestionsReportPage() {
         id: "source",
         header: "Source dish",
         sortable: true,
-        minWidth: 200,
+        width: 180,
+        minWidth: 180,
         sticky: "left",
         cell: (row) => (
           <DataTableMediaCell
@@ -185,7 +186,8 @@ export default function SuggestionsReportPage() {
         id: "suggested",
         header: "Suggested",
         sortable: true,
-        minWidth: 210,
+        width: 180,
+        minWidth: 180,
         cell: (row) => (
           <DataTableMediaCell
             title={row.suggestedItem?.name || `#${row.suggestedItemId}`}
@@ -200,15 +202,17 @@ export default function SuggestionsReportPage() {
         id: "type",
         header: "Type",
         sortable: true,
-        minWidth: 110,
+        width: 85,
+        minWidth: 85,
         cell: (row) => <TypePill source={row.pairSource} blacklisted={row.blacklisted} />,
       },
       {
         id: "impressions",
         header: "Shown",
         sortable: true,
-        align: "right",
-        minWidth: 90,
+        align: "center",
+        width: 80,
+        minWidth: 80,
         className: "tabular-nums font-semibold text-[#1C1410]",
         accessor: "impressions",
       },
@@ -216,8 +220,9 @@ export default function SuggestionsReportPage() {
         id: "adds",
         header: "Added",
         sortable: true,
-        align: "right",
-        minWidth: 90,
+        align: "center",
+        width: 80,
+        minWidth: 80,
         className: "tabular-nums font-semibold text-[#1C1410]",
         accessor: "adds",
       },
@@ -226,7 +231,7 @@ export default function SuggestionsReportPage() {
         header: "CTR",
         sortable: true,
         align: "center",
-        minWidth: 90,
+        minWidth: 30,
         cell: (row) => (
           <span className="inline-flex rounded-full bg-[#F6F1EA] px-2 py-0.5 text-xs font-bold tabular-nums text-[#1C1410]">
             {Math.round(row.ctr * 100)}%
@@ -236,8 +241,9 @@ export default function SuggestionsReportPage() {
       {
         id: "action",
         header: "Action",
-        align: "right",
-        minWidth: 130,
+        align: "center",
+        width: 100,
+        minWidth: 100,
         cell: (row) => {
           const key = `${row.sourceItemId}:${row.suggestedItemId}`;
           if (row.blacklisted) {
@@ -308,7 +314,7 @@ export default function SuggestionsReportPage() {
     : "Default sort";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-5 px-2 py-6 sm:px-2">
       <section className="relative overflow-hidden rounded-[1.5rem] border border-[#EAD9C8] bg-gradient-to-br from-[#FFFCF8] via-[#FFF7F0] to-[#F3E6D8] px-5 py-5 sm:px-6">
         <div
           aria-hidden
@@ -325,22 +331,17 @@ export default function SuggestionsReportPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-2xl border border-[#E8D5C4] bg-white/90 p-1 shadow-sm">
-              {[7, 30, 90].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => changeDays(value)}
-                  className={`h-9 cursor-pointer rounded-xl px-3 text-sm font-semibold transition ${
-                    days === value
-                      ? "bg-[#1C1410] text-[#FFF8F1] shadow-sm"
-                      : "text-[#6B5A50] hover:bg-[#F6F1EA]"
-                  }`}
-                >
-                  {value}d
-                </button>
-              ))}
-            </div>
+            <SuiteTabs
+              aria-label="Suggestion period"
+              size="sm"
+              value={String(days)}
+              onChange={(value) => changeDays(Number(value))}
+              items={[
+                { id: "7", label: "7d" },
+                { id: "30", label: "30d" },
+                { id: "90", label: "90d" },
+              ]}
+            />
             <Link
               href="/dashboard/restaurant/menu"
               className="inline-flex h-11 items-center gap-1.5 rounded-2xl border border-[#E8D5C4] bg-white px-4 text-sm font-semibold text-[#1C1410] no-underline shadow-sm transition hover:border-[#E0B896]"
@@ -377,88 +378,6 @@ export default function SuggestionsReportPage() {
         })}
       </div>
 
-      <section className="rounded-[1.5rem] border border-[#E7DDD2] bg-white p-4 shadow-[0_4px_16px_rgba(28,20,16,0.04)] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F3E5DA] text-[#9A4E28]">
-              <Filter className="h-3.5 w-3.5" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[#1C1410]">Filter pairings</p>
-              <p className="text-[11px] text-[#6B5A50]">
-                Pick a source dish, a suggested dish, or both
-              </p>
-            </div>
-          </div>
-          {hasFilters ? (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 text-xs font-semibold text-[#6B5A50] hover:border-[#E0B896]"
-            >
-              <X className="h-3.5 w-3.5" />
-              Clear filters
-            </button>
-          ) : null}
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SearchableSelect
-            label="Source dish"
-            showLabel
-            value={sourceItemId ? String(sourceItemId) : ""}
-            onChange={(value) => {
-              setSourceItemId(value ? Number(value) : null);
-              setPage(1);
-            }}
-            placeholder="All source dishes"
-            searchPlaceholder="Search source dish…"
-            emptyText="No source dishes in this period"
-            className="w-full"
-            options={[
-              { value: "", label: "All source dishes" },
-              ...sourceOptions.map((item) => ({
-                value: String(item.id),
-                label: item.name,
-              })),
-            ]}
-          />
-          <SearchableSelect
-            label="Suggested dish"
-            showLabel
-            value={suggestedItemId ? String(suggestedItemId) : ""}
-            onChange={(value) => {
-              setSuggestedItemId(value ? Number(value) : null);
-              setPage(1);
-            }}
-            placeholder="All suggested dishes"
-            searchPlaceholder="Search suggested dish…"
-            emptyText="No suggested dishes in this period"
-            className="w-full"
-            options={[
-              { value: "", label: "All suggested dishes" },
-              ...suggestedOptions.map((item) => ({
-                value: String(item.id),
-                label: item.name,
-              })),
-            ]}
-          />
-        </div>
-
-        {hasFilters ? (
-          <p className="mt-3 text-xs text-[#6B5A50]">
-            Showing pairings
-            {sourceItemId
-              ? ` from “${sourceOptions.find((item) => item.id === sourceItemId)?.name || "source"}”`
-              : ""}
-            {suggestedItemId
-              ? ` that suggest “${suggestedOptions.find((item) => item.id === suggestedItemId)?.name || "item"}”`
-              : ""}
-            .
-          </p>
-        ) : null}
-      </section>
-
       <DataTable
         columns={columns}
         data={rows}
@@ -466,8 +385,81 @@ export default function SuggestionsReportPage() {
         title="Pairing performance"
         description={
           hasFilters
-            ? `Filtered results · ${sortLabel}`
+            ? `Filtered · ${sortLabel}`
             : sortLabel
+        }
+        toolbar={
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <SearchableSelect
+                label="Source dish"
+                showLabel
+                value={sourceItemId ? String(sourceItemId) : ""}
+                onChange={(value) => {
+                  setSourceItemId(value ? Number(value) : null);
+                  setPage(1);
+                }}
+                placeholder="All source dishes"
+                searchPlaceholder="Search source dish…"
+                emptyText="No source dishes in this period"
+                className="w-full"
+                options={[
+                  { value: "", label: "All source dishes" },
+                  ...sourceOptions.map((item) => ({
+                    value: String(item.id),
+                    label: item.name,
+                  })),
+                ]}
+              />
+              <SearchableSelect
+                label="Suggested dish"
+                showLabel
+                value={suggestedItemId ? String(suggestedItemId) : ""}
+                onChange={(value) => {
+                  setSuggestedItemId(value ? Number(value) : null);
+                  setPage(1);
+                }}
+                placeholder="All suggested dishes"
+                searchPlaceholder="Search suggested dish…"
+                emptyText="No suggested dishes in this period"
+                className="w-full"
+                options={[
+                  { value: "", label: "All suggested dishes" },
+                  ...suggestedOptions.map((item) => ({
+                    value: String(item.id),
+                    label: item.name,
+                  })),
+                ]}
+              />
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={!hasFilters}
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#E8D5C4] bg-[#FFFBF7] px-3 text-xs font-semibold text-[#6B5A50] transition hover:border-[#E0B896] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:shrink-0"
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            </div>
+            {hasFilters ? (
+              <p className="text-[11px] leading-relaxed text-[#6B5A50]">
+                Showing pairings
+                {sourceItemId
+                  ? ` from “${sourceOptions.find((item) => item.id === sourceItemId)?.name || "source"}”`
+                  : ""}
+                {suggestedItemId
+                  ? ` that suggest “${
+                      suggestedOptions.find((item) => item.id === suggestedItemId)?.name || "item"
+                    }”`
+                  : ""}
+                .
+              </p>
+            ) : (
+              <p className="text-[11px] text-[#8A776C]">
+                Filter by source dish, suggested dish, or both
+              </p>
+            )}
+          </div>
         }
         sorting="server"
         sort={sort}

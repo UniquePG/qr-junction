@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/components/AuthContext";
 import { money, type FloorOverview } from "@/components/restaurant/FloorCharts";
+import SuiteTabs from "@/components/ui/SuiteTabs";
 import { restaurantService } from "@/lib/api";
 import { restaurantKeys } from "@/lib/restaurant/queryKeys";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -374,36 +375,23 @@ export default function RestaurantHomePage() {
                 <Loader2 className="h-3 w-3 animate-spin text-[#C4622D]" aria-label="Updating" />
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E8D5C4] bg-white p-1.5 shadow-sm">
-              {RANGES.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => {
-                    const [start, end] = rangeDates(item.key);
-                    apply(item.key, start, end);
-                  }}
-                  className={`h-9 rounded-xl px-3 text-xs font-semibold transition ${
-                    range === item.key
-                      ? "bg-[#1C1410] text-[#FFF8F1] shadow-sm"
-                      : "text-[#6B5A50] hover:bg-[#F6F1EA]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setRange("custom")}
-                className={`h-9 rounded-xl px-3 text-xs font-semibold transition ${
-                  range === "custom"
-                    ? "bg-[#1C1410] text-[#FFF8F1] shadow-sm"
-                    : "text-[#6B5A50] hover:bg-[#F6F1EA]"
-                }`}
-              >
-                Custom
-              </button>
-            </div>
+            <SuiteTabs
+              aria-label="Overview period"
+              size="sm"
+              value={range}
+              onChange={(key) => {
+                if (key === "custom") {
+                  setRange("custom");
+                  return;
+                }
+                const [start, end] = rangeDates(key);
+                apply(key, start, end);
+              }}
+              items={[
+                ...RANGES.map((item) => ({ id: item.key as RangeKey, label: item.label })),
+                { id: "custom" as RangeKey, label: "Custom" },
+              ]}
+            />
             {range === "custom" ? (
               <form
                 className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"

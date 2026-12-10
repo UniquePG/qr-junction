@@ -654,11 +654,13 @@ export default function RestaurantOffersPage() {
         id: "title",
         header: "Offer",
         sortable: true,
-        minWidth: 240,
+        width: 160,
+        minWidth: 160,
+        
         sticky: "left",
         sortValue: (row) => row.title,
         cell: (row) => (
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-full overflow-hidden">
             <p className="truncate text-sm font-semibold text-[#1C1410]">{row.title}</p>
             {row.subtitle ? (
               <p className="mt-0.5 truncate text-xs text-[#6B5A50]">{row.subtitle}</p>
@@ -672,7 +674,8 @@ export default function RestaurantOffersPage() {
         id: "type",
         header: "Type",
         sortable: true,
-        minWidth: 120,
+        width: 110,
+        minWidth: 110,
         sortValue: (row) => row.type,
         cell: (row) => (
           <DataTableBadge tone="neutral">{row.type.replaceAll("_", " ")}</DataTableBadge>
@@ -682,7 +685,8 @@ export default function RestaurantOffersPage() {
         id: "status",
         header: "Status",
         sortable: true,
-        minWidth: 110,
+        width: 100,
+        minWidth: 100,
         sortValue: (row) => row.status,
         cell: (row) => (
           <DataTableBadge
@@ -697,19 +701,33 @@ export default function RestaurantOffersPage() {
         header: "Priority",
         sortable: true,
         align: "right",
-        minWidth: 90,
+        width: 100,
+        minWidth: 100,
         accessor: "priority",
         className: "tabular-nums font-semibold text-[#1C1410]",
       },
       {
         id: "schedule",
         header: "Schedule",
-        minWidth: 160,
+        width: 140,
+        minWidth: 140,
         cell: (row) => {
           const window = row.schedule?.windows?.[0];
-          if (window) return <span className="text-xs text-[#6B5A50]">{window.start}–{window.end}</span>;
-          if (row.endsAt) return <span className="text-xs text-[#6B5A50]">Ends {formatWhen(row.endsAt)}</span>;
-          if (row.startsAt) return <span className="text-xs text-[#6B5A50]">Starts {formatWhen(row.startsAt)}</span>;
+          if (window) {
+            return (
+              <span className="block truncate text-xs text-[#6B5A50]">
+                {window.start}–{window.end}
+              </span>
+            );
+          }
+          if (row.endsAt) {
+            return <span className="block truncate text-xs text-[#6B5A50]">Ends {formatWhen(row.endsAt)}</span>;
+          }
+          if (row.startsAt) {
+            return (
+              <span className="block truncate text-xs text-[#6B5A50]">Starts {formatWhen(row.startsAt)}</span>
+            );
+          }
           return <span className="text-xs text-[#8A776C]">Always on</span>;
         },
       },
@@ -717,54 +735,69 @@ export default function RestaurantOffersPage() {
         id: "actions",
         header: "Actions",
         align: "right",
-        minWidth: 280,
-        cell: (row) => (
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => openView(row)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410]"
-            >
-              <Eye className="h-3.5 w-3.5" /> View
-            </button>
-            <button
-              type="button"
-              disabled={!entitled}
-              onClick={() => openEdit(row)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-50"
-            >
-              <Pencil className="h-3.5 w-3.5" /> Edit
-            </button>
-            {row.status === "ACTIVE" ? (
+        width: 168,
+        minWidth: 168,
+        // sticky: "right",
+        cell: (row) => {
+          const iconBtn =
+            "inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E7DDD2] bg-white text-[#1C1410] transition hover:bg-[#F6F1EA] disabled:cursor-not-allowed disabled:opacity-50";
+          return (
+            <div className="inline-flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => openView(row)}
+                aria-label={`View ${row.title}`}
+                title="View"
+                className={iconBtn}
+              >
+                <Eye className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={!entitled}
+                onClick={() => openEdit(row)}
+                aria-label={`Edit ${row.title}`}
+                title="Edit"
+                className={iconBtn}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+              {row.status === "ACTIVE" ? (
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  onClick={() => void setStatus(row, "PAUSED")}
+                  aria-label={`Pause ${row.title}`}
+                  title="Pause"
+                  className={iconBtn}
+                >
+                  <Pause className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyId === row.id}
+                  onClick={() => void setStatus(row, "ACTIVE")}
+                  aria-label={`Go live ${row.title}`}
+                  title="Go live"
+                  className={iconBtn}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busyId === row.id}
-                onClick={() => void setStatus(row, "PAUSED")}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-60"
+                onClick={() => void removeOffer(row)}
+                aria-label={`Delete ${row.title}`}
+                title="Delete"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-red-100 bg-red-50 text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Pause className="h-3.5 w-3.5" /> Pause
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busyId === row.id}
-                onClick={() => void setStatus(row, "ACTIVE")}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7DDD2] px-3 py-1.5 text-xs font-semibold text-[#1C1410] disabled:opacity-60"
-              >
-                <Play className="h-3.5 w-3.5" /> Go live
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busyId === row.id}
-              onClick={() => void removeOffer(row)}
-              aria-label={`Delete ${row.title}`}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-100 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ),
+            </div>
+          );
+        },
       },
     ],
     // Action handlers close over current page state.
@@ -781,7 +814,7 @@ export default function RestaurantOffersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-4 px-2 py-4 sm:px-2">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C4622D]">Promotions</p>
@@ -827,7 +860,7 @@ export default function RestaurantOffersPage() {
           onChange: setOfferSearch,
           placeholder: "Search offers…",
         }}
-        minTableWidth={900}
+        minTableWidth={760}
         emptyTitle={offers.length === 0 ? "No offers yet" : "No offers match your search"}
         emptyDescription={
           offers.length === 0

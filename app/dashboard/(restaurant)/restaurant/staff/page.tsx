@@ -5,6 +5,7 @@ import DataTable, {
   DataTableBadge,
   type DataTableColumn,
 } from "@/components/ui/DataTable";
+import SuiteTabs from "@/components/ui/SuiteTabs";
 import { restaurantService } from "@/lib/api";
 import { hasPermission, type StaffPermissionKey } from "@/lib/restaurant/staff/permissions";
 import { toast } from "@/lib/toast";
@@ -303,7 +304,7 @@ export default function RestaurantStaffPage() {
         id: "member",
         header: "Member",
         sortable: true,
-        minWidth: 220,
+        minWidth: 200,
         sticky: "left",
         sortValue: (row) => row.displayName,
         cell: (row) => (
@@ -320,7 +321,7 @@ export default function RestaurantStaffPage() {
         id: "role",
         header: "Role",
         sortable: true,
-        minWidth: 140,
+        minWidth: 80,
         sortValue: (row) => row.role.name,
         cell: (row) => {
           const role = roles.find((r) => r.id === row.role.id);
@@ -340,7 +341,7 @@ export default function RestaurantStaffPage() {
         id: "phone",
         header: "Phone",
         sortable: true,
-        minWidth: 120,
+        minWidth: 80,
         sortValue: (row) => row.phone || "",
         accessor: (row) => row.phone || "—",
       },
@@ -348,7 +349,7 @@ export default function RestaurantStaffPage() {
         id: "joined",
         header: "Joined",
         sortable: true,
-        minWidth: 120,
+        minWidth: 100,
         sortValue: (row) => row.joinedAt || row.createdAt || "",
         cell: (row) => formatDate(row.joinedAt || row.createdAt),
       },
@@ -356,7 +357,7 @@ export default function RestaurantStaffPage() {
         id: "status",
         header: "Status",
         sortable: true,
-        minWidth: 110,
+        minWidth: 50,
         sortValue: (row) => row.status,
         cell: (row) => <StatusPill status={row.status} />,
       },
@@ -366,8 +367,9 @@ export default function RestaurantStaffPage() {
       cols.push({
         id: "actions",
         header: "Actions",
-        align: "right",
-        minWidth: 160,
+        align: "center",
+        
+        minWidth: 60,
         cell: (row) =>
           canTouch(row) ? (
             <div className="flex items-center justify-end gap-1">
@@ -472,18 +474,17 @@ export default function RestaurantStaffPage() {
           placeholder="Search name, email, phone or role…"
           className={`${inputCls} h-10 min-w-[220px] flex-1 sm:max-w-sm`}
         />
-        <div className="flex rounded-xl border border-[#E7DDD2] bg-white p-0.5">
-          {(["ALL", "ACTIVE", "DISABLED"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setStatusFilter(value)}
-              className={`h-9 cursor-pointer rounded-[10px] border-none px-3 text-xs font-semibold ${statusFilter === value ? "bg-[#1C1410] text-white" : "bg-transparent text-[#6B5A50]"}`}
-            >
-              {value === "ALL" ? "All" : value === "ACTIVE" ? "Active" : "Disabled"}
-            </button>
-          ))}
-        </div>
+        <SuiteTabs
+          aria-label="Staff status"
+          size="sm"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          items={[
+            { id: "ALL", label: "All" },
+            { id: "ACTIVE", label: "Active" },
+            { id: "DISABLED", label: "Disabled" },
+          ]}
+        />
         <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="h-10 rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm text-[#1C1410]" aria-label="Filter by role">
           <option value="ALL">All roles</option>
           {roles.map((role) => (
