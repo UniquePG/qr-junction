@@ -74,9 +74,61 @@ async function syncFreeRestaurantBootstrapLimits() {
   }
 }
 
+/** Upsert one catalog feature + its plan limits so new keys appear in Admin → Plans without a full reseed. */
+async function syncCatalogFeature(key: string) {
+  const feature = FEATURES.find((item) => item.key === key);
+  if (!feature) return;
+
+  await prisma.featureDefinition.upsert({
+    where: { key: feature.key },
+    update: {
+      suite: feature.suite,
+      kind: feature.kind,
+      label: feature.label,
+      shipped: feature.shipped,
+      early: feature.early,
+      sortOrder: feature.sortOrder,
+    },
+    create: {
+      key: feature.key,
+      suite: feature.suite,
+      kind: feature.kind,
+      label: feature.label,
+      shipped: feature.shipped,
+      early: feature.early,
+      sortOrder: feature.sortOrder,
+    },
+  });
+
+  for (const planSeed of PLAN_SEEDS) {
+    const plan = await prisma.plan.findUnique({ where: { code: planSeed.code } });
+    if (!plan) continue;
+    const limit = feature.limits[planSeed.code as PlanCode];
+    await prisma.planLimit.upsert({
+      where: { planId_featureKey: { planId: plan.id, featureKey: key } },
+      update: {
+        enabled: limit.enabled,
+        quota: limit.quota,
+        allowlist: limit.allowlist as Prisma.InputJsonValue,
+        ...(limit.config ? { config: limit.config as Prisma.InputJsonValue } : {}),
+      },
+      create: {
+        planId: plan.id,
+        featureKey: key,
+        enabled: limit.enabled,
+        quota: limit.quota,
+        allowlist: limit.allowlist as Prisma.InputJsonValue,
+        ...(limit.config ? { config: limit.config as Prisma.InputJsonValue } : {}),
+      },
+    });
+  }
+}
+
 async function writeCatalog() {
   if (await catalogLooksSeeded()) {
     await syncFreeRestaurantBootstrapLimits();
+    // Keep home delivery visible/editable on Admin → Plans after catalog adds.
+    await syncCatalogFeature("restaurant.delivery");
     return;
   }
 

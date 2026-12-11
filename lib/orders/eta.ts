@@ -31,6 +31,8 @@ export function stageWindowMinutes(status: string, prepMinutes = 12) {
       return prep;
     case "READY":
       return 5;
+    case "OUT_FOR_DELIVERY":
+      return Math.max(10, Math.round(prep * 0.8));
     default:
       return 5;
   }

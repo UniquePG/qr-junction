@@ -19,10 +19,12 @@ export type LiveOrder = {
   publicId: string;
   publicToken: string;
   status: string;
+  channel?: "DINE_IN" | "DELIVERY";
   tableNumber: string | null;
   customerName?: string | null;
   subtotal: number;
   tax: number;
+  deliveryFee?: number;
   total: number;
   currency: string;
   taxName: string;
@@ -30,6 +32,7 @@ export type LiveOrder = {
   rejectReason: string | null;
   expectedReadyAt: string | null;
   paidAt?: string | null;
+  payment?: string | null;
   digitalBillEnabled?: boolean;
   items: Array<{
     orderItemId?: number;
@@ -65,6 +68,36 @@ type Quote = {
   currency: string;
   taxName: string;
   taxRate: number;
+  deliveryFee?: number;
+  payment?: string | null;
+};
+
+export type DeliveryAddressDraft = {
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  district: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  deliveryNotes: string;
+};
+
+export type DeliveryPricing = {
+  minOrderAmount: number | null;
+  deliveryFee: number | null;
+  freeDeliveryAbove: number | null;
+};
+
+const EMPTY_DELIVERY: DeliveryAddressDraft = {
+  addressLine1: "",
+  addressLine2: "",
+  city: "",
+  district: "",
+  state: "",
+  postalCode: "",
+  country: "India",
+  deliveryNotes: "",
 };
 
 type PlateApi = {
@@ -90,12 +123,16 @@ type PlateApi = {
   sending: boolean;
   currencySymbol: string;
   tableNumber: string | null;
+  channel: "DINE_IN" | "DELIVERY";
+  deliveryPricing: DeliveryPricing | null;
   customer: { name: string; phone: string };
+  delivery: DeliveryAddressDraft;
   note: string;
   hasSavedIdentity: boolean;
   editingIdentity: boolean;
   identityLocked: boolean;
   setCustomer: (next: { name: string; phone: string }) => void;
+  setDelivery: (next: DeliveryAddressDraft) => void;
   setNote: (next: string) => void;
   editIdentity: () => void;
   saveIdentity: () => void;
@@ -172,6 +209,8 @@ export function PlateProvider({
   menuId,
   tableNumber,
   tableCode = null,
+  channel = "DINE_IN",
+  deliveryPricing = null,
   currencySymbol,
   onOpenItem,
   chrome = "default",
@@ -183,6 +222,8 @@ export function PlateProvider({
   menuId: number;
   tableNumber: string | null;
   tableCode?: string | null;
+  channel?: "DINE_IN" | "DELIVERY";
+  deliveryPricing?: DeliveryPricing | null;
   currencySymbol: string;
   onOpenItem: (item: MenuItem) => void;
   chrome?: "default" | "none";
@@ -194,6 +235,7 @@ export function PlateProvider({
   const [customer, setCustomer] = useState({ name: "", phone: "" });
   const [savedCustomer, setSavedCustomer] = useState({ name: "", phone: "" });
   const [editingIdentity, setEditingIdentity] = useState(false);
+  const [delivery, setDelivery] = useState<DeliveryAddressDraft>(EMPTY_DELIVERY);
   const [note, setNote] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState("");
@@ -274,6 +316,8 @@ export function PlateProvider({
         quoteOnly: true,
         restaurantId,
         menuId,
+        channel,
+        delivery: channel === "DELIVERY" ? delivery : undefined,
         items: lines.map((line) => ({
           menuItemId: line.item.id,
           variantLabel: line.variantLabel,
@@ -283,12 +327,13 @@ export function PlateProvider({
     });
     const data = await response.json();
     if (!response.ok) {
-      setQuote(null);
+      // Keep priced quote when present (e.g. MIN_ORDER) so fee/totals still show.
+      setQuote(data.quote || null);
       setQuoteError(data.message || data.error || "This plate needs a look.");
       return;
     }
     setQuote(data.quote);
-  }, [lines, menuId, restaurantId]);
+  }, [channel, delivery, lines, menuId, restaurantId]);
 
   const openCart = useCallback(() => {
     setSendKey(newIdempotencyKey());
@@ -345,11 +390,13 @@ export function PlateProvider({
         body: JSON.stringify({
           restaurantId,
           menuId,
-          tableCode,
+          channel,
+          tableCode: channel === "DINE_IN" ? tableCode : null,
           customerName: customer.name,
           customerPhone: customer.phone,
           note,
           idempotencyKey: sendKey,
+          delivery: channel === "DELIVERY" ? delivery : undefined,
           items: lines.map((line) => ({
             menuItemId: line.item.id,
             variantLabel: line.variantLabel,
@@ -371,10 +418,15 @@ export function PlateProvider({
     } finally {
       setSending(false);
     }
-  }, [customer, lines, menuId, note, refreshQuote, remember, restaurantId, sendKey, tableCode]);
+  }, [channel, customer, delivery, lines, menuId, note, refreshQuote, remember, restaurantId, sendKey, tableCode]);
 
   const watchKey = liveOrders
-    .filter((order) => order.status !== "REJECTED" && !(order.status === "SERVED" && order.paidAt))
+    .filter(
+      (order) =>
+        order.status !== "REJECTED" &&
+        order.status !== "DELIVERED" &&
+        !(order.status === "SERVED" && order.paidAt),
+    )
     .map((order) => order.publicToken)
     .join("|");
 
@@ -396,7 +448,9 @@ export function PlateProvider({
     setTrackerOpen(true);
   }, []);
 
-  const identityLocked = liveOrders.some((order) => !["SERVED", "REJECTED"].includes(order.status));
+  const identityLocked = liveOrders.some(
+    (order) => !["SERVED", "DELIVERED", "REJECTED"].includes(order.status),
+  );
 
   const closeCart = useCallback(() => {
     if (sending) return;
@@ -449,12 +503,16 @@ export function PlateProvider({
     sending,
     currencySymbol,
     tableNumber,
+    channel,
+    deliveryPricing,
     customer,
+    delivery,
     note,
     hasSavedIdentity: identityComplete(savedCustomer),
     editingIdentity: editingIdentity && identityComplete(savedCustomer),
     identityLocked,
     setCustomer,
+    setDelivery,
     setNote,
     editIdentity,
     saveIdentity,
@@ -464,11 +522,14 @@ export function PlateProvider({
     add,
     cancelIdentity,
     cartOpen,
+    channel,
     closeCart,
     closeTracker,
     count,
     currencySymbol,
     customer,
+    delivery,
+    deliveryPricing,
     editIdentity,
     editingIdentity,
     enabled,
@@ -508,7 +569,9 @@ export function PlateProvider({
           sending={sending}
           currencySymbol={currencySymbol}
           tableNumber={tableNumber}
+          channel={channel}
           customer={customer}
+          delivery={delivery}
           note={note}
           hasSavedIdentity={identityComplete(savedCustomer)}
           editingIdentity={editingIdentity && identityComplete(savedCustomer)}
@@ -523,6 +586,7 @@ export function PlateProvider({
           onCloseTracker={closeTracker}
           onQuantity={(line, next) => setQuantity(line.item, line.variantLabel, next)}
           onCustomer={setCustomer}
+          onDelivery={setDelivery}
           onNote={setNote}
           onEditIdentity={editIdentity}
           onSaveIdentity={saveIdentity}

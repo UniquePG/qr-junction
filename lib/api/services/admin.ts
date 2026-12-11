@@ -111,6 +111,15 @@ export const adminService = {
     });
   },
 
+  setDelivery<T = any>(id: string | number, deliveryEnabled: boolean) {
+    return apiData<T>({
+      method: "PATCH",
+      url: endpoints.admin.restaurant(id),
+      data: { deliveryEnabled },
+      requireAuth: true,
+    });
+  },
+
   setCallWaiter<T = any>(id: string | number, callWaiterEnabled: boolean) {
     return apiData<T>({
       method: "PATCH",

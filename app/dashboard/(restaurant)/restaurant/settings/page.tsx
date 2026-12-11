@@ -4,7 +4,7 @@ import ChangePasswordForm from "@/components/auth/ChangePasswordForm";
 import MenuLanguagesPanel from "@/components/restaurant/MenuLanguagesPanel";
 import { useOrderAlerts } from "@/components/orders/OrderAlerts";
 import { restaurantService } from "@/lib/api";
-import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Sparkles, Star, Volume2 } from "lucide-react";
+import { ConciergeBell, FileText, KeyRound, Languages, Loader2, ShoppingBag, Sparkles, Star, Truck, Volume2 } from "lucide-react";
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
@@ -335,6 +335,21 @@ export default function RestaurantSettingsPage() {
           <ShoppingBag className="h-4 w-4 text-[#C4622D]" />
           <h2 className="text-sm font-semibold text-[#1C1410]">Live ordering</h2>
         </div>
+        <Link
+          href="/dashboard/restaurant/delivery"
+          className="flex items-start justify-between gap-4 rounded-2xl border border-[#E7DDD2] bg-white px-4 py-4 text-left no-underline transition hover:border-[#C4622D]/40"
+        >
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C1410]">
+              <Truck className="h-4 w-4 text-[#C4622D]" />
+              Home delivery
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[#6B5A50]">
+              Separate QR, fees, service area, and open/close — does not change dine-in table orders.
+            </p>
+          </div>
+          <span className="shrink-0 text-sm font-semibold text-[#C4622D]">Open</span>
+        </Link>
         <FeatureCard
           title="Accept orders from menu"
           description="When off, guests can browse the menu but cannot add dishes or send plates. Use this on off days or when the kitchen is closed."

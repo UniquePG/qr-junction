@@ -23,6 +23,14 @@ const LINES: Record<string, string[]> = {
     "{dish} table pe aa gaya 😋 Ab bites, not refreshes.",
     "Served. Kitchen ka kaam khatam, aapka shuru 🫶",
   ],
+  OUT_FOR_DELIVERY: [
+    "{dish} is on the road to you 🛵 Keep an eye on the door.",
+    "Out for delivery. Cash ready — COD only this round 💵",
+  ],
+  DELIVERED: [
+    "{dish} delivered. Pay cash on delivery and dig in 🫶",
+    "At your door. Kitchen ka kaam khatam — aapka shuru 😋",
+  ],
   REJECTED: [
     "Is baar kitchen nahi le paayi 🙏 {reason}",
     "Plate wapas aa gayi. {reason} 😔",

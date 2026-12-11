@@ -69,7 +69,10 @@ export async function GET(
     const referer = request.headers.get('referer') || request.headers.get('referrer') || null;
 
     // 6. Log the scan unless this plan's monthly cap is already used. The guest still continues.
-    const bucket = qrCode.type === 'RESTAURANT_MENU' ? 'restaurant' : 'platform';
+    const bucket =
+      qrCode.type === 'RESTAURANT_MENU' || qrCode.type === 'RESTAURANT_DELIVERY'
+        ? 'restaurant'
+        : 'platform';
     let track = true;
     try {
       track = await reserveScan(qrCode.userId, bucket);
@@ -232,6 +235,21 @@ export async function GET(
 
       const tableCode = table ? encryptTableCode({ tableId: table.id, restaurantId: restaurant.id }) : null;
       redirectUrl = menuPath({ name: restaurant.name, menuId, tableCode });
+    } else if (qrCode.type === 'RESTAURANT_DELIVERY') {
+      const restaurantId = Number(dest.restaurantId || qrCode.restaurantId);
+      const channel =
+        (await prisma.restaurantDeliveryChannel.findUnique({
+          where: { restaurantId },
+          select: { shareSlug: true, menuId: true, enabled: true },
+        })) || null;
+      const shareSlug =
+        (typeof dest.shareSlug === 'string' && dest.shareSlug) ||
+        channel?.shareSlug ||
+        null;
+      if (!shareSlug) {
+        return new NextResponse('Delivery ordering is not set up yet', { status: 404 });
+      }
+      redirectUrl = `/order/${shareSlug}`;
     } else {
       // Fallback
       redirectUrl = dest.url || '/';

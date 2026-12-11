@@ -37,6 +37,8 @@ import { PlateProvider } from '@/components/menu/ordering/PlateContext';
 import { MenuReviewProvider, useMenuReview } from '@/components/menu/reviews/ReviewModal';
 import { DishRatingBadge } from '@/components/menu/reviews/DishRatingBadge';
 import { PlateOrderStrip } from '@/components/menu/ordering/PlateChrome';
+import { DeliveryMenuBanner } from '@/components/menu/ordering/DeliveryIncentiveStrip';
+import { type DeliveryHoursView } from '@/components/menu/ordering/DeliveryHoursStrip';
 import { MenuPlaceDetails } from '@/components/menu/PlaceDetails';
 import { OfferProvider } from '@/components/menu/offers/OfferContext';
 import { CollectionStrip, OfferRail } from '@/components/menu/offers/OfferRail';
@@ -258,6 +260,13 @@ interface CustomerMenuViewProps {
   layoutPreview?: string | null;
   locales?: GuestLocaleOption[];
   offers?: GuestOfferView | null;
+  channel?: "DINE_IN" | "DELIVERY";
+  deliveryPricing?: {
+    minOrderAmount: number | null;
+    deliveryFee: number | null;
+    freeDeliveryAbove: number | null;
+  } | null;
+  deliverySchedule?: DeliveryHoursView | null;
 }
 
 function RateExperienceButton({ compact = false }: { compact?: boolean }) {
@@ -296,6 +305,9 @@ export default function CustomerMenuView(props: CustomerMenuViewProps) {
         tableCode={props.tableCode ?? null}
         layoutPreview={props.layoutPreview}
         offers={props.offers}
+        channel={props.channel || "DINE_IN"}
+        deliveryPricing={props.deliveryPricing ?? null}
+        deliverySchedule={props.deliverySchedule ?? null}
       />
     </MenuLocaleProvider>
   );
@@ -306,11 +318,21 @@ function CustomerMenuViewInner({
   tableCode,
   layoutPreview,
   offers,
+  channel,
+  deliveryPricing,
+  deliverySchedule,
 }: {
   tableNumber: string | null;
   tableCode: string | null;
   layoutPreview?: string | null;
   offers?: GuestOfferView | null;
+  channel: "DINE_IN" | "DELIVERY";
+  deliveryPricing: {
+    minOrderAmount: number | null;
+    deliveryFee: number | null;
+    freeDeliveryAbove: number | null;
+  } | null;
+  deliverySchedule: DeliveryHoursView | null;
 }) {
   const { restaurant, menu, t, tagLabel, locales, locale, setLocale } = useMenuLocale();
   const [search, setSearch] = useState('');
@@ -501,7 +523,9 @@ function CustomerMenuViewInner({
       menuId={menu.id}
       tableCode={tableCode}
       itemReviews={Boolean(restaurant.itemReviewsEnabled) && !layoutPreview}
-      overallReviews={Boolean(restaurant.overallReviewsEnabled) && !layoutPreview}
+      overallReviews={
+        channel !== "DELIVERY" && Boolean(restaurant.overallReviewsEnabled) && !layoutPreview
+      }
       aiSuggestions={Boolean(restaurant.aiSuggestions)}
       language={restaurant.reviewSuggestionLanguage || locale}
     >
@@ -510,8 +534,10 @@ function CustomerMenuViewInner({
       theme={theme}
       restaurantId={restaurant.id}
       menuId={menu.id}
-      tableNumber={tableNumber}
-      tableCode={tableCode}
+      tableNumber={channel === "DELIVERY" ? null : tableNumber}
+      tableCode={channel === "DELIVERY" ? null : tableCode}
+      channel={channel}
+      deliveryPricing={channel === "DELIVERY" ? deliveryPricing : null}
       currencySymbol={currencySymbol}
       onOpenItem={(item) => {
         setSelectedVariant(item.variants?.[0]?.label ?? null);
@@ -593,7 +619,8 @@ function CustomerMenuViewInner({
               </div>
             </div>
 
-            {(tableNumber || (!layoutPreview && restaurant.overallReviewsEnabled)) ? (
+            {(tableNumber ||
+              (channel !== "DELIVERY" && !layoutPreview && restaurant.overallReviewsEnabled)) ? (
               <div className="mt-4 flex gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {tableNumber ? (
                   <div className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 text-[12px] font-semibold text-emerald-800">
@@ -609,7 +636,9 @@ function CustomerMenuViewInner({
                     themeClassName="h-9 shrink-0 border-current/12 bg-black/[0.03] px-3 text-[12px] font-semibold text-current"
                   />
                 ) : null}
-                {!layoutPreview && restaurant.overallReviewsEnabled ? <RateExperienceButton compact /> : null}
+                {channel !== "DELIVERY" && !layoutPreview && restaurant.overallReviewsEnabled ? (
+                  <RateExperienceButton compact />
+                ) : null}
               </div>
             ) : null}
 
@@ -619,7 +648,14 @@ function CustomerMenuViewInner({
               email={restaurant.email}
               website={restaurant.website}
               instagram={restaurant.instagram}
-              hours={restaurant.showOpeningHours ? restaurant.openingHours : null}
+              hours={
+                channel === "DELIVERY"
+                  ? null
+                  : restaurant.showOpeningHours
+                    ? restaurant.openingHours
+                    : null
+              }
+              deliverySchedule={channel === "DELIVERY" ? deliverySchedule : null}
               muted={chrome.modalMuted}
             />
           </div>
@@ -630,6 +666,9 @@ function CustomerMenuViewInner({
       <div className={`sticky top-0 z-30 mt-6 overflow-visible border-b backdrop-blur-md transition-all duration-300 ${chrome.sticky}`}>
         <div className="relative mx-auto max-w-4xl space-y-2.5 overflow-visible px-4 py-3">
           <PlateOrderStrip />
+          {channel === "DELIVERY" ? (
+            <DeliveryMenuBanner currencySymbol={currencySymbol} />
+          ) : null}
           {/* Search + language */}
           <div className="flex items-stretch gap-2">
             <div className="relative min-w-0 flex-1">

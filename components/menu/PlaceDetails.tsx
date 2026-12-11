@@ -3,6 +3,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { ChevronDown, Clock3, Globe, Instagram, Mail, Phone } from 'lucide-react';
 import { WEEKDAYS, readHours, type WeekHours, type WeekdayKey } from '@/lib/restaurant/profile';
+import type { DeliveryHoursView } from '@/components/menu/ordering/DeliveryHoursStrip';
 
 const BY_INDEX: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -56,6 +57,23 @@ function WhatsAppGlyph() {
   );
 }
 
+/** Theme-safe closed pill — solid rose reads on light and dark menu skins. */
+function ClosedChip() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-[0_1px_2px_rgba(0,0,0,0.18)]">
+      Closed
+    </span>
+  );
+}
+
+function OpenChip() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]">
+      Open
+    </span>
+  );
+}
+
 export function MenuPlaceDetails({
   phone,
   whatsapp,
@@ -63,6 +81,7 @@ export function MenuPlaceDetails({
   website,
   instagram,
   hours,
+  deliverySchedule,
   muted,
 }: {
   phone?: string | null;
@@ -70,11 +89,15 @@ export function MenuPlaceDetails({
   email?: string | null;
   website?: string | null;
   instagram?: string | null;
+  /** Dine-in / profile restaurant hours. Ignored when deliverySchedule is set. */
   hours?: unknown;
+  /** When set (delivery menu), show delivery windows instead of profile hours. */
+  deliverySchedule?: DeliveryHoursView | null;
   muted: string;
 }) {
   const [open, setOpen] = useState(false);
-  const week = hours ? readHours(hours) : null;
+  const delivery = deliverySchedule ?? null;
+  const week = !delivery && hours ? readHours(hours) : null;
   const call = phone?.trim() || '';
   const chat = whatsapp?.trim() || '';
   const mail = email?.trim() || '';
@@ -103,39 +126,68 @@ export function MenuPlaceDetails({
         }
       : null,
   ].filter((link): link is { key: string; href: string; label: string; icon: ReactElement } => link !== null);
-  if (!week && links.length === 0) return null;
+
+  const deliveryClosed = Boolean(delivery && delivery.mode === 'HOURS' && !delivery.openNow);
+  const deliveryOpen = Boolean(delivery && delivery.mode === 'HOURS' && delivery.openNow);
+  const showDeliveryHours = Boolean(delivery);
+  const showWeekHours = Boolean(week) || Boolean(delivery && delivery.mode === 'HOURS' && delivery.weekLines.length > 0);
+  const showHoursBlock = showDeliveryHours || Boolean(week);
+
+  if (!showHoursBlock && links.length === 0) return null;
 
   const today = BY_INDEX[new Date().getDay()];
   const todayRow = week ? week[today] : null;
-  const todayLine = todayRow
-    ? todayRow.closed
-      ? 'Closed today'
-      : `Open today · ${span(todayRow)}`
-    : '';
+
+  let eyebrow = 'Hours';
+  let todayLine = '';
+  if (delivery) {
+    eyebrow = 'Delivery hours';
+    if (delivery.mode === 'MANUAL') {
+      todayLine = delivery.todayRange || 'Orders accepted while the kitchen is on';
+    } else if (!delivery.openNow) {
+      todayLine =
+        delivery.todayRange && delivery.todayRange !== 'Closed today'
+          ? `Closed now · ${delivery.todayRange}`
+          : 'Closed today';
+    } else {
+      todayLine = delivery.todayRange ? `Open today · ${delivery.todayRange}` : 'Delivering now';
+    }
+  } else if (todayRow) {
+    todayLine = todayRow.closed ? 'Closed today' : `Open today · ${span(todayRow)}`;
+  }
 
   return (
     <div className="mt-4 w-full border-t border-current/10 pt-3.5 text-left">
-      {week && todayRow ? (
+      {showHoursBlock && todayLine ? (
         <div>
           <button
             type="button"
             className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-none bg-transparent p-0 text-left"
             aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => {
+              if (showWeekHours) setOpen((value) => !value);
+            }}
+            disabled={!showWeekHours}
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-current/12 bg-black/[0.03]">
               <Clock3 className="h-4 w-4 opacity-70" strokeWidth={1.75} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] opacity-55">Hours</span>
-              <span className="mt-0.5 block text-[13px] font-semibold leading-snug">{todayLine}</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] opacity-55">{eyebrow}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-semibold leading-snug">{todayLine}</span>
+                {deliveryClosed ? <ClosedChip /> : null}
+                {deliveryOpen ? <OpenChip /> : null}
+              </span>
             </span>
-            <span className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold ${muted}`}>
-              {open ? 'Hide' : 'Week'}
-              <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
-            </span>
+            {showWeekHours ? (
+              <span className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold ${muted}`}>
+                {open ? 'Hide' : 'Week'}
+                <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
+              </span>
+            ) : null}
           </button>
-          {open ? (
+          {open && week && todayRow ? (
             <ul className="mt-3 space-y-1.5 rounded-xl border border-current/8 bg-black/[0.02] px-3 py-2.5">
               {WEEKDAYS.map((day) => {
                 const row = week[day.key];
@@ -157,10 +209,35 @@ export function MenuPlaceDetails({
               })}
             </ul>
           ) : null}
+          {open && delivery && delivery.mode === 'HOURS' && delivery.weekLines.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              <ul className="space-y-1.5 rounded-xl border border-current/8 bg-black/[0.02] px-3 py-2.5">
+                {delivery.weekLines.map((row) => (
+                  <li
+                    key={row.day}
+                    className={`flex items-baseline justify-between gap-3 text-[13px] ${
+                      row.today ? 'font-semibold' : muted
+                    }`}
+                  >
+                    <span>
+                      {row.day}
+                      {row.today ? ' · today' : ''}
+                    </span>
+                    <span className="whitespace-nowrap tabular-nums">{row.range}</span>
+                  </li>
+                ))}
+              </ul>
+              {deliveryClosed ? (
+                <p className={`text-[11px] leading-relaxed ${muted}`}>
+                  You can browse the menu, but new delivery orders open again in the next window.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {links.length > 0 ? (
-        <div className={`flex flex-wrap items-center gap-2 ${week ? 'mt-3.5' : ''}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${showHoursBlock ? 'mt-3.5' : ''}`}>
           {links.map((link) => (
             <IconLink key={link.key} href={link.href} label={link.label}>
               {link.icon}

@@ -12,6 +12,11 @@ import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider
 import { useMenuReview } from "@/components/menu/reviews/ReviewModal";
 import { CartSuggestionStrip } from "@/components/menu/suggestions/SuggestionRail";
 import { getThemeChrome } from "@/components/menu/themeChrome";
+import { useDeliveryPinLookup } from "@/components/menu/ordering/useDeliveryPinLookup";
+import {
+  DeliveryIncentiveStrip,
+  estimateDeliveryFee,
+} from "@/components/menu/ordering/DeliveryIncentiveStrip";
 
 type QuoteLine = {
   menuItemId: number;
@@ -34,9 +39,18 @@ type Quote = {
   currency: string;
   taxName: string;
   taxRate: number;
+  deliveryFee?: number;
 };
 
-const STEP_IDS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
+const DINE_IN_STEPS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
+const DELIVERY_STEPS = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "READY",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+] as const;
 
 function money(symbol: string, value: number) {
   return `${symbol}${Number(value).toFixed(2)}`;
@@ -73,11 +87,13 @@ export function PlateOrderStrip() {
   const i18n = useMenuLocaleOptional();
   const t = i18n?.t;
   const statusCopy = (status: string, rejectReason?: string | null) =>
-    i18n?.statusCopy(status, rejectReason) ?? customerStatusCopy(status, rejectReason);
+    i18n?.statusCopy(status, rejectReason) ??
+    customerStatusCopy(status, rejectReason, plate?.channel === "DELIVERY" ? "DELIVERY" : "DINE_IN");
 
   if (!plate?.enabled || plate.cartOpen || plate.trackerOpen) return null;
 
-  const active = plate.liveOrders.filter((order) => !["SERVED", "REJECTED"].includes(order.status));
+  const done = new Set(["SERVED", "DELIVERED", "REJECTED"]);
+  const active = plate.liveOrders.filter((order) => !done.has(order.status));
   const featured = active[0];
   const showPast = plate.liveOrders.length > 0 && !featured;
   if (!featured && !showPast) return null;
@@ -141,7 +157,9 @@ export function PlateChrome({
   sending,
   currencySymbol,
   tableNumber,
+  channel = "DINE_IN",
   customer,
+  delivery,
   note,
   hasSavedIdentity,
   editingIdentity,
@@ -156,6 +174,7 @@ export function PlateChrome({
   onCloseTracker,
   onQuantity,
   onCustomer,
+  onDelivery,
   onNote,
   onEditIdentity,
   onSaveIdentity,
@@ -169,7 +188,18 @@ export function PlateChrome({
   sending: boolean;
   currencySymbol: string;
   tableNumber: string | null;
+  channel?: "DINE_IN" | "DELIVERY";
   customer: { name: string; phone: string };
+  delivery?: {
+    addressLine1: string;
+    addressLine2: string;
+    city: string;
+    district: string;
+    state: string;
+    postalCode: string;
+    country: string;
+    deliveryNotes: string;
+  };
   note: string;
   hasSavedIdentity: boolean;
   editingIdentity: boolean;
@@ -184,6 +214,16 @@ export function PlateChrome({
   onCloseTracker: () => void;
   onQuantity: (line: PlateLine, quantity: number) => void;
   onCustomer: (next: { name: string; phone: string }) => void;
+  onDelivery?: (next: {
+    addressLine1: string;
+    addressLine2: string;
+    city: string;
+    district: string;
+    state: string;
+    postalCode: string;
+    country: string;
+    deliveryNotes: string;
+  }) => void;
   onNote: (next: string) => void;
   onEditIdentity: () => void;
   onSaveIdentity: () => void;
@@ -192,10 +232,14 @@ export function PlateChrome({
 }) {
   const reviews = useMenuReview();
   const i18n = useMenuLocaleOptional();
+  const plate = usePlate();
   const t = i18n?.t;
   const [billBusyId, setBillBusyId] = useState<string | null>(null);
+  const isDelivery = channel === "DELIVERY";
+  const deliveryPricing = plate?.deliveryPricing ?? null;
+  const pinLookup = useDeliveryPinLookup(isDelivery ? delivery : undefined, onDelivery);
   const statusCopy = (status: string, rejectReason?: string | null) =>
-    i18n?.statusCopy(status, rejectReason) ?? customerStatusCopy(status, rejectReason);
+    i18n?.statusCopy(status, rejectReason) ?? customerStatusCopy(status, rejectReason, channel);
 
   async function downloadGuestBill(order: LiveOrder) {
     if (!order.publicToken || !order.paidAt || !order.digitalBillEnabled) return;
@@ -223,7 +267,8 @@ export function PlateChrome({
       setBillBusyId(null);
     }
   }
-  const steps = STEP_IDS.map((id) => ({
+  const stepIds = isDelivery ? DELIVERY_STEPS : DINE_IN_STEPS;
+  const steps = stepIds.map((id) => ({
     id,
     label:
       id === "PLACED"
@@ -233,8 +278,14 @@ export function PlateChrome({
           : id === "PREPARING"
             ? t?.("stepCooking") || "Cooking"
             : id === "READY"
-              ? t?.("stepOnTheWay") || "On the way"
-              : t?.("stepAtTable") || "At the table",
+              ? isDelivery
+                ? "Packed"
+                : t?.("stepOnTheWay") || "On the way"
+              : id === "OUT_FOR_DELIVERY"
+                ? "On the way"
+                : id === "DELIVERED"
+                  ? "Delivered"
+                  : t?.("stepAtTable") || "At the table",
   }));
 
   const sortedOrders = useMemo(
@@ -244,17 +295,27 @@ export function PlateChrome({
       ),
     [liveOrders],
   );
+  const doneStatuses = useMemo(() => new Set(["SERVED", "DELIVERED", "REJECTED"]), []);
   const currentOrders = useMemo(
-    () => sortedOrders.filter((order) => !["SERVED", "REJECTED"].includes(order.status)),
-    [sortedOrders],
+    () => sortedOrders.filter((order) => !doneStatuses.has(order.status)),
+    [doneStatuses, sortedOrders],
   );
   const previousOrders = useMemo(
-    () => sortedOrders.filter((order) => ["SERVED", "REJECTED"].includes(order.status)),
-    [sortedOrders],
+    () => sortedOrders.filter((order) => doneStatuses.has(order.status)),
+    [doneStatuses, sortedOrders],
   );
   const active = currentOrders;
   const showCartDock = count > 0 && !cartOpen;
   const identityReady = customer.name.trim().length > 0 && phoneDigits(customer.phone).length >= 10;
+  const deliveryReady =
+    !isDelivery ||
+    Boolean(
+      delivery &&
+        delivery.addressLine1.trim().length >= 4 &&
+        delivery.city.trim().length >= 2 &&
+        delivery.state.trim().length >= 2 &&
+        delivery.postalCode.replace(/\s+/g, "").length >= 4,
+    );
   const showIdentityFields = !identityLocked && (!hasSavedIdentity || editingIdentity);
   function matchPlateLine(line: { menuItemId: number; variantLabel: string | null; unitPrice: number; quantity: number }) {
     return (
@@ -310,7 +371,21 @@ export function PlateChrome({
   const localSubtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
   const subtotal = plateEmpty ? 0 : quoteMatchesPlate ? quote?.subtotal ?? localSubtotal : localSubtotal;
   const discount = plateEmpty || !quoteMatchesPlate ? 0 : quote?.discount ?? 0;
-  const total = plateEmpty ? 0 : quoteMatchesPlate ? quote?.total ?? subtotal : localSubtotal;
+  const estimatedDeliveryFee =
+    isDelivery && !plateEmpty ? estimateDeliveryFee(subtotal, deliveryPricing) : 0;
+  const quotedHasFee = Boolean(quoteMatchesPlate && quote && quote.deliveryFee != null);
+  const deliveryFee = plateEmpty
+    ? 0
+    : quotedHasFee
+      ? Number(quote?.deliveryFee || 0)
+      : estimatedDeliveryFee;
+  const total = plateEmpty
+    ? 0
+    : quotedHasFee
+      ? Number(quote?.total ?? subtotal + deliveryFee)
+      : quoteMatchesPlate && quote
+        ? Number(quote.total) + deliveryFee
+        : localSubtotal + deliveryFee;
   const offersApplied = plateEmpty || !quoteMatchesPlate ? [] : quote?.offersApplied || [];
 
   return (
@@ -337,7 +412,7 @@ export function PlateChrome({
       {cartOpen ? (
         <Drawer
           title={t?.("yourPlate") || "Your plate"}
-          subtitle={formatTableLabel(tableNumber)}
+          subtitle={isDelivery ? "Home delivery · Cash on delivery" : formatTableLabel(tableNumber)}
           onClose={onCloseCart}
           busy={sending}
           footer={
@@ -359,11 +434,21 @@ export function PlateChrome({
                 </div>
                 <button
                   type="button"
-                  disabled={sending || lines.length === 0 || !identityReady || (hasSavedIdentity && editingIdentity)}
+                  disabled={
+                    sending ||
+                    lines.length === 0 ||
+                    !identityReady ||
+                    !deliveryReady ||
+                    (hasSavedIdentity && editingIdentity)
+                  }
                   onClick={onSend}
                   className="h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-full border-none bg-[#1C1410] px-5 text-sm font-semibold text-white transition enabled:hover:bg-[#2A211C] disabled:opacity-45"
                 >
-                  {sending ? "Sending…" : t?.("sendKitchen") || "Send to kitchen"}
+                  {sending
+                    ? "Sending…"
+                    : isDelivery
+                      ? "Place delivery order"
+                      : t?.("sendKitchen") || "Send to kitchen"}
                 </button>
               </div>
             </div>
@@ -478,6 +563,16 @@ export function PlateChrome({
                 themeId={i18n?.menu?.theme || "modern"}
               />
 
+              {isDelivery && deliveryPricing ? (
+                <DeliveryIncentiveStrip
+                  currencySymbol={currencySymbol}
+                  pricing={deliveryPricing}
+                  subtotal={subtotal}
+                  variant="cart"
+                  className="mt-4"
+                />
+              ) : null}
+
               <section className="mt-5">
                 <div className="overflow-hidden rounded-2xl border border-[#EDE6DE] bg-[#FAF7F3]">
                   <div className="flex items-center justify-between gap-3 border-b border-[#EDE6DE] px-4 py-2.5">
@@ -531,9 +626,29 @@ export function PlateChrome({
                         {quote ? ` · ${quote.taxRate}%` : ""}
                       </span>
                       <span className="tabular-nums font-medium text-[#1C1410]">
-                        {money(currencySymbol, quote?.tax ?? 0)}
+                        {money(currencySymbol, quoteMatchesPlate ? quote?.tax ?? 0 : 0)}
                       </span>
                     </div>
+
+                    {isDelivery ? (
+                      <div className="flex items-center justify-between gap-3 text-[#6B5A50]">
+                        <span>
+                          Delivery fee
+                          {deliveryFee <= 0 ? (
+                            <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                              Free
+                            </span>
+                          ) : null}
+                        </span>
+                        <span
+                          className={`tabular-nums font-medium ${
+                            deliveryFee <= 0 ? "text-emerald-700" : "text-[#1C1410]"
+                          }`}
+                        >
+                          {deliveryFee <= 0 ? money(currencySymbol, 0) : money(currencySymbol, deliveryFee)}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex items-center justify-between gap-3 border-t border-[#EDE6DE] bg-white px-4 py-3.5">
@@ -617,6 +732,102 @@ export function PlateChrome({
                     )}
                   </div>
                 )}
+
+                {isDelivery && delivery && onDelivery ? (
+                  <div className="mt-5 space-y-3 border-t border-[#EDE6DE] pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
+                      Delivery address · Cash on delivery
+                    </p>
+                    <label className="block text-xs font-medium text-[#6B5A50]">
+                      PIN code
+                      <input
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        value={delivery.postalCode}
+                        onChange={(event) =>
+                          onDelivery({
+                            ...delivery,
+                            postalCode: event.target.value.replace(/\D/g, "").slice(0, 6),
+                          })
+                        }
+                        className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        placeholder="6-digit PIN"
+                      />
+                    </label>
+                    {pinLookup.note ? (
+                      <p
+                        className={`text-[11px] leading-relaxed ${
+                          pinLookup.looking ? "text-[#8A7366]" : "text-[#C4622D]"
+                        }`}
+                      >
+                        {pinLookup.looking ? "Looking up this PIN…" : pinLookup.note}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] leading-relaxed text-[#A08B7C]">
+                        Enter PIN to autofill city, district, and state.
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block text-xs font-medium text-[#6B5A50]">
+                        City
+                        <input
+                          value={delivery.city}
+                          onChange={(event) => onDelivery({ ...delivery, city: event.target.value })}
+                          className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        />
+                      </label>
+                      <label className="block text-xs font-medium text-[#6B5A50]">
+                        District
+                        <input
+                          value={delivery.district}
+                          onChange={(event) =>
+                            onDelivery({ ...delivery, district: event.target.value })
+                          }
+                          className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        />
+                      </label>
+                    </div>
+                    <label className="block text-xs font-medium text-[#6B5A50]">
+                      State
+                      <input
+                        value={delivery.state}
+                        onChange={(event) => onDelivery({ ...delivery, state: event.target.value })}
+                        className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-[#6B5A50]">
+                      Address line
+                      <input
+                        value={delivery.addressLine1}
+                        onChange={(event) =>
+                          onDelivery({ ...delivery, addressLine1: event.target.value })
+                        }
+                        className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        placeholder="House / street"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-[#6B5A50]">
+                      Landmark / line 2
+                      <input
+                        value={delivery.addressLine2}
+                        onChange={(event) =>
+                          onDelivery({ ...delivery, addressLine2: event.target.value })
+                        }
+                        className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        placeholder="Optional"
+                      />
+                    </label>
+                    <p
+                      className={`text-xs font-semibold ${
+                        deliveryFee > 0 ? "text-[#6B5A50]" : "text-emerald-700"
+                      }`}
+                    >
+                      {deliveryFee > 0
+                        ? `Delivery fee ${money(currencySymbol, deliveryFee)} · cash on delivery`
+                        : "Free delivery · cash on delivery"}
+                    </p>
+                  </div>
+                ) : null}
 
                 <label className="mt-5 block text-xs font-medium text-[#6B5A50]">
                   Note for the kitchen
@@ -761,9 +972,17 @@ function GuestOrderCard({
   dishReviewed?: (orderItemId: number) => boolean;
 }) {
   const wait = waitLabel(order.expectedReadyAt, now);
-  const terminal = order.status === "SERVED" || order.status === "REJECTED";
-  const servedAt = eventTime(order, "SERVED");
-  const payment = order.status === "SERVED" ? (order.paidAt ? "Paid" : "Unpaid") : null;
+  const terminal =
+    order.status === "SERVED" || order.status === "DELIVERED" || order.status === "REJECTED";
+  const servedAt = eventTime(order, "SERVED") || eventTime(order, "DELIVERED");
+  const payment =
+    order.status === "SERVED" || order.status === "DELIVERED"
+      ? order.paidAt
+        ? "Paid"
+        : order.status === "DELIVERED"
+          ? "Pay cash on delivery"
+          : "Unpaid"
+      : null;
   const stepIndex = steps.findIndex((step) => step.id === order.status);
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -905,13 +1124,32 @@ function GuestOrderCard({
 
         <div className="mt-2 space-y-1 border-t border-dashed border-[#EDE6DE] pt-2 text-[12px] text-[#6B5A50]">
           <div className="flex justify-between gap-3">
-            <span>Subtotal</span>
+            <span>Item total</span>
             <span className="tabular-nums">{money(currencySymbol, order.subtotal)}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span>{order.taxName || "Tax"}</span>
             <span className="tabular-nums">{money(currencySymbol, order.tax)}</span>
           </div>
+          {order.channel === "DELIVERY" || order.payment === "COD" || Number(order.deliveryFee || 0) > 0 ? (
+            <div className="flex justify-between gap-3">
+              <span>
+                Delivery fee
+                {Number(order.deliveryFee || 0) <= 0 ? (
+                  <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                    Free
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className={`tabular-nums ${
+                  Number(order.deliveryFee || 0) <= 0 ? "text-emerald-700" : ""
+                }`}
+              >
+                {money(currencySymbol, Number(order.deliveryFee || 0))}
+              </span>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-3 pt-0.5">
             <span className="text-[13px] font-bold text-[#1C1410]">Total</span>
             <span className="text-[14px] font-bold tabular-nums text-[#1C1410]">

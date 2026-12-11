@@ -12,6 +12,11 @@ import { useMenuLocaleOptional } from "@/components/menu/i18n/MenuLocaleProvider
 import { useMenuReview } from "@/components/menu/reviews/ReviewModal";
 import { CartSuggestionStrip } from "@/components/menu/suggestions/SuggestionRail";
 import { getThemeChrome } from "@/components/menu/themeChrome";
+import { useDeliveryPinLookup } from "@/components/menu/ordering/useDeliveryPinLookup";
+import {
+  DeliveryIncentiveStrip,
+  estimateDeliveryFee,
+} from "@/components/menu/ordering/DeliveryIncentiveStrip";
 
 const STEP_IDS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
 
@@ -202,13 +207,32 @@ function OrderLeaf({
           </ul>
           <div className="mt-3 space-y-1 border-t border-dashed border-[#d4c4a8] pt-2 text-[12px] text-[#6b5a50]">
             <div className="flex justify-between">
-              <span>Subtotal</span>
+              <span>Item total</span>
               <span className="tabular-nums">{money(currencySymbol, order.subtotal)}</span>
             </div>
             <div className="flex justify-between">
               <span>{order.taxName || "Tax"}</span>
               <span className="tabular-nums">{money(currencySymbol, order.tax)}</span>
             </div>
+            {order.channel === "DELIVERY" || order.payment === "COD" || Number(order.deliveryFee || 0) > 0 ? (
+              <div className="flex justify-between">
+                <span>
+                  Delivery fee
+                  {Number(order.deliveryFee || 0) <= 0 ? (
+                    <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      Free
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={`tabular-nums ${
+                    Number(order.deliveryFee || 0) <= 0 ? "text-emerald-700" : ""
+                  }`}
+                >
+                  {money(currencySymbol, Number(order.deliveryFee || 0))}
+                </span>
+              </div>
+            ) : null}
             <div className="flex justify-between text-[13px] font-bold text-[#1c1410]">
               <span>Total</span>
               <span className="tabular-nums">{money(currencySymbol, order.total)}</span>
@@ -318,7 +342,7 @@ export function BookPlateChrome() {
   } = plate;
 
   const statusCopy = (status: string, rejectReason?: string | null) =>
-    customerStatusCopy(status, rejectReason);
+    customerStatusCopy(status, rejectReason, plate.channel === "DELIVERY" ? "DELIVERY" : "DINE_IN");
 
   async function downloadGuestBill(order: LiveOrder) {
     if (!order.publicToken || !order.paidAt || !order.digitalBillEnabled) return;
@@ -342,11 +366,25 @@ export function BookPlateChrome() {
     }
   }
 
-  const currentOrders = sortedOrders.filter((order) => !["SERVED", "REJECTED"].includes(order.status));
-  const previousOrders = sortedOrders.filter((order) => ["SERVED", "REJECTED"].includes(order.status));
+  const done = new Set(["SERVED", "DELIVERED", "REJECTED"]);
+  const currentOrders = sortedOrders.filter((order) => !done.has(order.status));
+  const previousOrders = sortedOrders.filter((order) => done.has(order.status));
   const active = currentOrders[0];
   const showCartDock = count > 0 && !cartOpen && !trackerOpen;
+  const isDelivery = plate.channel === "DELIVERY";
+  const delivery = plate.delivery;
+  const setDelivery = plate.setDelivery;
+  const pinLookup = useDeliveryPinLookup(isDelivery ? delivery : undefined, setDelivery);
   const identityReady = customer.name.trim().length > 0 && phoneDigits(customer.phone).length >= 10;
+  const deliveryReady =
+    !isDelivery ||
+    Boolean(
+      delivery &&
+        delivery.addressLine1.trim().length >= 4 &&
+        delivery.city.trim().length >= 2 &&
+        delivery.state.trim().length >= 2 &&
+        delivery.postalCode.replace(/\s+/g, "").length >= 4,
+    );
   const showIdentityFields = !identityLocked && (!hasSavedIdentity || editingIdentity);
 
   const plateEmpty = lines.length === 0;
@@ -362,8 +400,24 @@ export function BookPlateChrome() {
       ),
     );
   const localSubtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-  const total = plateEmpty ? 0 : quoteMatchesPlate ? quote?.total ?? localSubtotal : localSubtotal;
+  const subtotal = plateEmpty ? 0 : quoteMatchesPlate ? quote?.subtotal ?? localSubtotal : localSubtotal;
   const discount = plateEmpty || !quoteMatchesPlate ? 0 : quote?.discount ?? 0;
+  const deliveryPricing = plate.deliveryPricing;
+  const estimatedDeliveryFee =
+    isDelivery && !plateEmpty ? estimateDeliveryFee(subtotal, deliveryPricing) : 0;
+  const quotedHasFee = Boolean(quoteMatchesPlate && quote && quote.deliveryFee != null);
+  const deliveryFee = plateEmpty
+    ? 0
+    : quotedHasFee
+      ? Number(quote?.deliveryFee || 0)
+      : estimatedDeliveryFee;
+  const total = plateEmpty
+    ? 0
+    : quotedHasFee
+      ? Number(quote?.total ?? subtotal + deliveryFee)
+      : quoteMatchesPlate && quote
+        ? Number(quote.total) + deliveryFee
+        : localSubtotal + deliveryFee;
 
   const showOrderChip = !cartOpen && !trackerOpen && (Boolean(active) || liveOrders.length > 0);
 
@@ -430,7 +484,9 @@ export function BookPlateChrome() {
       {cartOpen ? (
         <BookDrawer
           title="Your order book"
-          subtitle={formatTableLabel(tableNumber) || "Kitchen ledger"}
+          subtitle={
+            isDelivery ? "Home delivery · Cash on delivery" : formatTableLabel(tableNumber) || "Kitchen ledger"
+          }
           onClose={closeCart}
           busy={sending}
           footer={
@@ -448,11 +504,17 @@ export function BookPlateChrome() {
                 </div>
                 <button
                   type="button"
-                  disabled={sending || lines.length === 0 || !identityReady || (hasSavedIdentity && editingIdentity)}
+                  disabled={
+                    sending ||
+                    lines.length === 0 ||
+                    !identityReady ||
+                    !deliveryReady ||
+                    (hasSavedIdentity && editingIdentity)
+                  }
                   onClick={send}
                   className="h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-sm border-none bg-[#1c1410] px-5 text-sm font-semibold text-white disabled:opacity-45"
                 >
-                  {sending ? "Sending…" : "Send to kitchen"}
+                  {sending ? "Sending…" : isDelivery ? "Place delivery order" : "Send to kitchen"}
                 </button>
               </div>
             </div>
@@ -521,6 +583,74 @@ export function BookPlateChrome() {
                 themeId={bookTheme}
               />
 
+              {isDelivery && deliveryPricing ? (
+                <DeliveryIncentiveStrip
+                  currencySymbol={currencySymbol}
+                  pricing={deliveryPricing}
+                  subtotal={subtotal}
+                  variant="cart"
+                  className="mt-4 rounded-md"
+                />
+              ) : null}
+
+              <section className="mt-5 overflow-hidden rounded-md border border-[#d4c4a8] bg-[#fffaf2]">
+                <div className="border-b border-[#d4c4a8] px-3.5 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a7366]">
+                    Price breakdown
+                  </p>
+                </div>
+                <div className="space-y-2 px-3.5 py-3 text-sm text-[#6b5a50]">
+                  <div className="flex items-center justify-between gap-3">
+                    <span>Item total</span>
+                    <span className="tabular-nums font-medium text-[#1c1410]">
+                      {money(currencySymbol, subtotal + discount)}
+                    </span>
+                  </div>
+                  {discount > 0 ? (
+                    <div className="flex items-center justify-between gap-3 text-emerald-700">
+                      <span>Discount</span>
+                      <span className="tabular-nums font-medium">
+                        −{money(currencySymbol, discount)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex items-center justify-between gap-3">
+                    <span>
+                      {quoteMatchesPlate ? quote?.taxName || "Tax" : "Tax"}
+                      {quoteMatchesPlate && quote ? ` · ${quote.taxRate}%` : ""}
+                    </span>
+                    <span className="tabular-nums font-medium text-[#1c1410]">
+                      {money(currencySymbol, quoteMatchesPlate ? quote?.tax ?? 0 : 0)}
+                    </span>
+                  </div>
+                  {isDelivery ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span>
+                        Delivery fee
+                        {deliveryFee <= 0 ? (
+                          <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                            Free
+                          </span>
+                        ) : null}
+                      </span>
+                      <span
+                        className={`tabular-nums font-medium ${
+                          deliveryFee <= 0 ? "text-emerald-700" : "text-[#1c1410]"
+                        }`}
+                      >
+                        {money(currencySymbol, deliveryFee)}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-[#d4c4a8] bg-white px-3.5 py-3">
+                  <span className="text-[15px] font-bold text-[#1c1410]">To pay</span>
+                  <span className="text-lg font-bold tabular-nums text-[#1c1410]">
+                    {money(currencySymbol, total)}
+                  </span>
+                </div>
+              </section>
+
               <section className="mt-5 border-t border-[#d4c4a8] pt-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a7366]">Your details</p>
@@ -580,6 +710,88 @@ export function BookPlateChrome() {
                     ) : null}
                   </div>
                 )}
+                {isDelivery && delivery && setDelivery ? (
+                  <div className="mt-5 space-y-3 border-t border-[#d4c4a8] pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a7366]">
+                      Delivery address · COD
+                    </p>
+                    <label className="block text-xs font-medium text-[#6b5a50]">
+                      PIN code
+                      <input
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        value={delivery.postalCode}
+                        onChange={(event) =>
+                          setDelivery({
+                            ...delivery,
+                            postalCode: event.target.value.replace(/\D/g, "").slice(0, 6),
+                          })
+                        }
+                        className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        placeholder="6-digit PIN"
+                      />
+                    </label>
+                    {pinLookup.note ? (
+                      <p className="text-[11px] leading-relaxed text-[#8a3f1a]">
+                        {pinLookup.looking ? "Looking up this PIN…" : pinLookup.note}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] leading-relaxed text-[#a08b7c]">
+                        Enter PIN to autofill city, district, and state.
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block text-xs font-medium text-[#6b5a50]">
+                        City
+                        <input
+                          value={delivery.city}
+                          onChange={(event) => setDelivery({ ...delivery, city: event.target.value })}
+                          className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </label>
+                      <label className="block text-xs font-medium text-[#6b5a50]">
+                        District
+                        <input
+                          value={delivery.district}
+                          onChange={(event) =>
+                            setDelivery({ ...delivery, district: event.target.value })
+                          }
+                          className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        />
+                      </label>
+                    </div>
+                    <label className="block text-xs font-medium text-[#6b5a50]">
+                      State
+                      <input
+                        value={delivery.state}
+                        onChange={(event) => setDelivery({ ...delivery, state: event.target.value })}
+                        className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-[#6b5a50]">
+                      Address line
+                      <input
+                        value={delivery.addressLine1}
+                        onChange={(event) =>
+                          setDelivery({ ...delivery, addressLine1: event.target.value })
+                        }
+                        className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        placeholder="House / street"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-[#6b5a50]">
+                      Landmark / line 2
+                      <input
+                        value={delivery.addressLine2}
+                        onChange={(event) =>
+                          setDelivery({ ...delivery, addressLine2: event.target.value })
+                        }
+                        className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        placeholder="Optional"
+                      />
+                    </label>
+                  </div>
+                ) : null}
                 <label className="mt-5 block text-xs font-medium text-[#6b5a50]">
                   Note for the kitchen
                   <textarea

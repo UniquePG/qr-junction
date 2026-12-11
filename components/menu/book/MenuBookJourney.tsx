@@ -11,6 +11,11 @@ import {
 } from "@/components/menu/i18n/MenuLocaleProvider";
 import { MenuReviewProvider } from "@/components/menu/reviews/ReviewModal";
 import { PlateProvider } from "@/components/menu/ordering/PlateContext";
+import { DeliveryMenuBanner } from "@/components/menu/ordering/DeliveryIncentiveStrip";
+import {
+  DeliveryHoursStrip,
+  type DeliveryHoursView,
+} from "@/components/menu/ordering/DeliveryHoursStrip";
 import { DishOrderActions } from "@/components/menu/ordering/PlateControl";
 import { RealisticBook } from "@/components/menu/book/RealisticBook";
 import { BookPlateChrome } from "@/components/menu/book/BookPlateChrome";
@@ -70,6 +75,13 @@ export type MenuBookJourneyProps = {
   layoutPreview?: string | null;
   locales?: GuestLocaleOption[];
   offers?: GuestOfferView | null;
+  channel?: "DINE_IN" | "DELIVERY";
+  deliveryPricing?: {
+    minOrderAmount: number | null;
+    deliveryFee: number | null;
+    freeDeliveryAbove: number | null;
+  } | null;
+  deliverySchedule?: DeliveryHoursView | null;
 };
 
 function currencyFor(code: string) {
@@ -190,11 +202,21 @@ function MenuBookInner({
   tableCode,
   layoutPreview,
   fallbackCategories,
+  channel,
+  deliveryPricing,
+  deliverySchedule,
 }: {
   tableNumber: string | null;
   tableCode: string | null;
   layoutPreview?: string | null;
   fallbackCategories: MenuCategory[];
+  channel: "DINE_IN" | "DELIVERY";
+  deliveryPricing: {
+    minOrderAmount: number | null;
+    deliveryFee: number | null;
+    freeDeliveryAbove: number | null;
+  } | null;
+  deliverySchedule: DeliveryHoursView | null;
 }) {
   const { restaurant, menu } = useMenuLocale();
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
@@ -204,13 +226,15 @@ function MenuBookInner({
 
   const orderingEnabled = !layoutPreview && Boolean(restaurant.orderingEnabled);
   const callWaiter = useMemo(() => {
-    if (layoutPreview || !restaurant.callWaiterEnabled || !tableNumber) return null;
+    if (channel === "DELIVERY" || layoutPreview || !restaurant.callWaiterEnabled || !tableNumber) {
+      return null;
+    }
     return {
       restaurantId: restaurant.id,
       tableNumber,
       tableCode,
     };
-  }, [layoutPreview, restaurant.callWaiterEnabled, restaurant.id, tableNumber, tableCode]);
+  }, [channel, layoutPreview, restaurant.callWaiterEnabled, restaurant.id, tableNumber, tableCode]);
   const currencySymbol = currencyFor(restaurant.currency);
 
   const categories = useMemo(() => {
@@ -252,7 +276,9 @@ function MenuBookInner({
       menuId={menu.id}
       tableCode={tableCode}
       itemReviews={Boolean(restaurant.itemReviewsEnabled) && !layoutPreview}
-      overallReviews={Boolean(restaurant.overallReviewsEnabled) && !layoutPreview}
+      overallReviews={
+        channel !== "DELIVERY" && Boolean(restaurant.overallReviewsEnabled) && !layoutPreview
+      }
       aiSuggestions={Boolean(restaurant.aiSuggestions)}
       language={restaurant.reviewSuggestionLanguage || "en"}
     >
@@ -261,8 +287,10 @@ function MenuBookInner({
         theme="menu-book"
         restaurantId={restaurant.id}
         menuId={menu.id}
-        tableNumber={tableNumber}
-        tableCode={tableCode}
+        tableNumber={channel === "DELIVERY" ? null : tableNumber}
+        tableCode={channel === "DELIVERY" ? null : tableCode}
+        channel={channel}
+        deliveryPricing={channel === "DELIVERY" ? deliveryPricing : null}
         currencySymbol={currencySymbol}
         chrome="none"
         onOpenItem={setSelectedItem}
@@ -271,6 +299,13 @@ function MenuBookInner({
           {layoutPreview ? (
             <div className="shrink-0 px-3 py-2 text-center text-[11px] font-bold leading-snug bg-[#001B50] text-white">
               Previewing {getMenuTheme(layoutPreview).name} — not applied to guests yet
+            </div>
+          ) : null}
+
+          {channel === "DELIVERY" ? (
+            <div className="shrink-0 space-y-2 border-b border-[#c4a574]/40 bg-[#f7f0e4]/95 px-3 py-2 backdrop-blur-sm">
+              <DeliveryHoursStrip schedule={deliverySchedule} className="rounded-md" />
+              <DeliveryMenuBanner currencySymbol={currencySymbol} className="rounded-md" />
             </div>
           ) : null}
 
@@ -347,6 +382,9 @@ export default function MenuBookJourney(props: MenuBookJourneyProps) {
         tableCode={props.tableCode ?? null}
         layoutPreview={props.layoutPreview}
         fallbackCategories={props.menu.categories || []}
+        channel={props.channel || "DINE_IN"}
+        deliveryPricing={props.deliveryPricing ?? null}
+        deliverySchedule={props.deliverySchedule ?? null}
       />
     </MenuLocaleProvider>
   );

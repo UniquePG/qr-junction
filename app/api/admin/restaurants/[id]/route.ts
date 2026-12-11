@@ -86,11 +86,19 @@ export async function PATCH(
 
   const body = await request.json().catch(() => ({}));
   const hasOrdering = typeof body.orderingEnabled === "boolean";
+  const hasDelivery = typeof body.deliveryEnabled === "boolean";
   const hasCallWaiter = typeof body.callWaiterEnabled === "boolean";
   const hasItemReviews = typeof body.itemReviewsEnabled === "boolean";
   const hasOverallReviews = typeof body.overallReviewsEnabled === "boolean";
   const hasMenuSuggestions = typeof body.menuItemSuggestionsEnabled === "boolean";
-  if (!hasOrdering && !hasCallWaiter && !hasItemReviews && !hasOverallReviews && !hasMenuSuggestions) {
+  if (
+    !hasOrdering &&
+    !hasDelivery &&
+    !hasCallWaiter &&
+    !hasItemReviews &&
+    !hasOverallReviews &&
+    !hasMenuSuggestions
+  ) {
     return NextResponse.json(
       { error: "Provide a feature unlock boolean." },
       { status: 400 },
@@ -110,6 +118,17 @@ export async function PATCH(
           error: "plan_limit",
           message: "This plan does not include live orders. Grant an override first.",
           feature: "restaurant.ordering",
+        },
+        { status: 402 },
+      );
+    }
+
+    if (hasDelivery && body.deliveryEnabled && !(await allows(current.userId, "restaurant.delivery"))) {
+      return NextResponse.json(
+        {
+          error: "plan_limit",
+          message: "This plan does not include home delivery. Grant an override first.",
+          feature: "restaurant.delivery",
         },
         { status: 402 },
       );
@@ -179,6 +198,7 @@ export async function PATCH(
       where: { id: restaurantId },
       data: {
         ...(hasOrdering ? { orderingEnabled: body.orderingEnabled } : {}),
+        ...(hasDelivery ? { deliveryEnabled: body.deliveryEnabled } : {}),
         ...(hasCallWaiter ? { callWaiterEnabled: body.callWaiterEnabled } : {}),
         ...(hasItemReviews ? { itemReviewsEnabled: body.itemReviewsEnabled } : {}),
         ...(hasOverallReviews ? { overallReviewsEnabled: body.overallReviewsEnabled } : {}),
@@ -188,6 +208,7 @@ export async function PATCH(
         id: true,
         name: true,
         orderingEnabled: true,
+        deliveryEnabled: true,
         callWaiterEnabled: true,
         itemReviewsEnabled: true,
         overallReviewsEnabled: true,

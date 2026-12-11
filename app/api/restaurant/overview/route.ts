@@ -289,7 +289,10 @@ export async function GET(request: Request) {
       `,
       prisma.$queryRaw<{ name: string; orders: number; sales: number }[]>`
         SELECT
-          COALESCE(NULLIF(table_number, ''), 'Counter') AS name,
+          CASE
+            WHEN channel::text = 'DELIVERY' THEN 'Delivery'
+            ELSE COALESCE(NULLIF(table_number, ''), 'Counter')
+          END AS name,
           COUNT(*) FILTER (WHERE status <> 'REJECTED')::int AS orders,
           COALESCE(SUM(total) FILTER (WHERE status <> 'REJECTED'), 0)::float AS sales
         FROM menu_orders

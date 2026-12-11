@@ -22,6 +22,8 @@ export type PriceQuote = {
   currency: string;
   taxName: string;
   taxRate: number;
+  deliveryFee?: number;
+  payment?: "COD" | null;
 };
 
 function money(value: number) {

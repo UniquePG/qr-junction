@@ -17,8 +17,16 @@ import { waitLabel } from "@/lib/orders/eta";
 import { customerStatusCopy, ownerStage } from "@/lib/orders/status";
 import { hasPermission } from "@/lib/restaurant/staff/permissions";
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
+
+type BoardView = "floor" | "delivery" | "payments";
+
+function parseBoardView(value: string | null | undefined): BoardView | null {
+  if (value === "delivery" || value === "payments" || value === "floor") return value;
+  return null;
+}
 
 
 type OrderItem = {
@@ -32,14 +40,17 @@ type OrderItem = {
 type Ticket = {
   publicId: string;
   status: string;
+  channel?: "DINE_IN" | "DELIVERY";
   tableNumber: string | null;
   menuId: number;
   menuName: string;
   customerName: string;
+  customerPhone?: string | null;
   customerPublicId: string;
   subtotal: number;
   tax: number;
   taxName: string;
+  discount?: number;
   total: number;
   currency: string;
   customerNote?: string | null;
@@ -48,9 +59,24 @@ type Ticket = {
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
-  events?: Array<{ status: string; createdAt: string }>;
+  events?: Array<{ status: string; note?: string | null; createdAt: string }>;
   items: OrderItem[];
   history?: Ticket[];
+  payment?: string | null;
+  deliveryFee?: number;
+  delivery?: {
+    name?: string | null;
+    phone?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    district?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    notes?: string | null;
+    fee?: number;
+  } | null;
 };
 
 type TableRow = { tableNumber: string; menu?: { name?: string | null } | null };
@@ -64,6 +90,7 @@ type Spot = {
 };
 
 const ACTIVE = ["PLACED", "ACCEPTED", "PREPARING", "READY"];
+const DELIVERY_ACTIVE = ["PLACED", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"];
 
 function money(currency: string, value: number) {
   const symbol = currency === "USD" ? "$" : currency === "EUR" ? "€" : "₹";
@@ -156,8 +183,25 @@ function KitchenTimeCard({ draft, onChange, onSave }: { draft: string; onChange:
 }
 
 export default function RestaurantOrdersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-48 items-center justify-center text-sm text-[#8A7366]">
+          Loading board…
+        </div>
+      }
+    >
+      <RestaurantOrdersPageInner />
+    </Suspense>
+  );
+}
+
+function RestaurantOrdersPageInner() {
   const alerts = useOrderAlerts();
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const permissions = user?.restaurantAccess?.permissions ?? "ALL";
   const canTables = permissions === "ALL" || hasPermission(permissions, "tables.view");
   const canMenus = permissions === "ALL" || hasPermission(permissions, "menu.view");
@@ -170,7 +214,14 @@ export default function RestaurantOrdersPage() {
   const [orderingEffective, setOrderingEffective] = useState(true);
   const [canManageAcceptingOrders, setCanManageAcceptingOrders] = useState(false);
   const [orderingReason, setOrderingReason] = useState<string | null>(null);
-  const [view, setView] = useState<"floor" | "payments">("floor");
+  const urlView =
+    parseBoardView(searchParams.get("view")) || parseBoardView(searchParams.get("tab"));
+  const [view, setView] = useState<BoardView>(urlView || "floor");
+  const [deliveryOrders, setDeliveryOrders] = useState<Ticket[]>([]);
+  const [deliveryUnpaidCount, setDeliveryUnpaidCount] = useState(0);
+  const [deliveryEffective, setDeliveryEffective] = useState(true);
+  const [deliveryReason, setDeliveryReason] = useState<string | null>(null);
+  const [deliveryAccepting, setDeliveryAccepting] = useState(true);
   const showSoundUnlock = alerts.orderSoundPreferred && !alerts.soundReady;
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [historyFor, setHistoryFor] = useState<Ticket | null>(null);
@@ -186,6 +237,38 @@ export default function RestaurantOrdersPage() {
   const [boardLoading, setBoardLoading] = useState(true);
   const [layoutReady, setLayoutReady] = useState(false);
 
+  useEffect(() => {
+    setView(urlView || "floor");
+  }, [urlView]);
+
+  const changeView = useCallback(
+    (next: BoardView) => {
+      setView(next);
+      if (next === "payments") setServedNote("");
+      const params = new URLSearchParams(searchParams.toString());
+      if (next === "floor") params.delete("view");
+      else params.set("view", next);
+      params.delete("tab");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const loadDeliveryOnly = useCallback(async () => {
+    const result = await restaurantService.listDeliveryOrders();
+    if (!result.ok) return;
+    setDeliveryOrders(result.data.orders || []);
+    setDeliveryUnpaidCount(Number(result.data.unpaidCount || 0));
+    setDeliveryEffective(result.data.deliveryEffective !== false);
+    setDeliveryAccepting(result.data.acceptingOrders !== false);
+    setDeliveryReason(result.data.deliveryReason ?? null);
+    if (!prepReady && typeof result.data.prepMinutes === "number") {
+      setPrepDraft(String(result.data.prepMinutes));
+      setPrepReady(true);
+    }
+  }, [prepReady]);
+
   const loadOrdersOnly = useCallback(async () => {
     const orderResult = await restaurantService.listOrders();
     if (!orderResult.ok) return;
@@ -200,7 +283,8 @@ export default function RestaurantOrdersPage() {
       setPrepDraft(String(orderResult.data.prepMinutes));
       setPrepReady(true);
     }
-  }, [prepReady]);
+    void loadDeliveryOnly();
+  }, [loadDeliveryOnly, prepReady]);
 
   const load = useCallback(async () => {
     const [orderResult, tableResult, menuResult] = await Promise.all([
@@ -239,7 +323,8 @@ export default function RestaurantOrdersPage() {
     }
     setLayoutReady(true);
     setBoardLoading(false);
-  }, [prepReady, canTables, canMenus]);
+    void loadDeliveryOnly();
+  }, [prepReady, canTables, canMenus, loadDeliveryOnly]);
 
   const seenTick = useRef(alerts.liveTick);
   /** Ignore WS echo right after our own mutation so optimistic UI is not overwritten by a slow refetch. */
@@ -308,6 +393,72 @@ export default function RestaurantOrdersPage() {
     }
   };
 
+  const moveDelivery = async (publicId: string, status: string, note?: string) => {
+    const previous = deliveryOrders;
+    const previousUnpaid = deliveryUnpaidCount;
+    const terminal = status === "DELIVERED" || status === "REJECTED";
+    suppressLiveUntil.current = Date.now() + 2000;
+    setBusy(publicId);
+    setDeliveryOrders((current) =>
+      current.map((order) =>
+        order.publicId === publicId
+          ? {
+              ...order,
+              status,
+              rejectReason: status === "REJECTED" ? note || order.rejectReason : order.rejectReason,
+              stageDueAt: terminal ? null : order.stageDueAt,
+              updatedAt: new Date().toISOString(),
+            }
+          : order,
+      ),
+    );
+    if (status === "DELIVERED") setDeliveryUnpaidCount((count) => count + 1);
+    setRejecting(null);
+    setReason("");
+    if (terminal) setBusy("");
+
+    const result = await restaurantService.updateOrder(publicId, { status, reason: note });
+    setBusy("");
+    if (!result.ok) {
+      setDeliveryOrders(previous);
+      setDeliveryUnpaidCount(previousUnpaid);
+      toast.error((result.data as { error?: string })?.error || "Could not update order.");
+      return;
+    }
+    const updated = result.data?.order as Ticket | undefined;
+    if (updated?.publicId) {
+      setDeliveryOrders((current) =>
+        current.map((order) => (order.publicId === updated.publicId ? { ...order, ...updated } : order)),
+      );
+    }
+  };
+
+  const markDeliveryPaid = async (publicId: string, paid: boolean) => {
+    const previous = deliveryOrders;
+    const previousUnpaid = deliveryUnpaidCount;
+    setDeliveryOrders((current) =>
+      current.map((order) =>
+        order.publicId === publicId
+          ? { ...order, paidAt: paid ? new Date().toISOString() : null }
+          : order,
+      ),
+    );
+    setDeliveryUnpaidCount((count) => Math.max(0, count + (paid ? -1 : 1)));
+    const result = await restaurantService.updateOrder(publicId, { paid });
+    if (!result.ok) {
+      setDeliveryOrders(previous);
+      setDeliveryUnpaidCount(previousUnpaid);
+      toast.error((result.data as { error?: string })?.error || "Could not update payment.");
+      return;
+    }
+    const updated = result.data?.order as Ticket | undefined;
+    if (updated?.publicId) {
+      setDeliveryOrders((current) =>
+        current.map((order) => (order.publicId === updated.publicId ? { ...order, ...updated } : order)),
+      );
+    }
+  };
+
   const savePrep = async () => {
     const result = await restaurantService.updatePrep(Math.round(Number(prepDraft)));
     if (result.ok) {
@@ -318,19 +469,27 @@ export default function RestaurantOrdersPage() {
 
   const saveStage = async (publicId: string, minutes: number) => {
     const previous = orders;
+    const previousDelivery = deliveryOrders;
     suppressLiveUntil.current = Date.now() + 2000;
     const dueAt = new Date(Date.now() + minutes * 60_000).toISOString();
     setOrders((current) =>
       current.map((order) => (order.publicId === publicId ? { ...order, stageDueAt: dueAt } : order)),
     );
+    setDeliveryOrders((current) =>
+      current.map((order) => (order.publicId === publicId ? { ...order, stageDueAt: dueAt } : order)),
+    );
     const result = await restaurantService.updateOrder(publicId, { stageMinutes: minutes });
     if (!result.ok) {
       setOrders(previous);
+      setDeliveryOrders(previousDelivery);
       return;
     }
     const updated = result.data?.order as Ticket | undefined;
     if (updated?.publicId) {
       setOrders((current) =>
+        current.map((order) => (order.publicId === updated.publicId ? { ...order, ...updated } : order)),
+      );
+      setDeliveryOrders((current) =>
         current.map((order) => (order.publicId === updated.publicId ? { ...order, ...updated } : order)),
       );
     }
@@ -348,7 +507,15 @@ export default function RestaurantOrdersPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.16em] text-[#C4622D]">Kitchen</p>
-          <h2 className="mt-1 text-2xl font-semibold text-[#2A211C]">{view === "floor" ? (tables.length ? "Tables" : "Menus") : "Payments"}</h2>
+          <h2 className="mt-1 text-2xl font-semibold text-[#2A211C]">
+            {view === "floor"
+              ? tables.length
+                ? "Tables"
+                : "Menus"
+              : view === "delivery"
+                ? "Delivery"
+                : "Payments"}
+          </h2>
           {!orderingEffective ? (
             <p className="mt-2 text-sm text-[#6B5A50]">
               {orderingReason === "OWNER_PAUSED" || (orderingEnabled && !acceptingOrders) ? (
@@ -372,12 +539,16 @@ export default function RestaurantOrdersPage() {
             tone="soft"
             size="sm"
             value={view}
-            onChange={(next) => {
-              setView(next);
-              if (next === "payments") setServedNote("");
-            }}
+            onChange={changeView}
             items={[
               { id: "floor", label: "Orders" },
+              {
+                id: "delivery",
+                label: "Delivery",
+                count:
+                  deliveryOrders.filter((order) => DELIVERY_ACTIVE.includes(order.status)).length ||
+                  null,
+              },
               { id: "payments", label: "Payments", count: unpaidCount > 0 ? unpaidCount : null },
             ]}
           />
@@ -411,7 +582,7 @@ export default function RestaurantOrdersPage() {
       ) : null}
 
       {servedNote && view === "floor" ? (
-        <button type="button" onClick={() => { setView("payments"); setServedNote(""); }} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8C4AE] bg-[#FFF8F3] px-4 py-3 text-left">
+        <button type="button" onClick={() => changeView("payments")} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E8C4AE] bg-[#FFF8F3] px-4 py-3 text-left">
           <span className="text-sm font-semibold text-[#2A211C]">{servedNote}</span>
           <span className="shrink-0 text-sm font-semibold text-[#C4622D]">Open payments</span>
         </button>
@@ -474,6 +645,23 @@ export default function RestaurantOrdersPage() {
             })}
           </div>
         )
+      ) : view === "delivery" ? (
+        <DeliveryBoard
+          orders={deliveryOrders}
+          now={now}
+          busy={busy}
+          rejecting={rejecting}
+          reason={reason}
+          deliveryEffective={deliveryEffective}
+          deliveryAccepting={deliveryAccepting}
+          deliveryReason={deliveryReason}
+          unpaidCount={deliveryUnpaidCount}
+          onReason={setReason}
+          onReject={setRejecting}
+          onMove={moveDelivery}
+          onStage={saveStage}
+          onPaid={markDeliveryPaid}
+        />
       ) : (
         <PaymentsBoard tables={tables} menus={menus} onUnpaidDelta={(delta) => setUnpaidCount((count) => Math.max(0, count + delta))} />
       )}
@@ -492,13 +680,770 @@ export default function RestaurantOrdersPage() {
           onMove={move}
           onStage={saveStage}
           onHistory={(order) => void openHistory(order)}
-          onPayments={() => { setOpenKey(null); setView("payments"); setServedNote(""); }}
+          onPayments={() => { setOpenKey(null); changeView("payments"); }}
         />
       ) : null}
 
       {historyFor ? (
         <EarlierDialog order={historyFor} history={history} onClose={() => setHistoryFor(null)} />
       ) : null}
+    </div>
+  );
+}
+
+function addressLine(order: Ticket) {
+  const d = order.delivery;
+  if (!d) return "";
+  return [d.addressLine1, d.addressLine2, d.city, d.postalCode].filter(Boolean).join(", ");
+}
+
+function fullDeliveryAddress(order: Ticket) {
+  const d = order.delivery;
+  if (!d) return "";
+  return [d.addressLine1, d.addressLine2, d.city, d.district, d.state, d.postalCode, d.country]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function deliveryPhone(order: Ticket) {
+  return String(order.delivery?.phone || order.customerPhone || "").trim();
+}
+
+function prettyPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 10) return `${digits.slice(0, 5)} ${digits.slice(5)}`;
+  return value;
+}
+
+function itemsSummary(order: Ticket, limit = 3) {
+  const names = order.items.map(
+    (item) => `${item.quantity}× ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+  );
+  if (names.length <= limit) return names.join(" · ");
+  return `${names.slice(0, limit).join(" · ")} +${names.length - limit} more`;
+}
+
+function deliveryStatusTone(status: string) {
+  switch (status) {
+    case "PLACED":
+      return "bg-[#FFF4EC] text-[#A85224] ring-[#E8C4AE]";
+    case "ACCEPTED":
+    case "PREPARING":
+      return "bg-[#FFF8F3] text-[#C4622D] ring-[#E8C4AE]";
+    case "READY":
+      return "bg-[#EEF6FF] text-[#1D4F91] ring-[#C7DBF5]";
+    case "OUT_FOR_DELIVERY":
+      return "bg-[#F3EEFF] text-[#5B3CC4] ring-[#D4C8F5]";
+    case "DELIVERED":
+      return "bg-emerald-50 text-emerald-800 ring-emerald-200";
+    case "REJECTED":
+      return "bg-red-50 text-red-700 ring-red-200";
+    default:
+      return "bg-[#F6F1EA] text-[#6B5A50] ring-[#E7DDD2]";
+  }
+}
+
+function mapsHref(order: Ticket) {
+  const query = fullDeliveryAddress(order);
+  if (!query) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function DeliveryBoard({
+  orders,
+  now,
+  busy,
+  rejecting,
+  reason,
+  deliveryEffective,
+  deliveryAccepting,
+  deliveryReason,
+  unpaidCount,
+  onReason,
+  onReject,
+  onMove,
+  onStage,
+  onPaid,
+}: {
+  orders: Ticket[];
+  now: number;
+  busy: string;
+  rejecting: string | null;
+  reason: string;
+  deliveryEffective: boolean;
+  deliveryAccepting: boolean;
+  deliveryReason: string | null;
+  unpaidCount: number;
+  onReason: (value: string) => void;
+  onReject: (id: string | null) => void;
+  onMove: (publicId: string, status: string, note?: string) => Promise<void>;
+  onStage: (publicId: string, minutes: number) => Promise<void>;
+  onPaid: (publicId: string, paid: boolean) => Promise<void>;
+}) {
+  const [lane, setLane] = useState<"live" | "previous">("live");
+  const [detailId, setDetailId] = useState<string | null>(null);
+
+  const active = useMemo(
+    () =>
+      orders
+        .filter((order) => DELIVERY_ACTIVE.includes(order.status))
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+    [orders],
+  );
+  const settled = useMemo(
+    () =>
+      orders
+        .filter((order) => order.status === "DELIVERED" || order.status === "REJECTED")
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [orders],
+  );
+  const detailOrder = detailId
+    ? orders.find((order) => order.publicId === detailId) || null
+    : null;
+
+  useEffect(() => {
+    if (detailId && !orders.some((order) => order.publicId === detailId)) {
+      setDetailId(null);
+    }
+  }, [detailId, orders]);
+
+  useEffect(() => {
+    if (!detailId) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [detailId]);
+
+  const list = lane === "live" ? active : settled;
+
+  return (
+    <div className="space-y-4">
+      {!deliveryEffective ? (
+        <div className="rounded-2xl border border-[#E8C4AE] bg-[#FFF8F3] px-4 py-3 text-sm text-[#6B5A50]">
+          {deliveryReason === "OWNER_PAUSED" || !deliveryAccepting ? (
+            <>
+              Delivery acceptance is paused.{" "}
+              <Link href="/dashboard/restaurant/delivery" className="font-semibold text-[#C4622D]">
+                Open delivery settings
+              </Link>
+            </>
+          ) : (
+            <>
+              Home delivery is off. Unlock it in admin / plan, then enable the channel in{" "}
+              <Link href="/dashboard/restaurant/delivery" className="font-semibold text-[#C4622D]">
+                Delivery settings
+              </Link>
+              .
+            </>
+          )}
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8A7366]">Live</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1C1410]">{active.length}</p>
+        </div>
+        <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8A7366]">COD unpaid</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1C1410]">{unpaidCount}</p>
+        </div>
+        <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8A7366]">Previous</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[#1C1410]">{settled.length}</p>
+        </div>
+        <div className="rounded-2xl border border-[#E7DDD2] bg-white px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#8A7366]">Channel</p>
+          <Link
+            href="/dashboard/restaurant/delivery"
+            className="mt-2 inline-flex text-sm font-semibold text-[#C4622D] no-underline"
+          >
+            Settings →
+          </Link>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-2xl border border-[#E7DDD2] bg-white p-1">
+          {(
+            [
+              { id: "live" as const, label: "Live orders", count: active.length },
+              { id: "previous" as const, label: "Previous", count: settled.length },
+            ] as const
+          ).map((tab) => {
+            const on = lane === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setLane(tab.id)}
+                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border-none px-3.5 text-sm font-semibold transition ${
+                  on ? "bg-[#1C1410] text-white" : "bg-transparent text-[#6B5A50]"
+                }`}
+              >
+                {tab.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                    on ? "bg-white/15 text-white" : "bg-[#F6F1EA] text-[#8A7366]"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-[#8A7366]">
+          {lane === "live" ? "Tap a card for full customer & address details." : "Recent delivered and rejected orders."}
+        </p>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-[#E7DDD2] bg-white px-4 py-14 text-center">
+          <p className="text-base font-semibold text-[#1C1410]">
+            {lane === "live" ? "No open delivery orders" : "No previous delivery orders yet"}
+          </p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-[#6B5A50]">
+            {lane === "live"
+              ? "New COD orders from the delivery QR will show up here."
+              : "Delivered and rejected tickets appear in this list."}
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3 xl:grid-cols-2">
+          {list.map((order) => {
+            const stage = ownerStage(order.status, "DELIVERY");
+            const wait = waitLabel(order.stageDueAt, now);
+            const working = busy === order.publicId || busy.startsWith(order.publicId);
+            const phone = deliveryPhone(order);
+            const fee = order.deliveryFee || order.delivery?.fee || 0;
+            const isLive = DELIVERY_ACTIVE.includes(order.status);
+            return (
+              <article
+                key={order.publicId}
+                className={`overflow-hidden rounded-3xl border border-[#E7DDD2] bg-white shadow-[0_1px_0_rgba(28,20,16,0.04)] transition ${
+                  working ? "opacity-70" : ""
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-[#F0E8DF] px-4 py-3.5 sm:px-5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ${deliveryStatusTone(order.status)}`}
+                      >
+                        {customerStatusCopy(order.status, order.rejectReason, "DELIVERY")}
+                      </span>
+                      <span className="text-[11px] text-[#8A7366]">{whenLabel(order.createdAt)}</span>
+                    </div>
+                    <p className="mt-2 truncate text-lg font-semibold tracking-tight text-[#1C1410]">
+                      {order.customerName}
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold tracking-wide text-[#C4622D]">
+                      {orderCallCode(order.publicId, null)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-lg font-bold tabular-nums text-[#1C1410]">
+                      {money(order.currency, order.total)}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#8A7366]">
+                      COD{fee > 0 ? ` · fee ${money(order.currency, fee)}` : " · free delivery"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 px-4 py-3.5 sm:px-5">
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {phone ? (
+                      <a
+                        href={`tel:${phone.replace(/\D/g, "")}`}
+                        className="inline-flex items-center rounded-full bg-[#F6F1EA] px-2.5 py-1 font-semibold text-[#1C1410] no-underline"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        {prettyPhone(phone)}
+                      </a>
+                    ) : null}
+                    {order.paidAt ? (
+                      <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800">
+                        COD paid
+                      </span>
+                    ) : order.status === "DELIVERED" ? (
+                      <span className="inline-flex rounded-full bg-[#FFF4EC] px-2.5 py-1 font-semibold text-[#A85224]">
+                        COD unpaid
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {addressLine(order) ? (
+                    <p className="line-clamp-2 text-sm leading-relaxed text-[#6B5A50]">
+                      {addressLine(order)}
+                    </p>
+                  ) : null}
+
+                  <div className="rounded-2xl bg-[#FBF8F4] px-3.5 py-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A7366]">
+                      Ordered items · {order.items.length}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-sm text-[#2A211C]">
+                      {order.items.slice(0, lane === "previous" ? 6 : 4).map((item, index) => (
+                        <li key={`${order.publicId}-item-${index}`} className="flex justify-between gap-3">
+                          <span className="min-w-0">
+                            <span className="font-semibold tabular-nums text-[#C4622D]">{item.quantity}×</span>{" "}
+                            {item.name}
+                            {item.variantLabel ? (
+                              <span className="text-[#8A7366]"> · {item.variantLabel}</span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 tabular-nums text-[#6B5A50]">
+                            {money(order.currency, item.lineTotal)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {order.items.length > (lane === "previous" ? 6 : 4) ? (
+                      <p className="mt-2 text-xs font-semibold text-[#C4622D]">
+                        +{order.items.length - (lane === "previous" ? 6 : 4)} more in details
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {order.customerNote ? (
+                    <div className="rounded-2xl border border-[#E8C4AE] bg-[#FFF8F3] px-3.5 py-2.5 text-sm text-[#2A211C]">
+                      <span className="font-semibold text-[#C4622D]">Note · </span>
+                      {order.customerNote}
+                    </div>
+                  ) : null}
+
+                  {isLive && stage ? (
+                    <div>
+                      <button
+                        type="button"
+                        disabled={working}
+                        onClick={() => void onMove(order.publicId, stage.next)}
+                        className="h-11 w-full cursor-pointer rounded-xl border-none bg-[#C4622D] text-sm font-semibold text-white disabled:opacity-70"
+                      >
+                        {stage.action}
+                      </button>
+                      <StageLine
+                        order={order}
+                        label={stage.title}
+                        waitText={wait ? `${wait.short} · by ${wait.clock}` : "Set this step"}
+                        onSave={(minutes) => onStage(order.publicId, minutes)}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[#F0E8DF] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setDetailId(order.publicId)}
+                      className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm font-semibold text-[#1C1410] sm:flex-none"
+                    >
+                      View details
+                    </button>
+                    {order.status === "DELIVERED" ? (
+                      <button
+                        type="button"
+                        disabled={working}
+                        onClick={() => void onPaid(order.publicId, !order.paidAt)}
+                        className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border-none bg-[#1C1410] px-3 text-sm font-semibold text-white disabled:opacity-70"
+                      >
+                        {order.paidAt ? "Mark unpaid" : "Mark COD paid"}
+                      </button>
+                    ) : null}
+                    {isLive && order.status === "PLACED" ? (
+                      rejecting === order.publicId ? null : (
+                        <button
+                          type="button"
+                          onClick={() => onReject(order.publicId)}
+                          className="cursor-pointer border-none bg-transparent px-2 text-sm font-semibold text-red-700"
+                        >
+                          Reject
+                        </button>
+                      )
+                    ) : null}
+                  </div>
+
+                  {rejecting === order.publicId ? (
+                    <div className="rounded-2xl border border-red-200 bg-red-50/70 p-3">
+                      <p className="text-sm font-semibold text-[#1C1410]">Reject this delivery?</p>
+                      <input
+                        value={reason}
+                        onChange={(event) => onReason(event.target.value)}
+                        placeholder="Reason (optional)"
+                        className="mt-2 h-10 w-full rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm outline-none"
+                      />
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onReject(null)}
+                          className="h-10 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white text-sm font-semibold"
+                        >
+                          Keep
+                        </button>
+                        <button
+                          type="button"
+                          disabled={working}
+                          onClick={() => void onMove(order.publicId, "REJECTED", reason)}
+                          className="h-10 cursor-pointer rounded-xl border-none bg-red-600 text-sm font-semibold text-white disabled:opacity-70"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {detailOrder ? (
+        <DeliveryDetailSheet
+          order={detailOrder}
+          now={now}
+          busy={busy}
+          rejecting={rejecting}
+          reason={reason}
+          onClose={() => setDetailId(null)}
+          onReason={onReason}
+          onReject={onReject}
+          onMove={onMove}
+          onStage={onStage}
+          onPaid={onPaid}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function DeliveryDetailSheet({
+  order,
+  now,
+  busy,
+  rejecting,
+  reason,
+  onClose,
+  onReason,
+  onReject,
+  onMove,
+  onStage,
+  onPaid,
+}: {
+  order: Ticket;
+  now: number;
+  busy: string;
+  rejecting: string | null;
+  reason: string;
+  onClose: () => void;
+  onReason: (value: string) => void;
+  onReject: (id: string | null) => void;
+  onMove: (publicId: string, status: string, note?: string) => Promise<void>;
+  onStage: (publicId: string, minutes: number) => Promise<void>;
+  onPaid: (publicId: string, paid: boolean) => Promise<void>;
+}) {
+  const stage = ownerStage(order.status, "DELIVERY");
+  const wait = waitLabel(order.stageDueAt, now);
+  const working = busy === order.publicId || busy.startsWith(order.publicId);
+  const phone = deliveryPhone(order);
+  const address = fullDeliveryAddress(order);
+  const mapUrl = mapsHref(order);
+  const fee = order.deliveryFee || order.delivery?.fee || 0;
+  const discount = order.discount || 0;
+  const isLive = DELIVERY_ACTIVE.includes(order.status);
+  const timeline = [
+    { key: "PLACED", label: "Placed" },
+    { key: "ACCEPTED", label: "Accepted" },
+    { key: "PREPARING", label: "Preparing" },
+    { key: "READY", label: "Ready" },
+    { key: "OUT_FOR_DELIVERY", label: "Out for delivery" },
+    { key: "DELIVERED", label: "Delivered" },
+  ] as const;
+
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 sm:items-stretch sm:justify-end sm:p-0"
+      onClick={onClose}
+      role="presentation"
+    >
+      <aside
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-[#F6F1EA] shadow-2xl sm:h-full sm:max-h-none sm:rounded-none"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Delivery order details"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[#E7DDD2] bg-white px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ring-1 ${deliveryStatusTone(order.status)}`}
+              >
+                {customerStatusCopy(order.status, order.rejectReason, "DELIVERY")}
+              </span>
+              <span className="text-[11px] text-[#8A7366]">{whenLabel(order.createdAt)}</span>
+            </div>
+            <h3 className="mt-2 truncate text-xl font-semibold tracking-tight text-[#1C1410]">
+              {order.customerName}
+            </h3>
+            <p className="mt-0.5 font-mono text-sm font-semibold tracking-wide text-[#C4622D]">
+              {orderCallCode(order.publicId, null)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-none bg-[#F6F1EA] px-4 text-sm font-semibold text-[#1C1410]"
+          >
+            <X className="h-4 w-4" />
+            Close
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          <section className="rounded-3xl border border-[#E7DDD2] bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
+              Customer
+            </p>
+            <p className="mt-2 text-base font-semibold text-[#1C1410]">
+              {order.delivery?.name || order.customerName}
+            </p>
+            {phone ? (
+              <a
+                href={`tel:${phone.replace(/\D/g, "")}`}
+                className="mt-2 inline-flex text-sm font-semibold text-[#C4622D] no-underline"
+              >
+                Call {prettyPhone(phone)}
+              </a>
+            ) : (
+              <p className="mt-2 text-sm text-[#8A7366]">No phone on this order</p>
+            )}
+            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#8A7366]">Placed</dt>
+                <dd className="mt-1 font-medium text-[#1C1410]">{whenLabel(order.createdAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#8A7366]">Updated</dt>
+                <dd className="mt-1 font-medium text-[#1C1410]">{whenLabel(order.updatedAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#8A7366]">Menu</dt>
+                <dd className="mt-1 font-medium text-[#1C1410]">{order.menuName}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#8A7366]">Payment</dt>
+                <dd className="mt-1 font-medium text-[#1C1410]">
+                  COD{order.paidAt ? " · paid" : order.status === "DELIVERED" ? " · unpaid" : ""}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="rounded-3xl border border-[#E7DDD2] bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
+                Delivery address
+              </p>
+              {mapUrl ? (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-[#C4622D] no-underline"
+                >
+                  Open in Maps
+                </a>
+              ) : null}
+            </div>
+            {address ? (
+              <p className="mt-2 text-sm leading-relaxed text-[#1C1410]">{address}</p>
+            ) : (
+              <p className="mt-2 text-sm text-[#8A7366]">No address saved.</p>
+            )}
+            {order.delivery?.notes ? (
+              <p className="mt-3 rounded-2xl bg-[#FBF8F4] px-3 py-2 text-sm text-[#2A211C]">
+                <span className="font-semibold text-[#C4622D]">Delivery note · </span>
+                {order.delivery.notes}
+              </p>
+            ) : null}
+            {order.customerNote ? (
+              <p className="mt-3 rounded-2xl border border-[#E8C4AE] bg-[#FFF8F3] px-3 py-2 text-sm text-[#2A211C]">
+                <span className="font-semibold text-[#C4622D]">Kitchen note · </span>
+                {order.customerNote}
+              </p>
+            ) : null}
+            {order.rejectReason ? (
+              <p className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                <span className="font-semibold">Reject reason · </span>
+                {order.rejectReason}
+              </p>
+            ) : null}
+          </section>
+
+          <section className="rounded-3xl border border-[#E7DDD2] bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
+              Ordered items
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {order.items.map((item, index) => (
+                <li key={`${order.publicId}-detail-${index}`} className="flex justify-between gap-3 text-sm">
+                  <span className="min-w-0 text-[#1C1410]">
+                    <span className="font-semibold text-[#C4622D]">{item.quantity}×</span> {item.name}
+                    {item.variantLabel ? (
+                      <span className="block text-xs text-[#8A7366]">{item.variantLabel}</span>
+                    ) : null}
+                  </span>
+                  <span className="shrink-0 tabular-nums font-medium text-[#1C1410]">
+                    {money(order.currency, item.lineTotal)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 space-y-2 border-t border-[#F0E8DF] pt-3 text-sm">
+              <div className="flex justify-between gap-3 text-[#6B5A50]">
+                <span>Item total</span>
+                <span className="tabular-nums">{money(order.currency, order.subtotal + discount)}</span>
+              </div>
+              {discount > 0 ? (
+                <div className="flex justify-between gap-3 text-emerald-700">
+                  <span>Discount</span>
+                  <span className="tabular-nums">−{money(order.currency, discount)}</span>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3 text-[#6B5A50]">
+                <span>{order.taxName || "Tax"}</span>
+                <span className="tabular-nums">{money(order.currency, order.tax)}</span>
+              </div>
+              <div className="flex justify-between gap-3 text-[#6B5A50]">
+                <span>Delivery fee</span>
+                <span className="tabular-nums">
+                  {fee > 0 ? money(order.currency, fee) : "Free"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-[#F0E8DF] pt-3 text-base font-bold text-[#1C1410]">
+                <span>To collect</span>
+                <span className="tabular-nums">{money(order.currency, order.total)}</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-[#E7DDD2] bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
+              Timeline
+            </p>
+            <ol className="mt-3 space-y-3">
+              {timeline.map((step) => {
+                const at = eventTime(order, step.key);
+                const reached = Boolean(at) || order.status === step.key;
+                const current = order.status === step.key;
+                return (
+                  <li key={step.key} className="flex items-start gap-3">
+                    <span
+                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                        current ? "bg-[#C4622D]" : reached ? "bg-emerald-500" : "bg-[#E7DDD2]"
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm font-semibold ${reached ? "text-[#1C1410]" : "text-[#A08B7C]"}`}>
+                        {step.label}
+                      </p>
+                      <p className="text-xs text-[#8A7366]">
+                        {at ? whenLabel(at) : current ? "Current step" : "Pending"}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+              {order.status === "REJECTED" ? (
+                <li className="flex items-start gap-3">
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />
+                  <div>
+                    <p className="text-sm font-semibold text-red-700">Rejected</p>
+                    <p className="text-xs text-[#8A7366]">
+                      {whenLabel(eventTime(order, "REJECTED") || order.updatedAt)}
+                    </p>
+                  </div>
+                </li>
+              ) : null}
+            </ol>
+          </section>
+        </div>
+
+        <div className="border-t border-[#E7DDD2] bg-white px-4 py-3 sm:px-5">
+          {isLive && stage ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => void onMove(order.publicId, stage.next)}
+                className="h-12 w-full cursor-pointer rounded-xl border-none bg-[#C4622D] text-sm font-semibold text-white disabled:opacity-70"
+              >
+                {stage.action}
+              </button>
+              <StageLine
+                order={order}
+                label={stage.title}
+                waitText={wait ? `${wait.short} · by ${wait.clock}` : "Set this step"}
+                onSave={(minutes) => onStage(order.publicId, minutes)}
+              />
+              {order.status === "PLACED" ? (
+                rejecting === order.publicId ? (
+                  <div className="rounded-2xl border border-red-200 bg-red-50/70 p-3">
+                    <input
+                      value={reason}
+                      onChange={(event) => onReason(event.target.value)}
+                      placeholder="Reason (optional)"
+                      className="h-10 w-full rounded-xl border border-[#E7DDD2] bg-white px-3 text-sm outline-none"
+                    />
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onReject(null)}
+                        className="h-10 cursor-pointer rounded-xl border border-[#E7DDD2] bg-white text-sm font-semibold"
+                      >
+                        Keep
+                      </button>
+                      <button
+                        type="button"
+                        disabled={working}
+                        onClick={() => void onMove(order.publicId, "REJECTED", reason)}
+                        className="h-10 cursor-pointer rounded-xl border-none bg-red-600 text-sm font-semibold text-white"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onReject(order.publicId)}
+                    className="w-full cursor-pointer border-none bg-transparent py-2 text-sm font-semibold text-red-700"
+                  >
+                    Reject order
+                  </button>
+                )
+              ) : null}
+            </div>
+          ) : order.status === "DELIVERED" ? (
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => void onPaid(order.publicId, !order.paidAt)}
+              className="h-12 w-full cursor-pointer rounded-xl border-none bg-[#1C1410] text-sm font-semibold text-white disabled:opacity-70"
+            >
+              {order.paidAt ? "Mark COD unpaid" : "Mark COD paid"}
+            </button>
+          ) : (
+            <p className="py-2 text-center text-sm text-[#8A7366]">
+              {itemsSummary(order)}
+            </p>
+          )}
+        </div>
+      </aside>
     </div>
   );
 }
@@ -1000,7 +1945,7 @@ function PaymentsBoard({
       {
         id: "status",
         header: "Status",
-        minWidth: 110,
+        minWidth: 50,
         cell: (order) => (
           <DataTableBadge
             tone={
@@ -1015,8 +1960,8 @@ function PaymentsBoard({
         id: "actions",
         header: "Actions",
         align: "right",
-        minWidth: 168,
-        width: 168,
+        minWidth: 210,
+        width: 210,
         // sticky: "right",
         cell: (order) => {
           const code = orderCallCode(order.publicId, order.tableNumber);

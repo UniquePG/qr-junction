@@ -20,6 +20,7 @@ import {
   Settings,
   Sparkles,
   Store,
+  Truck,
   Users,
   UtensilsCrossed,
   Star,
@@ -63,6 +64,7 @@ const ALL_ITEMS: SuiteNavItem[] = [
   { name: "Home", href: "/dashboard/restaurant", icon: LayoutDashboard, mobile: true, group: "Floor" },
   { name: "Orders", href: "/dashboard/restaurant/orders", icon: ClipboardList, mobile: true, center: true, group: "Floor" },
   { name: "Tables", href: "/dashboard/restaurant/tables", icon: QrCode, mobile: true, group: "Floor" },
+  { name: "Delivery", href: "/dashboard/restaurant/delivery", icon: Truck, group: "Floor" },
   { name: "Menus", href: "/dashboard/restaurant/menu", icon: UtensilsCrossed, mobile: true, group: "Floor" },
   // Grow
   { name: "Offers", href: "/dashboard/restaurant/offers", icon: Percent, group: "Grow" },

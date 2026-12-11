@@ -138,6 +138,47 @@ export const restaurantService = {
     });
   },
 
+  listDeliveryOrders() {
+    return apiRequest<{
+      orders: any[];
+      placedCount: number;
+      unpaidCount: number;
+      finishedCount: number;
+      deliveryEnabled: boolean;
+      acceptingOrders: boolean;
+      deliveryEffective: boolean;
+      canManageDelivery: boolean;
+      deliveryReason: string | null;
+      prepMinutes: number;
+      digitalBillEnabled: boolean;
+      phone: string | null;
+      whatsapp: string | null;
+    }>({
+      method: "GET",
+      url: endpoints.restaurant.orders,
+      params: { view: "delivery" },
+    });
+  },
+
+  getDelivery() {
+    return apiRequest<{
+      channel: any;
+      menus: Array<{ id: number; name: string; isDefault: boolean }>;
+      deliveryEnabled: boolean;
+    }>({
+      method: "GET",
+      url: endpoints.restaurant.delivery,
+    });
+  },
+
+  updateDelivery(body: Record<string, unknown>) {
+    return apiRequest<{ channel: any; deliveryEnabled: boolean }>({
+      method: "PATCH",
+      url: endpoints.restaurant.delivery,
+      data: body,
+    });
+  },
+
   listFinishedOrders(params: { q?: string; from?: string; to?: string; status?: string; place?: string; page?: number; pageSize?: number }) {
     return apiRequest<{
       orders: any[];

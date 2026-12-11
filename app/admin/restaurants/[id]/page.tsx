@@ -125,6 +125,39 @@ export default function AdminRestaurantDetailPage() {
         </div>
       </AdminCard>
 
+      <AdminCard title="Home delivery unlock">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-slate-600">
+              {restaurant.deliveryEnabled
+                ? "Home delivery is unlocked. The owner can enable the channel, fees, and share QR from Delivery settings."
+                : "Home delivery is locked. Guests cannot place delivery orders until you unlock this."}
+            </p>
+            <p className="mt-2 text-xs text-slate-400">
+              Unlock requires the plan feature “Home delivery QR & orders” (`restaurant.delivery`) or an override. Separate from dine-in ordering. Toggle that feature under Admin → Plans.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              void runUnlock(
+                () => adminService.setDelivery(params.id, !restaurant.deliveryEnabled),
+                (next) =>
+                  setData((current: any) => ({
+                    ...current,
+                    restaurant: { ...current.restaurant, deliveryEnabled: next.restaurant.deliveryEnabled },
+                  })),
+                "Could not update delivery.",
+              )
+            }
+            className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.deliveryEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
+          >
+            {saving ? "Saving…" : restaurant.deliveryEnabled ? "Lock delivery" : "Unlock delivery"}
+          </button>
+        </div>
+      </AdminCard>
+
       <AdminCard title="Call waiter unlock">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">

@@ -423,6 +423,10 @@ export function guestStatusCopy(locale: MenuLocaleCode, status: string, rejectRe
       return guestUiText(locale, "statusPreparing");
     case "READY":
       return guestUiText(locale, "statusReady");
+    case "OUT_FOR_DELIVERY":
+      return "On the way to you";
+    case "DELIVERED":
+      return "Delivered — pay cash on delivery";
     case "SERVED":
       return guestUiText(locale, "statusServed");
     case "REJECTED": {

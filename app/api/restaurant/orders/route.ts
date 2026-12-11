@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { listFinishedOrders, listRestaurantOrders, OrderError, setPrepMinutes } from "@/lib/orders/service";
+import {
+  listDeliveryOrders,
+  listFinishedOrders,
+  listRestaurantOrders,
+  OrderError,
+  setPrepMinutes,
+} from "@/lib/orders/service";
 import { createTimer } from "@/lib/perf/timing";
 import { auditFromContext } from "@/lib/restaurant/audit";
 import { restaurantAuth, restaurantErrorResponse } from "@/lib/restaurant/http";
@@ -28,6 +34,14 @@ export async function GET(request: Request) {
       const response = NextResponse.json(data);
       timer.apply(response);
       timer.log("GET /api/restaurant/orders?view=finished");
+      return response;
+    }
+    if (url.searchParams.get("view") === "delivery") {
+      const data = await listDeliveryOrders(ctx.restaurant.id, ctx.ownerUserId);
+      timer.mark("db");
+      const response = NextResponse.json(data);
+      timer.apply(response);
+      timer.log("GET /api/restaurant/orders?view=delivery");
       return response;
     }
     const data = await listRestaurantOrders(ctx.restaurant.id, ctx.ownerUserId);

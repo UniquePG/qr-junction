@@ -311,7 +311,10 @@ export async function GET(request: Request) {
       `,
       prisma.$queryRaw<{ name: string; orders: number; sales: number }[]>`
         SELECT
-          COALESCE(NULLIF(table_number, ''), 'Counter') AS name,
+          CASE
+            WHEN channel::text = 'DELIVERY' THEN 'Delivery'
+            ELSE COALESCE(NULLIF(table_number, ''), 'Counter')
+          END AS name,
           COUNT(*) FILTER (WHERE status::text <> 'REJECTED')::int AS orders,
           COALESCE(SUM(total) FILTER (WHERE status::text <> 'REJECTED'), 0)::float AS sales
         FROM menu_orders
@@ -322,7 +325,12 @@ export async function GET(request: Request) {
         LIMIT 8
       `,
       prisma.$queryRaw<{ name: string; scans: number }[]>`
-        SELECT COALESCE(t.table_number, 'Menu') AS name, COUNT(*)::int AS scans
+        SELECT
+          CASE
+            WHEN q.type::text = 'RESTAURANT_DELIVERY' THEN 'Delivery'
+            ELSE COALESCE(t.table_number, 'Menu')
+          END AS name,
+          COUNT(*)::int AS scans
         FROM scans s
         JOIN qr_codes q ON q.id = s.qr_code_id
         LEFT JOIN restaurant_tables t ON t.qr_code_id = q.id

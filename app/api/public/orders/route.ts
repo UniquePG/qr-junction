@@ -42,18 +42,37 @@ export async function POST(request: Request) {
     if (!restaurantId || !menuId) {
       return NextResponse.json({ error: "Missing menu." }, { status: 400 });
     }
+    const channel = body.channel === "DELIVERY" ? ("DELIVERY" as const) : ("DINE_IN" as const);
+    const delivery =
+      channel === "DELIVERY" && body.delivery && typeof body.delivery === "object"
+        ? {
+            addressLine1: body.delivery.addressLine1,
+            addressLine2: body.delivery.addressLine2,
+            city: body.delivery.city,
+            district: body.delivery.district,
+            state: body.delivery.state,
+            postalCode: body.delivery.postalCode,
+            country: body.delivery.country,
+            deliveryNotes: body.delivery.deliveryNotes ?? body.delivery.notes,
+          }
+        : null;
     const payload = {
       restaurantId,
       menuId,
+      channel,
       tableCode: typeof body.tableCode === "string" ? body.tableCode : null,
       customerName: String(body.customerName || ""),
       customerPhone: String(body.customerPhone || ""),
       note: body.note ?? null,
       idempotencyKey: String(body.idempotencyKey || ""),
       lines: linesFrom(body),
+      delivery,
     };
     if (body.quoteOnly) {
-      const priced = await quoteOrder(payload);
+      const priced = await quoteOrder({
+        ...payload,
+        postalCode: delivery?.postalCode ? String(delivery.postalCode) : null,
+      });
       return NextResponse.json({ quote: priced.quote });
     }
     try {

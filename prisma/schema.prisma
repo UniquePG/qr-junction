@@ -39,6 +39,7 @@ enum QRType {
   LANDING_PAGE
   REVIEW
   RESTAURANT_MENU
+  RESTAURANT_DELIVERY
 }
 
 enum QRStatus {
@@ -212,6 +213,7 @@ model QRCode {
   landingPage   LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
   restaurant    Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   restaurantTable RestaurantTable?
+  deliveryChannel RestaurantDeliveryChannel?
   scans         Scan[]
   leads         Lead[]
   conversions   Conversion[]
@@ -395,6 +397,7 @@ model Restaurant {
   taxRate      Decimal         @default(0.00) @db.Decimal(5, 2) @map("tax_rate")
   taxName      String          @default("GST") @map("tax_name")
   orderingEnabled   Boolean    @default(false) @map("ordering_enabled")
+  deliveryEnabled   Boolean    @default(false) @map("delivery_enabled")
   callWaiterEnabled Boolean    @default(false) @map("call_waiter_enabled")
   itemReviewsEnabled    Boolean @default(false) @map("item_reviews_enabled")
   overallReviewsEnabled Boolean @default(false) @map("overall_reviews_enabled")
@@ -446,6 +449,7 @@ model Restaurant {
   suggestionPairs MenuItemSuggestionPair[]
   suggestionBlacklist MenuItemSuggestionBlacklist[]
   suggestionEvents MenuItemSuggestionEvent[]
+  deliveryChannel RestaurantDeliveryChannel?
 
   @@index([createdAt])
   @@map("restaurants")
@@ -583,6 +587,7 @@ model Menu {
   offers       MenuOffer[]
   dishReviews  DishReview[]
   experienceReviews RestaurantExperienceReview[]
+  deliveryChannels RestaurantDeliveryChannel[]
 
   @@index([restaurantId])
   @@index([restaurantId, isDefault])
@@ -762,7 +767,48 @@ enum MenuOrderStatus {
   PREPARING
   READY
   SERVED
+  OUT_FOR_DELIVERY
+  DELIVERED
   REJECTED
+}
+
+enum MenuOrderChannel {
+  DINE_IN
+  DELIVERY
+}
+
+enum DeliveryScheduleMode {
+  MANUAL
+  HOURS
+}
+
+model RestaurantDeliveryChannel {
+  id                 Int                  @id @default(autoincrement())
+  restaurantId       Int                  @unique @map("restaurant_id")
+  menuId             Int?                 @map("menu_id")
+  qrCodeId           Int?                 @unique @map("qr_code_id")
+  enabled            Boolean              @default(false)
+  acceptingOrders    Boolean              @default(true) @map("accepting_orders")
+  scheduleMode       DeliveryScheduleMode @default(MANUAL) @map("schedule_mode")
+  scheduleHours      Json?                @map("schedule_hours")
+  theme              String               @default("modern")
+  themeConfig        Json?                @map("theme_config")
+  minOrderAmount     Decimal?             @db.Decimal(10, 2) @map("min_order_amount")
+  deliveryFee        Decimal?             @db.Decimal(10, 2) @map("delivery_fee")
+  freeDeliveryAbove  Decimal?             @db.Decimal(10, 2) @map("free_delivery_above")
+  servicePincodes    String[]             @default([]) @map("service_pincodes")
+  maxRadiusKm        Decimal?             @db.Decimal(6, 2) @map("max_radius_km")
+  deliveryMinutes    Int                  @default(30) @map("delivery_minutes")
+  shareSlug          String?              @unique @map("share_slug")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menu       Menu?      @relation(fields: [menuId], references: [id], onDelete: SetNull)
+  qrCode     QRCode?    @relation(fields: [qrCodeId], references: [id], onDelete: SetNull)
+
+  @@index([menuId])
+  @@map("restaurant_delivery_channels")
 }
 
 model Customer {
@@ -781,28 +827,41 @@ model Customer {
 }
 
 model MenuOrder {
-  id             Int             @id @default(autoincrement())
-  publicId       String          @unique @map("public_id")
-  publicToken    String          @unique @map("public_token")
-  idempotencyKey String          @map("idempotency_key")
-  restaurantId   Int             @map("restaurant_id")
-  menuId         Int             @map("menu_id")
-  customerId     Int             @map("customer_id")
-  tableNumber    String?         @map("table_number")
-  status         MenuOrderStatus @default(PLACED)
-  subtotal       Decimal         @db.Decimal(10, 2)
-  discount       Decimal         @default(0) @db.Decimal(10, 2)
-  offersApplied  Json?           @map("offers_applied") // [{ offerId, type, title, amount }]
-  tax            Decimal         @db.Decimal(10, 2)
-  total          Decimal         @db.Decimal(10, 2)
-  currency       String          @default("INR")
-  customerNote   String?         @map("customer_note") @db.Text
-  rejectReason   String?         @map("reject_reason") @db.Text
-  expectedReadyAt DateTime?      @map("expected_ready_at")
-  stageDueAt     DateTime?       @map("stage_due_at")
-  paidAt         DateTime?       @map("paid_at")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+  id             Int              @id @default(autoincrement())
+  publicId       String           @unique @map("public_id")
+  publicToken    String           @unique @map("public_token")
+  idempotencyKey String           @map("idempotency_key")
+  restaurantId   Int              @map("restaurant_id")
+  menuId         Int              @map("menu_id")
+  customerId     Int              @map("customer_id")
+  channel        MenuOrderChannel @default(DINE_IN)
+  tableNumber    String?          @map("table_number")
+  status         MenuOrderStatus  @default(PLACED)
+  subtotal       Decimal          @db.Decimal(10, 2)
+  discount       Decimal          @default(0) @db.Decimal(10, 2)
+  offersApplied  Json?            @map("offers_applied") // [{ offerId, type, title, amount }]
+  tax            Decimal          @db.Decimal(10, 2)
+  total          Decimal          @db.Decimal(10, 2)
+  currency       String           @default("INR")
+  customerNote   String?          @map("customer_note") @db.Text
+  rejectReason   String?          @map("reject_reason") @db.Text
+  expectedReadyAt DateTime?       @map("expected_ready_at")
+  stageDueAt     DateTime?        @map("stage_due_at")
+  paidAt         DateTime?        @map("paid_at")
+  // Delivery snapshot (immutable at place time)
+  deliveryName   String?          @map("delivery_name")
+  deliveryPhone  String?          @map("delivery_phone")
+  addressLine1   String?          @map("address_line1")
+  addressLine2   String?          @map("address_line2")
+  city           String?
+  district       String?
+  state          String?
+  postalCode     String?          @map("postal_code")
+  country        String?
+  deliveryFee    Decimal?         @db.Decimal(10, 2) @map("delivery_fee")
+  deliveryNotes  String?          @map("delivery_notes") @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
 
   restaurant Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   menu       Menu             @relation(fields: [menuId], references: [id], onDelete: Cascade)
@@ -816,6 +875,7 @@ model MenuOrder {
   @@index([restaurantId, status, createdAt])
   @@index([restaurantId, status, paidAt])
   @@index([restaurantId, createdAt])
+  @@index([restaurantId, channel, status, createdAt])
   @@index([customerId, restaurantId])
   @@map("menu_orders")
 }

@@ -848,7 +848,7 @@ export function AnalyticsBoard({ data }: { data: RestaurantAnalytics }) {
           </Panel>
         </div>
 
-        <Panel title="Tables and the menu QR" note="Scans beside what was ordered">
+        <Panel title="Tables, menu & delivery QR" note="Scans beside what was ordered">
           {data.places.length ? (
             <ul className="space-y-3">
               {data.places.map((place) => (
@@ -873,7 +873,7 @@ export function AnalyticsBoard({ data }: { data: RestaurantAnalytics }) {
               ))}
             </ul>
           ) : (
-            <Empty text="No table or menu activity in this range." />
+            <Empty text="No table, menu, or delivery activity in this range." />
           )}
         </Panel>
       </section>

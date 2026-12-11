@@ -204,6 +204,7 @@ export const NAV_PERMISSION: Record<string, StaffPermissionKey> = {
   "/dashboard/restaurant/offers": "offers.view",
   "/dashboard/restaurant/tables": "tables.view",
   "/dashboard/restaurant/orders": "orders.view",
+  "/dashboard/restaurant/delivery": "settings.view",
   "/dashboard/restaurant/profile": "profile.view",
   "/dashboard/restaurant/settings": "settings.view",
   "/dashboard/restaurant/scanner": "scanner.use",
