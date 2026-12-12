@@ -100,6 +100,8 @@ export default function RestaurantProfilePage() {
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [looking, setLooking] = useState(false);
   const [statesLoading, setStatesLoading] = useState(false);
   const [lookupNote, setLookupNote] = useState('');
@@ -769,7 +771,7 @@ export default function RestaurantProfilePage() {
 
         <aside className="order-1 min-w-0 space-y-5 lg:order-2 lg:sticky lg:top-4">
           <section className="overflow-hidden rounded-[1.5rem] border border-[#E7DDD2] bg-white shadow-[0_8px_24px_rgba(28,20,16,0.04)]">
-            <div className="relative h-44 bg-[#EFE6DC] sm:h-48">
+            <div className="relative z-0 h-44 bg-[#EFE6DC] sm:h-48">
               {data.coverImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={data.coverImage} alt="" className="h-full w-full object-cover" />
@@ -784,35 +786,44 @@ export default function RestaurantProfilePage() {
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent"
               />
               <input
+                ref={coverInputRef}
                 id="cover-upload"
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={(event) => void handleFileUpload(event, 'coverImage')}
                 disabled={uploadingCover}
               />
-              <label
-                htmlFor="cover-upload"
-                className="absolute bottom-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#1C1410] shadow-sm backdrop-blur"
-              >
+              <button
+                type="button"
+                disabled={uploadingCover}
+                onClick={() => coverInputRef.current?.click()}
+                aria-label={data.coverImage ? 'Change cover photo' : 'Upload cover photo'}
+                className="absolute inset-0 z-20 cursor-pointer border-0 bg-transparent disabled:cursor-wait"
+              />
+              <span className="pointer-events-none absolute bottom-3 right-3 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#1C1410] shadow-sm backdrop-blur">
                 {uploadingCover ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                 Cover
-              </label>
+              </span>
             </div>
 
-            <div className="relative px-4 pb-5 pt-0">
+            <div className="relative z-10 px-4 pb-5 pt-0">
               <input
+                ref={logoInputRef}
                 id="logo-upload"
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={(event) => void handleFileUpload(event, 'logoUrl')}
                 disabled={uploadingLogo}
               />
-              <label
-                htmlFor="logo-upload"
-                className="relative z-10 -mt-10 flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-[1.25rem] border-4 border-white bg-[#F6F1EA] text-[#8A776C] shadow-[0_8px_20px_rgba(28,20,16,0.12)]"
+              <button
+                type="button"
+                disabled={uploadingLogo}
+                onClick={() => logoInputRef.current?.click()}
                 title="Upload logo"
+                aria-label={data.logoUrl ? 'Change logo' : 'Upload logo'}
+                className="relative z-10 -mt-10 flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-[1.25rem] border-4 border-white bg-[#F6F1EA] text-[#8A776C] shadow-[0_8px_20px_rgba(28,20,16,0.12)] disabled:cursor-wait"
               >
                 {uploadingLogo ? (
                   <Loader2 className="h-5 w-5 animate-spin text-[#C4622D]" />
@@ -822,7 +833,7 @@ export default function RestaurantProfilePage() {
                 ) : (
                   <Store className="h-7 w-7" />
                 )}
-              </label>
+              </button>
 
               <div className="mt-3 min-w-0">
                 <p className="truncate text-lg font-bold tracking-tight text-[#1C1410]">
