@@ -402,6 +402,8 @@ export function Nye2027Evening({
   const [hint, setHint] = useState(true);
   const drag = useRef<{ x: number; y: number; active: boolean } | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const pageStripRef = useRef<HTMLDivElement>(null);
+  const activePageRef = useRef<HTMLButtonElement>(null);
 
   const filtered = useMemo(
     () => filterNyeCategories(categories, { ...filters, categoryId: null }),
@@ -422,6 +424,14 @@ export function Nye2027Evening({
 
   useEffect(() => {
     if (index > total - 1) setIndex(Math.max(0, total - 1));
+  }, [index, total]);
+
+  useEffect(() => {
+    const strip = pageStripRef.current;
+    const active = activePageRef.current;
+    if (!strip || !active) return;
+    const left = active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [index, total]);
 
   useEffect(() => {
@@ -589,37 +599,49 @@ export function Nye2027Evening({
         className="nye-evening-nav absolute inset-x-0 z-30 px-3"
         style={{ bottom: "max(4.75rem, calc(env(safe-area-inset-bottom) + 3.75rem))" }}
       >
-        <div className="mx-auto flex max-w-lg items-center gap-2 rounded-2xl border border-[#dbbf88]/3 bg-[#2a344c]/95 px-2 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-lg items-center gap-1.5 overflow-hidden rounded-2xl border border-[#dbbf88]/3 bg-[#2a344c]/95 px-1.5 py-2 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md">
           <button
             type="button"
             aria-label="Previous act"
             disabled={index <= 0}
             onClick={() => go(index - 1)}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#dbbf88]/25 text-[#faf6ec] disabled:opacity-30"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#dbbf88]/25 text-[#faf6ec] disabled:opacity-30"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
 
-          <div className="min-w-0 flex-1 text-center">
-            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[#dbbf88]">
-              {current ? actLabel(current, index) : "Evening"}
-            </p>
-            <div className="mt-1.5 flex items-center justify-center gap-1.5">
-              {acts.map((act, i) => (
-                <button
-                  key={act.key}
-                  type="button"
-                  aria-label={`Go to ${actLabel(act, i)}`}
-                  onClick={() => go(i)}
-                  className={`flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-full text-[9px] font-bold transition ${
-                    i === index
-                      ? "bg-[#dbbf88] px-1.5 text-[#1c2438]"
-                      : "bg-[#dbbf88]/2 text-[#c4b396]"
-                  }`}
-                >
-                  {actShortLabel(act, i)}
-                </button>
-              ))}
+          <div className="min-w-0 flex-1 overflow-hidden text-center">
+            <div className="flex items-center justify-center gap-2 px-1">
+              <p className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-[#dbbf88]">
+                {current ? actLabel(current, index) : "Evening"}
+              </p>
+              <span className="shrink-0 tabular-nums text-[10px] font-semibold text-[#c4b396]">
+                {Math.min(index + 1, total)}/{total}
+              </span>
+            </div>
+            <div
+              ref={pageStripRef}
+              className="mt-1.5 flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain px-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <div className="mx-auto flex w-max items-center gap-1">
+                {acts.map((act, i) => (
+                  <button
+                    key={act.key}
+                    ref={i === index ? activePageRef : undefined}
+                    type="button"
+                    aria-label={`Go to ${actLabel(act, i)}`}
+                    aria-current={i === index ? "page" : undefined}
+                    onClick={() => go(i)}
+                    className={`flex h-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[9px] font-bold transition ${
+                      i === index
+                        ? "min-w-6 bg-[#dbbf88] px-1.5 text-[#1c2438]"
+                        : "min-w-5 bg-[#dbbf88]/2 px-1 text-[#c4b396]"
+                    }`}
+                  >
+                    {actShortLabel(act, i)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -628,7 +650,7 @@ export function Nye2027Evening({
             aria-label="Next act"
             disabled={index >= total - 1}
             onClick={() => go(index + 1)}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#dbbf88]/25 text-[#faf6ec] disabled:opacity-30"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#dbbf88]/25 text-[#faf6ec] disabled:opacity-30"
           >
             <ChevronRight className="h-5 w-5" />
           </button>

@@ -4,7 +4,7 @@ import { AdminCard, AdminLink, AdminLoading, AdminTable } from "@/components/adm
 import { adminService } from "@/lib/api";
 import { ApiError } from "@/lib/api/types";
 import { useParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 function unlockErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
@@ -30,7 +30,8 @@ export default function AdminRestaurantDetailPage() {
   const [data, setData] = useState<any>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     adminService
@@ -40,11 +41,14 @@ export default function AdminRestaurantDetailPage() {
   }, [params.id]);
 
   const runUnlock = async (
+    key: string,
     action: () => Promise<any>,
     apply: (next: any) => void,
     fallback: string,
   ) => {
-    setSaving(true);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSavingKey(key);
     setActionError("");
     try {
       const next = await action();
@@ -52,9 +56,13 @@ export default function AdminRestaurantDetailPage() {
     } catch (error) {
       setActionError(unlockErrorMessage(error, fallback));
     } finally {
-      setSaving(false);
+      savingRef.current = false;
+      setSavingKey(null);
     }
   };
+
+  const isSaving = (key: string) => savingKey === key;
+  const anySaving = savingKey !== null;
 
   if (loadError) return <p className="text-sm text-slate-500">{loadError}</p>;
   if (!data?.restaurant) return <AdminLoading />;
@@ -106,9 +114,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "ordering",
                 () => adminService.setOrdering(params.id, !restaurant.orderingEnabled),
                 (next) =>
                   setData((current: any) => ({
@@ -120,7 +129,11 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.orderingEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving ? "Saving…" : restaurant.orderingEnabled ? "Lock ordering" : "Unlock ordering"}
+            {isSaving("ordering")
+              ? "Saving…"
+              : restaurant.orderingEnabled
+                ? "Lock ordering"
+                : "Unlock ordering"}
           </button>
         </div>
       </AdminCard>
@@ -139,9 +152,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "delivery",
                 () => adminService.setDelivery(params.id, !restaurant.deliveryEnabled),
                 (next) =>
                   setData((current: any) => ({
@@ -153,7 +167,11 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.deliveryEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving ? "Saving…" : restaurant.deliveryEnabled ? "Lock delivery" : "Unlock delivery"}
+            {isSaving("delivery")
+              ? "Saving…"
+              : restaurant.deliveryEnabled
+                ? "Lock delivery"
+                : "Unlock delivery"}
           </button>
         </div>
       </AdminCard>
@@ -172,9 +190,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "callWaiter",
                 () => adminService.setCallWaiter(params.id, !restaurant.callWaiterEnabled),
                 (next) =>
                   setData((current: any) => ({
@@ -189,7 +208,11 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.callWaiterEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving ? "Saving…" : restaurant.callWaiterEnabled ? "Lock call waiter" : "Unlock call waiter"}
+            {isSaving("callWaiter")
+              ? "Saving…"
+              : restaurant.callWaiterEnabled
+                ? "Lock call waiter"
+                : "Unlock call waiter"}
           </button>
         </div>
       </AdminCard>
@@ -208,9 +231,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "itemReviews",
                 () => adminService.setItemReviews(params.id, !restaurant.itemReviewsEnabled),
                 (next) =>
                   setData((current: any) => ({
@@ -222,7 +246,11 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.itemReviewsEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving ? "Saving…" : restaurant.itemReviewsEnabled ? "Lock dish reviews" : "Unlock dish reviews"}
+            {isSaving("itemReviews")
+              ? "Saving…"
+              : restaurant.itemReviewsEnabled
+                ? "Lock dish reviews"
+                : "Unlock dish reviews"}
           </button>
         </div>
       </AdminCard>
@@ -241,9 +269,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "overallReviews",
                 () => adminService.setOverallReviews(params.id, !restaurant.overallReviewsEnabled),
                 (next) =>
                   setData((current: any) => ({
@@ -255,7 +284,11 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.overallReviewsEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving ? "Saving…" : restaurant.overallReviewsEnabled ? "Lock experience reviews" : "Unlock experience reviews"}
+            {isSaving("overallReviews")
+              ? "Saving…"
+              : restaurant.overallReviewsEnabled
+                ? "Lock experience reviews"
+                : "Unlock experience reviews"}
           </button>
         </div>
       </AdminCard>
@@ -274,9 +307,10 @@ export default function AdminRestaurantDetailPage() {
           </div>
           <button
             type="button"
-            disabled={saving}
+            disabled={anySaving}
             onClick={() =>
               void runUnlock(
+                "menuItemSuggestions",
                 () =>
                   adminService.setMenuItemSuggestions(params.id, !restaurant.menuItemSuggestionsEnabled),
                 (next) =>
@@ -292,7 +326,7 @@ export default function AdminRestaurantDetailPage() {
             }
             className={`h-10 shrink-0 cursor-pointer rounded-xl border-none px-4 text-sm font-semibold text-white ${restaurant.menuItemSuggestionsEnabled ? "bg-slate-700" : "bg-[#001B50]"}`}
           >
-            {saving
+            {isSaving("menuItemSuggestions")
               ? "Saving…"
               : restaurant.menuItemSuggestionsEnabled
                 ? "Lock item suggestions"
