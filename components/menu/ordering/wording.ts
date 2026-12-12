@@ -17,6 +17,7 @@ const ADD_LABELS: Record<string, string> = {
   playbill: "Save this dish",
   editorial: "Save this dish",
   "menu-book": "Add",
+  "nye-2027": "Add to the midnight plate",
 };
 
 export function addLabelForTheme(theme?: string | null) {

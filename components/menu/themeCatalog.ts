@@ -18,6 +18,13 @@ export const MENU_THEMES: MenuThemeMeta[] = [
     desc: "Open-book cover and page turns. A printed menu journey on the phone.",
     vibe: "Premium flipbook",
   },
+  {
+    id: "nye-2027",
+    name: "Midnight 2027",
+    group: "premium",
+    desc: "NYE invitation that opens into swipeable acts of the night — Programme, Collection, courses, final toast.",
+    vibe: "Midnight Invitation",
+  },
   { id: "modern", name: "Modern Card", group: "classic", desc: "Image-forward studio cards with soft teal accents.", vibe: "Everyday" },
   { id: "minimal", name: "Minimal List", group: "classic", desc: "Clean modern rows with soft photos when available.", vibe: "Quiet" },
   { id: "premium", name: "Premium Restaurant", group: "classic", desc: "Rose-gold tasting room with signature plates.", vibe: "Fine dining" },

@@ -412,6 +412,36 @@ export function getThemeChrome(theme: string): ThemeChrome {
     };
   }
 
+  if (theme === "nye-2027") {
+    return {
+      page: "bg-[#1c2438] text-[#faf6ec]",
+      card: "bg-[#343f58] border-[#dbbf88]/35 text-[#faf6ec]",
+      title: "text-[#faf6ec] font-black",
+      sticky: "bg-[#1c2438]/95 border-[#dbbf88]/25",
+      input: "bg-[#2a344c] border-[#dbbf88]/30 focus:ring-[#dbbf88]/25 focus:border-[#dbbf88] text-[#faf6ec] placeholder-[#c4b396]/55",
+      footer: "border-[#dbbf88]/20 bg-[#232b40] text-[#c4b396]",
+      empty: "bg-[#2a344c] border-[#dbbf88]/30 text-[#faf6ec]",
+      menuChip: "bg-[#dbbf88] text-[#1c2438] border-[#dbbf88]",
+      catPill: (active) =>
+        active
+          ? "bg-[#dbbf88] text-[#1c2438] border-[#dbbf88] font-bold"
+          : "bg-[#2a344c] border-[#dbbf88]/40 text-[#dbbf88]",
+      dietPill: (type, active) =>
+        baseDiet(
+          type,
+          active,
+          "bg-[#dbbf88] text-[#1c2438] border-transparent font-bold",
+          "bg-[#2a344c] border border-[#dbbf88]/40 text-[#dbbf88]",
+        ),
+      popularPill: (active) =>
+        active
+          ? "bg-[#dbbf88] text-[#1c2438] border-transparent font-bold"
+          : "bg-[#2a344c] border border-[#dbbf88]/45 text-[#dbbf88]",
+      modal: "bg-[#343f58] text-[#faf6ec] border border-[#dbbf88]/35",
+      modalMuted: "text-[#c4b396]",
+    };
+  }
+
   return {
     page: "bg-slate-50 text-slate-800",
     card: "bg-white border-slate-200/80 text-slate-900",
@@ -650,6 +680,21 @@ export function getThemeOfferChrome(theme: string): ThemeOfferChrome {
       title: "text-[#2b2118] font-black",
       muted: "text-[#6b6250]",
       accent: "bg-[#b42318]",
+    };
+  }
+  if (theme === "nye-2027") {
+    return {
+      rail: "gap-3",
+      card: "bg-[#343f58] border border-[#dbbf88]/35 text-[#faf6ec] shadow-[0_12px_28px_rgba(28,36,56,0.25)]",
+      panel: "bg-[#2a344c] border border-[#dbbf88]/25",
+      chip: "bg-[#2a344c] border border-[#dbbf88]/35 text-[#faf6ec] hover:border-[#dbbf88]/65",
+      badge: "bg-[#dbbf88] text-[#1c2438] border-transparent",
+      strike: "text-[#c4b396]/65 line-through",
+      price: "text-[#dbbf88] font-bold",
+      comboCta: "bg-[#dbbf88] text-[#1c2438] hover:brightness-105",
+      title: "text-[#dbbf88] font-black",
+      muted: "text-[#c4b396]",
+      accent: "bg-[#dbbf88]",
     };
   }
   return {

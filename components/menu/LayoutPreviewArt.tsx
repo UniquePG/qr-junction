@@ -301,6 +301,29 @@ export default function LayoutPreviewArt({ themeId, large = false }: Props) {
     );
   }
 
+  if (themeId === "nye-2027") {
+    return (
+      <div className={`${h} relative overflow-hidden bg-[#1c2438] p-2`}>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(219,191,136,0.28),transparent_55%)]" />
+        <div className="relative flex h-full flex-col justify-between">
+          <div className="text-center">
+            <Bar className="mx-auto h-1 w-8 bg-[#dbbf88]/80" />
+            <p className="mt-1 text-[11px] font-black tracking-[0.2em] text-[#faf6ec]">2027</p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="overflow-hidden rounded-xl border border-[#dbbf88]/40 bg-[#343f58]">
+              <div className="h-7 bg-gradient-to-br from-[#dbbf88]/40 to-[#2a344c]" />
+              <Bar className="m-1.5 h-1 w-12 bg-[#faf6ec]/75" />
+            </div>
+            <div className="overflow-hidden rounded-xl border border-[#dbbf88]/25 bg-[#2a344c]">
+              <Bar className="m-1.5 h-1 w-10 bg-[#dbbf88]/55" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (themeId === "modern") {
     return (
       <div className={`${h} space-y-1.5 bg-[#eef2f6] p-2`}>

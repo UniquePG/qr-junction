@@ -1,0 +1,294 @@
+.nye-2027-root {
+  --nye-ink: #1c2438;
+  --nye-navy: #2a344c;
+  --nye-panel: #343f58;
+  --nye-gold: #dbbf88;
+  --nye-gold-bright: #edd9b0;
+  --nye-pearl: #faf6ec;
+  --nye-muted: #c4b396;
+  --nye-silver: #d5d8e0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at top, rgba(219, 191, 136, 0.12), transparent 48%),
+    linear-gradient(180deg, #243049 0%, var(--nye-ink) 42%, #1a2133 100%);
+  color: var(--nye-pearl);
+  font-family: "Outfit", system-ui, sans-serif;
+}
+
+.nye-2027-display {
+  font-family: "Cormorant Garamond", "Times New Roman", serif;
+}
+
+.nye-2027-frame {
+  position: relative;
+}
+
+.nye-2027-frame::before,
+.nye-2027-frame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(219, 191, 136, 0.6);
+  pointer-events: none;
+}
+
+.nye-2027-frame::before {
+  top: 10px;
+  left: 10px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+
+.nye-2027-frame::after {
+  right: 10px;
+  bottom: 10px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+}
+
+.nye-2027-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  color: rgba(219, 191, 136, 0.7);
+}
+
+.nye-2027-ornament::before,
+.nye-2027-ornament::after {
+  content: "";
+  height: 1px;
+  width: 2.5rem;
+  background: linear-gradient(90deg, transparent, rgba(219, 191, 136, 0.6), transparent);
+}
+
+.nye-2027-particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--nye-gold-bright);
+  opacity: 0.45;
+  animation: nye-float 5.5s ease-in-out infinite;
+}
+
+.nye-2027-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff6d8 0%, rgba(219, 191, 136, 0.85) 45%, transparent 72%);
+  opacity: 0.55;
+  animation: nye-spark 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.nye-invite-ribbon {
+  animation: nye-ribbon-in 0.7s ease-out both;
+}
+
+.nye-invite-clock {
+  position: relative;
+  height: 3.5rem;
+  width: 3.5rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(219, 191, 136, 0.65);
+  background:
+    radial-gradient(circle at center, rgba(219, 191, 136, 0.12), transparent 60%),
+    #1c2438;
+  box-shadow: 0 0 0 4px rgba(219, 191, 136, 0.1);
+}
+
+.nye-invite-clock::before {
+  content: "";
+  position: absolute;
+  inset: 0.45rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(219, 191, 136, 0.28);
+}
+
+.nye-invite-clock-hand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5px;
+  height: 1.05rem;
+  border-radius: 999px;
+  background: #dbbf88;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(-28deg);
+  animation: nye-clock-tick 2.4s ease-in-out infinite;
+}
+
+.nye-invite-clock-hand::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #faf6ec;
+  transform: translateX(-50%);
+}
+
+.nye-2027-hero-enter {
+  animation: nye-hero-in 0.7s ease-out both;
+}
+
+.nye-2027-hero-exit {
+  animation: nye-hero-out 0.45s ease-in forwards;
+}
+
+.nye-2027-stage-enter {
+  animation: nye-stage-in 0.55s ease-out both;
+}
+
+.nye-2027-card-enter {
+  animation: nye-card-in 0.45s ease-out both;
+}
+
+.nye-2027-gold-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(219, 191, 136, 0.6), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nye-2027-particle,
+  .nye-2027-spark,
+  .nye-invite-ribbon,
+  .nye-invite-clock-hand,
+  .nye-2027-hero-enter,
+  .nye-2027-hero-exit,
+  .nye-2027-stage-enter,
+  .nye-2027-card-enter {
+    animation: none !important;
+  }
+}
+
+@keyframes nye-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.75;
+  }
+}
+
+@keyframes nye-spark {
+  0%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.2;
+  }
+  45% {
+    transform: scale(1.35);
+    opacity: 0.85;
+  }
+}
+
+@keyframes nye-ribbon-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nye-clock-tick {
+  0%,
+  100% {
+    transform: translate(-50%, -100%) rotate(-28deg);
+  }
+  50% {
+    transform: translate(-50%, -100%) rotate(12deg);
+  }
+}
+
+@keyframes nye-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nye-hero-out {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes nye-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nye-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Invitation seal → open (Menu Book cover equivalent) */
+.nye-invite-opening .nye-invite-seal {
+  animation: nye-invite-lift 0.78s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.nye-invite-opening {
+  animation: nye-invite-fade 0.78s ease-in forwards;
+}
+
+.nye-evening {
+  min-height: 0;
+}
+
+@keyframes nye-invite-lift {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(-18%) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-110%) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes nye-invite-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nye-invite-opening .nye-invite-seal,
+  .nye-invite-opening {
+    animation: none !important;
+  }
+}

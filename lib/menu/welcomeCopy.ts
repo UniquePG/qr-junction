@@ -17,6 +17,15 @@ export const WELCOME_LINES: string[] = [
   "{name} called dibs on your appetite. Glad you showed up.",
 ];
 
+export const NYE_2027_WELCOME_LINES: string[] = [
+  "Ring in 2027 at {name}. The midnight plate is waiting.",
+  "{name} just poured the year. You’re fashionably on time.",
+  "2027 called. {name} answered with something delicious.",
+  "Champagne energy, kitchen heat. Welcome to {name}.",
+  "New year, same cravings — elevated at {name}.",
+  "Toast season is open at {name}. Sip the menu.",
+];
+
 function hashSeed(input: string) {
   let hash = 0;
   for (let i = 0; i < input.length; i += 1) {
@@ -27,7 +36,7 @@ function hashSeed(input: string) {
 
 /** Stable pick so the same restaurant + theme keeps the same joke for the session. */
 export function pickWelcomeLine(themeId: string, restaurantId: number | string) {
-  const lines = WELCOME_LINES;
+  const lines = themeId === "nye-2027" ? NYE_2027_WELCOME_LINES : WELCOME_LINES;
   if (!lines.length) return "Welcome.";
   const index = hashSeed(`${restaurantId}:${themeId}`) % lines.length;
   return lines[index]!;

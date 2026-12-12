@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { notFound, redirect } from 'next/navigation';
 import CustomerMenuView from './CustomerMenuView';
 import MenuBookJourney from '@/components/menu/book/MenuBookJourney';
+import Nye2027Journey from '@/components/menu/nye2027/Nye2027Journey';
 import { Metadata } from 'next';
 import { isMenuTheme } from '@/components/menu/themeCatalog';
 import { guestRestaurantSelect, toGuestRestaurant } from '@/lib/restaurant/guest';
@@ -141,6 +142,10 @@ export default async function PublicMenuPage({ params, searchParams }: PageProps
 
   if (resolvedTheme === 'menu-book') {
     return <MenuBookJourney {...sharedProps} />;
+  }
+
+  if (resolvedTheme === 'nye-2027') {
+    return <Nye2027Journey {...sharedProps} />;
   }
 
   return <CustomerMenuView {...sharedProps} />;

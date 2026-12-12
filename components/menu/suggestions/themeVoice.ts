@@ -47,6 +47,18 @@ const VOICES: Record<string, SuggestionThemeVoice> = {
     reasonClass: "font-serif italic text-[11px]",
     ctaClass: "rounded-sm border border-[#8a3f1a]/35 bg-[#8a3f1a]/08 text-[#8a3f1a]",
   },
+  "nye-2027": {
+    dishTitle: "Toast-worthy pairings",
+    cartTitle: "Round out the midnight plate",
+    addLabel: "Add",
+    emptyReason: "A 2027 favourite",
+    layout: "soft-card",
+    titleClass: "text-[10px] font-bold uppercase tracking-[0.2em] text-[#dbbf88]",
+    cardClass: "rounded-2xl border border-[#dbbf88]/35 bg-[#343f58]",
+    imageClass: "h-20 rounded-t-2xl",
+    reasonClass: "text-[10px] text-[#c4b396]",
+    ctaClass: "rounded-full border border-[#dbbf88]/45 bg-[#dbbf88]/15 text-[#faf6ec]",
+  },
   modern: {
     dishTitle: "Matches the mood",
     cartTitle: "Round out the plate",
