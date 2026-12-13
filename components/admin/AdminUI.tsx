@@ -8,17 +8,87 @@ export function AdminStatCard({
   label,
   value,
   hint,
+  accent = "default",
+  href,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  accent?: "default" | "navy" | "soft";
+  href?: string;
+}) {
+  const tone =
+    accent === "navy"
+      ? "border-[#001B50]/15 bg-[#001B50] text-white shadow-[0_10px_28px_rgba(0,27,80,0.18)]"
+      : accent === "soft"
+        ? "border-[#001B50]/10 bg-[#F4F7FC] text-[#001B50]"
+        : "border-slate-200 bg-white text-[#001B50]";
+  const labelTone = accent === "navy" ? "text-white/65" : "text-slate-400";
+  const hintTone = accent === "navy" ? "text-white/70" : "text-slate-500";
+  const valueTone = accent === "navy" ? "text-white" : "text-[#001B50]";
+
+  const body = (
+    <>
+      <p className={`text-[10px] font-bold uppercase tracking-wider ${labelTone}`}>{label}</p>
+      <p className={`mt-2 text-2xl font-black tabular-nums ${valueTone}`}>{value}</p>
+      {hint ? <p className={`mt-1 text-xs ${hintTone}`}>{hint}</p> : null}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={`block rounded-2xl border p-5 shadow-xs transition hover:brightness-[1.02] ${tone}`}
+      >
+        {body}
+      </Link>
+    );
+  }
+
+  return <div className={`rounded-2xl border p-5 shadow-xs ${tone}`}>{body}</div>;
+}
+
+export function AdminSection({
+  title,
+  description,
+  action,
+  children,
+  tone = "default",
+}: {
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  tone?: "default" | "suite";
 }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="text-2xl font-black text-[#001B50] mt-2">{value}</p>
-      {hint ? <p className="text-xs text-slate-500 mt-1">{hint}</p> : null}
-    </div>
+    <section
+      className={
+        tone === "suite"
+          ? "space-y-4 rounded-[1.5rem] border border-[#001B50]/15 bg-[linear-gradient(180deg,#0B1F45_0%,#001B50_48%,#001536_100%)] p-4 text-white shadow-[0_18px_40px_rgba(0,27,80,0.18)] sm:p-5"
+          : "space-y-4"
+      }
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2
+            className={`text-sm font-bold uppercase tracking-[0.14em] ${
+              tone === "suite" ? "text-[#9DB7E8]" : "text-[#001B50]"
+            }`}
+          >
+            {title}
+          </h2>
+          {description ? (
+            <p className={`mt-1 text-sm ${tone === "suite" ? "text-white/70" : "text-slate-500"}`}>
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -26,15 +96,33 @@ export function AdminCard({
   title,
   action,
   children,
+  tone = "default",
 }: {
   title: string;
   action?: React.ReactNode;
   children: React.ReactNode;
+  tone?: "default" | "suite";
 }) {
   return (
-    <section className="bg-white border border-slate-200 rounded-2xl shadow-xs">
-      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold text-[#001B50] uppercase tracking-wider">{title}</h2>
+    <section
+      className={
+        tone === "suite"
+          ? "rounded-2xl border border-white/10 bg-white/5 shadow-xs backdrop-blur-sm"
+          : "rounded-2xl border border-slate-200 bg-white shadow-xs"
+      }
+    >
+      <div
+        className={`flex items-center justify-between gap-3 border-b px-5 py-4 ${
+          tone === "suite" ? "border-white/10" : "border-slate-100"
+        }`}
+      >
+        <h2
+          className={`text-sm font-bold uppercase tracking-wider ${
+            tone === "suite" ? "text-white" : "text-[#001B50]"
+          }`}
+        >
+          {title}
+        </h2>
         {action}
       </div>
       <div className="p-5">{children}</div>
