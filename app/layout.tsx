@@ -41,7 +41,7 @@ export const metadata: Metadata = {
         url: "https://www.qrjunction.in/NewLogo/logo-192x192.png",
         width: 192,
         height: 192,
-        alt: "QR Junction - QR menu for restaurants and free QR code generator",
+        alt: "QR Junction - free QR code generator and QR menu for restaurants",
       },
     ],
     locale: "en_IN",

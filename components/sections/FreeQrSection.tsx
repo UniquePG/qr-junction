@@ -9,12 +9,12 @@ export default function FreeQrSection() {
         <Reveal className="min-w-0 lg:col-span-5">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">Free QR code generator</p>
           <h2 className="text-3xl font-extrabold tracking-tight text-[#001B50] sm:text-4xl">
-            Just need a plain QR code? Make it free, no signup.
+            Free QR code generator — create a QR code online
           </h2>
           <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-            Website, Wi-Fi, WhatsApp or visiting card — create a QR code online, download PNG or SVG,
-            and scan-test it. Open an account only when you need a restaurant QR menu, a Google review
-            inbox, or editable campaign links.
+            Website, Wi-Fi, WhatsApp or visiting card — this free QR code generator needs no signup.
+            Download PNG or SVG and scan-test it. Open an account only when you need a restaurant QR
+            menu, a Google review inbox, or editable campaign links.
           </p>
           <Link
             href="/qr"

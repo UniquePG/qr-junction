@@ -1,11 +1,11 @@
 export const HOME_TITLE =
-  'QR Menu for Restaurants in India & Free QR Code Generator | QR Junction';
+  'Free QR Code Generator & QR Menu for Restaurants | QR Junction';
 
 export const HOME_DESCRIPTION =
-  'Make a QR menu for your restaurant in 1 minute. Digital menu in Hindi & English, table ordering, call waiter and sales analytics. Free QR code generator, no signup.';
+  'Free QR code generator, no signup. Create a QR code online for Wi-Fi, WhatsApp, or a website. Restaurants can also make a QR menu with Hindi/English dishes, table ordering, and call waiter.';
 
 export const HOME_KEYWORDS =
-  'QR menu for restaurants, QR code menu India, digital menu for restaurants, restaurant QR code menu, QR code ordering system, restaurant management system, contactless menu, call waiter QR, digital menu card, QR menu software, Google review QR code, free QR code generator, create QR code online, dynamic QR code, QR Junction';
+  'free QR code generator, qr code generator, create QR code online, QR menu for restaurants, QR code menu India, digital menu for restaurants, restaurant QR code menu, QR code ordering system, restaurant management system, contactless menu, call waiter QR, digital menu card, QR menu software, Google review QR code, dynamic QR code, QR Junction';
 
 export const HOME_HOW_TO_NAME = 'How to create a QR menu for your restaurant';
 

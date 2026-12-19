@@ -101,12 +101,20 @@ export const TOPIC_ARTICLES: Record<string, ArticleExtra> = {
     displayName: 'WhatsApp',
     howToTitle: 'How to create a WhatsApp QR code with a pre-filled message',
     keywords: [
+      'whatsapp qr code',
       'whatsapp qr code generator',
       'qr code for whatsapp',
       'whatsapp click to chat qr',
       'prefilled whatsapp message qr',
     ],
     article: [
+      {
+        heading: 'WhatsApp QR code: in-app contact code vs a shop chat code',
+        paragraphs: [
+          'If you searched WhatsApp QR code, check which job you mean. WhatsApp Settings → QR code is the in-app contact square. Useful between two phones. Weak on a shop counter, because the guest is usually holding Camera, not WhatsApp.',
+          'A business WhatsApp QR encodes a click-to-chat link. Any camera can read it. WhatsApp opens if it is installed. That is the code this page makes.',
+        ],
+      },
       {
         heading: 'How a WhatsApp QR starts a chat without saving your number',
         paragraphs: [

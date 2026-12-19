@@ -3,9 +3,9 @@ import type { BlogPost } from "@/data/blogTypes";
 export const whatsappQrBlog: BlogPost = {
   slug: "how-to-create-a-whatsapp-qr-code-for-business",
   seo: {
-    title: "How to Create a WhatsApp QR Code for Your Business (2026)",
+    title: "WhatsApp QR Code: How to Create One for Your Business (2026)",
     description:
-      "Make a WhatsApp QR code that opens a chat from any camera. Country code, pre-filled messages, Business vs personal, and where Indian shops actually put the standee.",
+      "WhatsApp QR code guide for shops: open a chat from any camera, not only WhatsApp’s in-app code. Country code, pre-filled messages, and where Indian counters put the standee.",
     keywords: [
       "WhatsApp QR code",
       "WhatsApp QR code generator",
@@ -23,7 +23,7 @@ export const whatsappQrBlog: BlogPost = {
     avatar: "/NewLogo/logo-192x192.png",
   },
   publishedAt: "2026-10-22",
-  updatedAt: "2026-10-22",
+  updatedAt: "2026-12-19",
   readTime: 9,
   hero: {
     title: "How to Create a WhatsApp QR Code for Your Business",

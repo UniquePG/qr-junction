@@ -54,8 +54,8 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
   instagram: {
     type: 'instagram',
     tabType: 'instagram',
-    title: 'Instagram QR Code Generator (Free) | Insta Profile & Reels',
-    description: 'Free Instagram QR code generator for profile, Reels, and posts. Make an Insta QR code that opens the app on scan — how to get an Instagram profile QR without the low-res in-app screenshot.',
+    title: 'Instagram QR Code Generator (Free) | Insta QR for Profile & Reels',
+    description: 'Free Instagram QR code generator. Make an Instagram QR code or Insta QR that opens a profile, Reel, or post from any camera — not Instagram’s low-res in-app screenshot.',
     heroHeading: 'Free Instagram QR Code Generator',
     heroSubheading: 'Create a custom Instagram QR code (Insta QR) that deep-links into the app — profile, Reel, or post. Built for cafes, salons, creators, and retail print.',
     fact: 'People search Instagram QR code, insta qr code, and qr code Instagram when they want a camera-scan square — not Instagram’s soft in-app screenshot. A custom code opens the native app and raises the chance they hit Follow.',
@@ -175,11 +175,11 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
   whatsapp: {
     type: 'whatsapp',
     tabType: 'whatsapp',
-    title: 'Free WhatsApp QR Code Generator | Start Chats Instantly',
-    description: 'Create a free WhatsApp QR code with a pre-filled message. Let customers instantly message your business without saving your phone number.',
-    heroHeading: 'Start WhatsApp Chats Instantly from Print',
-    heroSubheading: 'Allow customers to message your business immediately without the tedious hassle of saving your phone number into their address book first. Perfect for local businesses, support teams, and real estate.',
-    fact: 'In India, WhatsApp is the primary communication channel for over 500 million users. A WhatsApp QR code removes the friction of adding a contact, increasing inbound inquiries by up to 300%.',
+    title: 'WhatsApp QR Code Generator (Free) | Chat Without Saving Number',
+    description: 'Create a free WhatsApp QR code for your shop. Customers scan, WhatsApp opens, and they can message you without saving the number. Not the same as WhatsApp’s in-app contact QR.',
+    heroHeading: 'Free WhatsApp QR Code Generator',
+    heroSubheading: 'Make a WhatsApp QR code that opens a chat from any phone camera. Customers do not need to save your number first. Built for shops, clinics, brokers, and takeaway counters.',
+    fact: 'People search WhatsApp QR code for two different jobs: WhatsApp’s in-app contact code, and a printed business code that opens a chat. This generator is the second one — a camera-scan WhatsApp QR with an optional pre-filled message.',
     icon: MessageCircle,
     useCases: [
       { title: 'Local Kirana Stores & Delivery', desc: 'Place a QR code on your flyers so customers can instantly send a pre-filled WhatsApp message like "Hi, I want to place a grocery order" for quick local deliveries.' },
@@ -227,7 +227,9 @@ const OTHER_GENERATOR_PAGES: Record<string, QRLandingContent> = {
       { q: 'How does the pre-filled custom message work?', a: 'You define a custom message during generation. When the user scans the code, their WhatsApp app opens with your number and that exact text already typed into their chat box, waiting for them to hit send.' },
       { q: 'Do I really need to include the country code?', a: 'Yes, this is critical. Always include the full international country code (like 91 for India, without the + symbol) to ensure the WhatsApp routing link works perfectly for users scanning globally.' },
       { q: 'Will this work for users on both iOS and Android?', a: 'Yes, WhatsApp deep-linking is universally supported and works flawlessly across all mobile operating systems that have the WhatsApp messenger installed.' },
-      { q: 'Is it free to generate a WhatsApp QR code?', a: 'Yes, generating a WhatsApp QR code with a pre-filled message is completely free on QR Junction.' }
+      { q: 'Is it free to generate a WhatsApp QR code?', a: 'Yes, generating a WhatsApp QR code with a pre-filled message is completely free on QR Junction.' },
+      { q: 'What is a WhatsApp QR code for a business?', a: 'A business WhatsApp QR code is a printed square that opens a chat with your number. It is different from WhatsApp’s in-app contact QR, which mainly helps someone add you inside the WhatsApp app.' },
+      { q: 'How do I create a WhatsApp QR code?', a: 'Enter the number with country code, add an optional pre-filled message, generate, scan-test with your phone camera, then download PNG or SVG. That is the how-to for a shop standee or flyer.' }
     ]
   },
   linkedin: {

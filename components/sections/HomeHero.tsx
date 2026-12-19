@@ -28,30 +28,31 @@ export default function HomeHero() {
                 <span className="hero-pulse-dot absolute inset-0 rounded-full bg-primary opacity-60" />
                 <span className="relative h-1.5 w-1.5 rounded-full bg-primary" />
               </span>
-              QR menu for restaurants
+              Free QR code generator
               <span className="hidden text-slate-300 sm:inline">·</span>
               <span className="hidden font-semibold normal-case tracking-normal text-slate-500 sm:inline">
-                Made for India
+                QR menu for India
               </span>
             </div>
           </Reveal>
 
           <Reveal delay={0.06}>
             <h1 className="text-balance text-[2.15rem] font-extrabold leading-[1.08] tracking-tight text-[#001B50] sm:text-5xl sm:leading-[1.05] lg:text-[3.15rem]">
-              Turn your paper menu into a{" "}
+              Free{" "}
               <span className="hero-accent-text relative inline-block">
-                QR menu
+                QR code generator
                 <span aria-hidden className="hero-accent-underline" />
               </span>{" "}
-              in under a minute
+              and QR menu for restaurants in India
             </h1>
           </Reveal>
 
           <Reveal delay={0.1}>
             <p className="mx-auto max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
-              The digital menu for Indian restaurants, cafes and dhabas. Photograph the menu card you
-              already print, and guests scan a table QR to see today’s dishes, prices and veg marks in
-              English or Hindi — no app, no PDF. Change a price and the printed QR stays.
+              Create a QR code online with no signup — Wi-Fi, WhatsApp, website, or visiting card.
+              Restaurants can also turn a paper menu into a digital QR menu: guests scan a table QR
+              for today’s dishes, prices and veg marks in English or Hindi. Change a price and the
+              printed QR stays.
             </p>
           </Reveal>
 
