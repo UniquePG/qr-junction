@@ -17,6 +17,9 @@ import {
   DeliveryIncentiveStrip,
   estimateDeliveryFee,
 } from "@/components/menu/ordering/DeliveryIncentiveStrip";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
+import { formatDisplayPhone, isValidGuestPhone } from "@/lib/phone";
+import { GuestOrderDetails } from "@/components/menu/ordering/GuestOrderDetails";
 
 type QuoteLine = {
   menuItemId: number;
@@ -158,6 +161,7 @@ export function PlateChrome({
   currencySymbol,
   tableNumber,
   channel = "DINE_IN",
+  whatsappOrdering = false,
   customer,
   delivery,
   note,
@@ -189,6 +193,7 @@ export function PlateChrome({
   currencySymbol: string;
   tableNumber: string | null;
   channel?: "DINE_IN" | "DELIVERY";
+  whatsappOrdering?: boolean;
   customer: { name: string; phone: string };
   delivery?: {
     addressLine1: string;
@@ -306,7 +311,7 @@ export function PlateChrome({
   );
   const active = currentOrders;
   const showCartDock = count > 0 && !cartOpen;
-  const identityReady = customer.name.trim().length > 0 && phoneDigits(customer.phone).length >= 10;
+  const identityReady = customer.name.trim().length > 0 && isValidGuestPhone(customer.phone);
   const deliveryReady =
     !isDelivery ||
     Boolean(
@@ -316,7 +321,7 @@ export function PlateChrome({
         delivery.state.trim().length >= 2 &&
         delivery.postalCode.replace(/\s+/g, "").length >= 4,
     );
-  const showIdentityFields = !identityLocked && (!hasSavedIdentity || editingIdentity);
+  const showIdentityFields = !hasSavedIdentity || editingIdentity;
   function matchPlateLine(line: { menuItemId: number; variantLabel: string | null; unitPrice: number; quantity: number }) {
     return (
       lines.find(
@@ -442,13 +447,19 @@ export function PlateChrome({
                     (hasSavedIdentity && editingIdentity)
                   }
                   onClick={onSend}
-                  className="h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-full border-none bg-[#1C1410] px-5 text-sm font-semibold text-white transition enabled:hover:bg-[#2A211C] disabled:opacity-45"
+                  className={`h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-full border-none px-5 text-sm font-semibold text-white transition disabled:opacity-45 ${
+                    isDelivery && whatsappOrdering
+                      ? "bg-[#25D366] enabled:hover:bg-[#1ebe57]"
+                      : "bg-[#1C1410] enabled:hover:bg-[#2A211C]"
+                  }`}
                 >
                   {sending
                     ? "Sending…"
-                    : isDelivery
-                      ? "Place delivery order"
-                      : t?.("sendKitchen") || "Send to kitchen"}
+                    : isDelivery && whatsappOrdering
+                      ? "Send on WhatsApp"
+                      : isDelivery
+                        ? "Place delivery order"
+                        : t?.("sendKitchen") || "Send to kitchen"}
                 </button>
               </div>
             </div>
@@ -665,7 +676,7 @@ export function PlateChrome({
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A7366]">
                     Your details
                   </p>
-                  {hasSavedIdentity && !showIdentityFields && !identityLocked ? (
+                  {hasSavedIdentity && !showIdentityFields ? (
                     <button
                       type="button"
                       onClick={onEditIdentity}
@@ -681,11 +692,9 @@ export function PlateChrome({
                 {!showIdentityFields ? (
                   <div className="mt-3">
                     <p className="text-[15px] font-semibold text-[#1C1410]">{customer.name}</p>
-                    <p className="mt-0.5 text-sm text-[#6B5A50]">{prettyPhone(customer.phone)}</p>
+                    <p className="mt-0.5 text-sm text-[#6B5A50]">{formatDisplayPhone(customer.phone)}</p>
                     <p className="mt-2 text-xs leading-relaxed text-[#8A7366]">
-                      {identityLocked
-                        ? "Locked while a plate is with the kitchen."
-                        : "Saved on this phone — we won’t ask again."}
+                      Saved on this phone — tap Edit anytime to change.
                     </p>
                   </div>
                 ) : (
@@ -700,11 +709,10 @@ export function PlateChrome({
                     </label>
                     <label className="block text-xs font-medium text-[#6B5A50]">
                       Mobile number
-                      <input
-                        inputMode="tel"
+                      <PhoneNumberInput
                         value={customer.phone}
-                        onChange={(event) => onCustomer({ ...customer, phone: event.target.value })}
-                        className="mt-1.5 w-full rounded-xl border border-[#E7DDD2] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#1C1410] outline-none transition focus:border-[#C4622D]/50 focus:ring-2 focus:ring-[#C4622D]/15"
+                        onChange={(phone) => onCustomer({ ...customer, phone })}
+                        tone="light"
                       />
                     </label>
                     {hasSavedIdentity ? (
@@ -1202,6 +1210,7 @@ function GuestOrderCard({
         </div>
       ) : null}
 
+      <GuestOrderDetails order={order} tone="light" />
     </article>
   );
 }

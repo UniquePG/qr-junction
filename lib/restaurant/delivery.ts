@@ -202,6 +202,28 @@ export function assertServiceArea(
   return list.includes(postalCode.replace(/\s+/g, ""));
 }
 
+/** Digits-only WhatsApp number; false when present but invalid (need 10–15 digits). */
+export function normalizeDeliveryWhatsapp(raw: unknown): string | null | false {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const digits = String(raw).replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) return false;
+  return digits;
+}
+
+export function isWhatsAppOrderingEffective(input: {
+  planAllows: boolean;
+  whatsappOrderingEnabled: boolean;
+  deliveryWhatsapp: string | null | undefined;
+  deliveryEffective: boolean;
+}) {
+  return (
+    input.planAllows &&
+    input.whatsappOrderingEnabled &&
+    Boolean(normalizeDeliveryWhatsapp(input.deliveryWhatsapp)) &&
+    input.deliveryEffective
+  );
+}
+
 export async function getOrCreateDeliveryChannel(restaurantId: number) {
   const existing = await prisma.restaurantDeliveryChannel.findUnique({
     where: { restaurantId },
@@ -220,6 +242,8 @@ export function toDeliveryChannelDto(
     qrCodeId: number | null;
     enabled: boolean;
     acceptingOrders: boolean;
+    whatsappOrderingEnabled?: boolean;
+    deliveryWhatsapp?: string | null;
     scheduleMode: string;
     scheduleHours: unknown;
     theme: string;
@@ -243,8 +267,12 @@ export function toDeliveryChannelDto(
     orderCount?: number;
     orderSales?: number;
   },
+  extras?: {
+    whatsappOrderingAllowed?: boolean;
+  },
 ) {
   const shortCode = channel.qrCode?.shortCode || null;
+  const whatsappOrderingAllowed = extras?.whatsappOrderingAllowed === true;
   return {
     id: channel.id,
     restaurantId: channel.restaurantId,
@@ -252,6 +280,9 @@ export function toDeliveryChannelDto(
     menuName: channel.menu?.name || null,
     enabled: channel.enabled,
     acceptingOrders: channel.acceptingOrders,
+    whatsappOrderingEnabled: channel.whatsappOrderingEnabled === true,
+    deliveryWhatsapp: channel.deliveryWhatsapp || null,
+    whatsappOrderingAllowed,
     scheduleMode: channel.scheduleMode,
     scheduleHours: channel.scheduleHours,
     theme: channel.theme,

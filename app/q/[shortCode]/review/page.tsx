@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { Star, Send, Loader2, CheckCircle, ArrowRight, ArrowLeft, Check, Sparkles, MessageSquare } from 'lucide-react';
 import { qrService, reviewService } from '@/lib/api';
 import { toast } from '@/lib/toast';
+import { InternationalPhoneInput } from '@/components/ui/InternationalPhoneInput';
 
 // Tag selections depending on business review category
 const categoryTagsData: Record<string, { positive: string[]; negative: string[] }> = {
@@ -508,12 +509,11 @@ export default function ReviewLandingPage() {
                     placeholder="Your Name (Optional)"
                     className="w-full px-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-1 focus:ring-blue-500 outline-none text-slate-200 transition-all text-xs"
                   />
-                  <input 
-                    type="tel" 
+                  <InternationalPhoneInput
+                    tone="dark"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={setPhone}
                     placeholder="Phone Number (Optional)"
-                    className="w-full px-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl focus:ring-1 focus:ring-blue-500 outline-none text-slate-200 transition-all text-xs"
                   />
                 </div>
 

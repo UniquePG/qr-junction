@@ -1,5 +1,6 @@
 import PasswordInput from "@/components/PasswordInput";
 import { useAuth } from "@/components/AuthContext";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
 import { landingPageService, uploadService } from "@/lib/api";
 import { FormData } from "@/lib/qrEngine";
 import {
@@ -12,8 +13,6 @@ import {
   Linkedin,
   Loader2,
   Mail,
-  MessageSquare,
-  Phone,
   Plus,
   Send,
   Smartphone,
@@ -136,19 +135,15 @@ export function WhatsAppTabForm({ formData, updateFormData }: TabFormProps) {
     <div className="space-y-4">
       <div className={INPUT_CONTAINER}>
         <label className={LABEL_CLASS}>WhatsApp Phone Number</label>
-        <div className="relative">
-          <MessageSquare className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="tel"
-            value={formData.whatsapp?.number || ""}
-            onChange={(e) => updateFormData("number", e.target.value)}
-            placeholder="e.g. 919999999999 (include country code, no +)"
-            className={ICON_INPUT_CLASS}
-            required
-          />
-        </div>
+        <InternationalPhoneInput
+          tone="slate"
+          outputFormat="digits"
+          value={formData.whatsapp?.number || ""}
+          onChange={(number) => updateFormData("number", number)}
+          required
+        />
         <span className={HINT_CLASS}>
-          Use international digits without plus signs or spaces.
+          Select your country, then enter the mobile number (used for wa.me).
         </span>
       </div>
       <div className={INPUT_CONTAINER}>
@@ -289,16 +284,11 @@ export function ContactTabForm({ formData, updateFormData }: TabFormProps) {
         </div>
         <div className={INPUT_CONTAINER}>
           <label className={LABEL_CLASS}>Phone Number</label>
-          <div className="relative">
-            <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input
-              type="tel"
-              value={formData.contact?.phone || ""}
-              onChange={(e) => updateFormData("phone", e.target.value)}
-              placeholder="+1234567890"
-              className={ICON_INPUT_CLASS}
-            />
-          </div>
+          <InternationalPhoneInput
+            tone="slate"
+            value={formData.contact?.phone || ""}
+            onChange={(phone) => updateFormData("phone", phone)}
+          />
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -347,17 +337,12 @@ export function PhoneTabForm({ formData, updateFormData }: TabFormProps) {
   return (
     <div className={INPUT_CONTAINER}>
       <label className={LABEL_CLASS}>Phone Number</label>
-      <div className="relative">
-        <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-        <input
-          type="tel"
-          value={formData.phone || ""}
-          onChange={(e) => updateFormData("phone", e.target.value)}
-          placeholder="+1234567890"
-          className={ICON_INPUT_CLASS}
-          required
-        />
-      </div>
+      <InternationalPhoneInput
+        tone="slate"
+        value={formData.phone || ""}
+        onChange={(phone) => updateFormData("phone", phone)}
+        required
+      />
       <span className={HINT_CLASS}>
         Opens the user's phone keypad with this number preloaded.
       </span>
@@ -370,17 +355,12 @@ export function SMSTabForm({ formData, updateFormData }: TabFormProps) {
     <div className="space-y-4">
       <div className={INPUT_CONTAINER}>
         <label className={LABEL_CLASS}>Phone Number</label>
-        <div className="relative">
-          <Smartphone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="tel"
-            value={formData.sms?.number || ""}
-            onChange={(e) => updateFormData("number", e.target.value)}
-            placeholder="+1234567890"
-            className={ICON_INPUT_CLASS}
-            required
-          />
-        </div>
+        <InternationalPhoneInput
+          tone="slate"
+          value={formData.sms?.number || ""}
+          onChange={(number) => updateFormData("number", number)}
+          required
+        />
       </div>
       <div className={INPUT_CONTAINER}>
         <label className={LABEL_CLASS}>SMS Message body</label>

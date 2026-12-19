@@ -9,7 +9,12 @@ import { isMenuTheme } from "@/components/menu/themeCatalog";
 import { guestRestaurantSelect, toGuestRestaurant } from "@/lib/restaurant/guest";
 import { loadGuestLocales } from "@/lib/menu/i18n/guestLocales";
 import { resolveGuestOffers } from "@/lib/offers/resolve";
-import { deliveryHoursSummary, resolveDeliveryGate } from "@/lib/restaurant/delivery";
+import { allows } from "@/lib/billing/guard";
+import {
+  deliveryHoursSummary,
+  isWhatsAppOrderingEffective,
+  resolveDeliveryGate,
+} from "@/lib/restaurant/delivery";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -78,6 +83,13 @@ export default async function PublicDeliveryOrderPage({ params, searchParams }: 
     userId: restaurantRow.userId,
     deliveryEnabled: restaurantRow.deliveryEnabled,
     channel,
+  });
+  const whatsappPlanAllows = await allows(restaurantRow.userId, "restaurant.delivery.whatsapp");
+  const whatsappOrdering = isWhatsAppOrderingEffective({
+    planAllows: whatsappPlanAllows,
+    whatsappOrderingEnabled: channel.whatsappOrderingEnabled,
+    deliveryWhatsapp: channel.deliveryWhatsapp,
+    deliveryEffective: deliveryGate.effective,
   });
 
   const locales = await loadGuestLocales(restaurantRow.id);
@@ -153,6 +165,7 @@ export default async function PublicDeliveryOrderPage({ params, searchParams }: 
     channel: "DELIVERY" as const,
     deliveryPricing,
     deliverySchedule,
+    whatsappOrdering,
   };
 
   if (theme === "menu-book") {

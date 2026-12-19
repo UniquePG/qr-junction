@@ -38,8 +38,8 @@ export function DeliveryHoursStrip({
         aria-expanded={open}
       >
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-            closed ? "bg-rose-600 text-white" : "bg-current/90 text-white"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${
+            closed ? "bg-rose-600" : "bg-[#1C1410]"
           }`}
         >
           <Clock className="h-4 w-4" />

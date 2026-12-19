@@ -16,6 +16,7 @@ import {
   type WeekdayKey,
 } from "@/lib/restaurant/profile";
 import { toast } from "@/lib/toast";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import { getQrUrl } from "@/utils/qrUrl";
 import {
   Check,
@@ -41,6 +42,9 @@ type DeliveryChannel = {
   id: number;
   enabled: boolean;
   acceptingOrders: boolean;
+  whatsappOrderingEnabled?: boolean;
+  deliveryWhatsapp?: string | null;
+  whatsappOrderingAllowed?: boolean;
   scheduleMode: "MANUAL" | "HOURS";
   scheduleHours?: WeekHours | null;
   theme: string;
@@ -138,9 +142,13 @@ export default function RestaurantDeliveryPage() {
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [printMode, setPrintMode] = useState(false);
+  const [profileWhatsapp, setProfileWhatsapp] = useState<string | null>(null);
+  const [whatsappOrderingAllowed, setWhatsappOrderingAllowed] = useState(false);
   const [draft, setDraft] = useState({
     enabled: false,
     acceptingOrders: true,
+    whatsappOrderingEnabled: false,
+    deliveryWhatsapp: "",
     scheduleMode: "MANUAL" as "MANUAL" | "HOURS",
     scheduleHours: defaultWeek(),
     theme: "modern",
@@ -152,23 +160,47 @@ export default function RestaurantDeliveryPage() {
     deliveryMinutes: "30",
   });
 
-  const applyChannel = useCallback((next: DeliveryChannel, unlocked: boolean) => {
-    setChannel(next);
-    setDeliveryEnabled(unlocked);
-    setDraft({
-      enabled: next.enabled,
-      acceptingOrders: next.acceptingOrders,
-      scheduleMode: next.scheduleMode === "HOURS" ? "HOURS" : "MANUAL",
-      scheduleHours: readHours(next.scheduleHours),
-      theme: next.theme || "modern",
-      menuId: next.menuId ? String(next.menuId) : "",
-      minOrderAmount: next.minOrderAmount != null ? String(next.minOrderAmount) : "",
-      deliveryFee: next.deliveryFee != null ? String(next.deliveryFee) : "",
-      freeDeliveryAbove: next.freeDeliveryAbove != null ? String(next.freeDeliveryAbove) : "",
-      servicePincodes: (next.servicePincodes || []).join(", "),
-      deliveryMinutes: String(next.deliveryMinutes || 30),
-    });
-  }, []);
+  const applyChannel = useCallback(
+    (
+      next: DeliveryChannel,
+      unlocked: boolean,
+      extras?: { profileWhatsapp?: string | null; whatsappOrderingAllowed?: boolean },
+    ) => {
+      setChannel(next);
+      setDeliveryEnabled(unlocked);
+      if (extras?.whatsappOrderingAllowed !== undefined) {
+        setWhatsappOrderingAllowed(Boolean(extras.whatsappOrderingAllowed));
+      } else if (typeof next.whatsappOrderingAllowed === "boolean") {
+        setWhatsappOrderingAllowed(next.whatsappOrderingAllowed);
+      }
+      if (extras?.profileWhatsapp !== undefined) {
+        setProfileWhatsapp(extras.profileWhatsapp || null);
+      }
+      setDraft((current) => {
+        const suggested =
+          next.deliveryWhatsapp ||
+          extras?.profileWhatsapp ||
+          current.deliveryWhatsapp ||
+          "";
+        return {
+          enabled: next.enabled,
+          acceptingOrders: next.acceptingOrders,
+          whatsappOrderingEnabled: next.whatsappOrderingEnabled === true,
+          deliveryWhatsapp: next.deliveryWhatsapp || suggested || "",
+          scheduleMode: next.scheduleMode === "HOURS" ? "HOURS" : "MANUAL",
+          scheduleHours: readHours(next.scheduleHours),
+          theme: next.theme || "modern",
+          menuId: next.menuId ? String(next.menuId) : "",
+          minOrderAmount: next.minOrderAmount != null ? String(next.minOrderAmount) : "",
+          deliveryFee: next.deliveryFee != null ? String(next.deliveryFee) : "",
+          freeDeliveryAbove: next.freeDeliveryAbove != null ? String(next.freeDeliveryAbove) : "",
+          servicePincodes: (next.servicePincodes || []).join(", "),
+          deliveryMinutes: String(next.deliveryMinutes || 30),
+        };
+      });
+    },
+    [],
+  );
 
   const load = useCallback(async () => {
     const [deliveryRes, profileRes] = await Promise.all([
@@ -180,7 +212,16 @@ export default function RestaurantDeliveryPage() {
       setLoading(false);
       return;
     }
-    applyChannel(deliveryRes.data.channel, Boolean(deliveryRes.data.deliveryEnabled));
+    const profileWa =
+      (deliveryRes.data as { profileWhatsapp?: string | null }).profileWhatsapp || null;
+    const allowed = Boolean(
+      (deliveryRes.data as { whatsappOrderingAllowed?: boolean }).whatsappOrderingAllowed ??
+        deliveryRes.data.channel?.whatsappOrderingAllowed,
+    );
+    applyChannel(deliveryRes.data.channel, Boolean(deliveryRes.data.deliveryEnabled), {
+      profileWhatsapp: profileWa,
+      whatsappOrderingAllowed: allowed,
+    });
     setMenus(deliveryRes.data.menus || []);
     if (profileRes.ok) {
       const rest = profileRes.data?.restaurant || profileRes.data;
@@ -192,7 +233,11 @@ export default function RestaurantDeliveryPage() {
     if (ch?.menuId && (!ch.shortCode || !ch.orderPath)) {
       const ensured = await restaurantService.updateDelivery({ ensureQr: true, menuId: ch.menuId });
       if (ensured.ok) {
-        applyChannel(ensured.data.channel, Boolean(ensured.data.deliveryEnabled));
+        applyChannel(ensured.data.channel, Boolean(ensured.data.deliveryEnabled), {
+          whatsappOrderingAllowed: Boolean(
+            (ensured.data as { whatsappOrderingAllowed?: boolean }).whatsappOrderingAllowed ?? allowed,
+          ),
+        });
       }
     }
     setLoading(false);
@@ -236,6 +281,8 @@ export default function RestaurantDeliveryPage() {
     const body = patch || {
       enabled: draft.enabled,
       acceptingOrders: draft.acceptingOrders,
+      whatsappOrderingEnabled: draft.whatsappOrderingEnabled,
+      deliveryWhatsapp: draft.deliveryWhatsapp.trim() || null,
       scheduleMode: draft.scheduleMode,
       scheduleHours: draft.scheduleHours,
       theme: draft.theme,
@@ -253,7 +300,12 @@ export default function RestaurantDeliveryPage() {
       toast.error((result.data as { error?: string })?.error || "Could not save delivery.");
       return false;
     }
-    applyChannel(result.data.channel, Boolean(result.data.deliveryEnabled));
+    applyChannel(result.data.channel, Boolean(result.data.deliveryEnabled), {
+      whatsappOrderingAllowed: Boolean(
+        (result.data as { whatsappOrderingAllowed?: boolean }).whatsappOrderingAllowed ??
+          whatsappOrderingAllowed,
+      ),
+    });
     if (!silent) toast.success("Delivery settings saved");
     return true;
   };
@@ -482,6 +534,99 @@ export default function RestaurantDeliveryPage() {
                   void save({ acceptingOrders: next }, true);
                 }}
               />
+            </div>
+            <div className="border-t border-[#F0E8DF] py-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#1C1410]">WhatsApp ordering</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8A7366]">
+                    Guests send the order on WhatsApp after it is saved to your delivery board.
+                  </p>
+                  {!whatsappOrderingAllowed ? (
+                    <p className="mt-2 text-xs text-[#A85224]">
+                      Not on this plan.{" "}
+                      <Link href="/dashboard/restaurant/billing" className="font-semibold text-[#C4622D]">
+                        Upgrade
+                      </Link>{" "}
+                      for WhatsApp delivery orders.
+                    </p>
+                  ) : !draft.acceptingOrders ? (
+                    <p className="mt-2 text-xs text-[#A85224]">
+                      Turn on Accepting delivery orders to enable WhatsApp ordering.
+                    </p>
+                  ) : null}
+                </div>
+                <Switch
+                  checked={draft.whatsappOrderingEnabled}
+                  disabled={
+                    locked || !draft.enabled || !whatsappOrderingAllowed || !draft.acceptingOrders
+                  }
+                  busy={saving}
+                  onChange={(next) => {
+                    if (next && !draft.acceptingOrders) {
+                      toast.error("Turn on Accepting delivery orders to enable WhatsApp ordering.");
+                      return;
+                    }
+                    if (next && !draft.deliveryWhatsapp.trim()) {
+                      toast.error("Add a WhatsApp number for orders first.");
+                      return;
+                    }
+                    setDraft((current) => ({ ...current, whatsappOrderingEnabled: next }));
+                    void save(
+                      {
+                        whatsappOrderingEnabled: next,
+                        deliveryWhatsapp: draft.deliveryWhatsapp.trim() || null,
+                      },
+                      true,
+                    );
+                  }}
+                />
+              </div>
+              <div className="mt-4">
+                <Field
+                  label="WhatsApp number for orders"
+                  hint="Orders open in this chat. Separate from your public profile WhatsApp."
+                >
+                  <div className="flex gap-2">
+                    <div className="min-w-0 flex-1">
+                      <PhoneNumberInput
+                        tone="restaurant"
+                        outputFormat="digits"
+                        value={draft.deliveryWhatsapp}
+                        disabled={locked || !draft.enabled}
+                        placeholder="10-digit mobile number"
+                        onChange={(deliveryWhatsapp) =>
+                          setDraft((current) => ({ ...current, deliveryWhatsapp }))
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={locked || !draft.enabled || saving}
+                      onClick={() => {
+                        void (async () => {
+                          const digits = draft.deliveryWhatsapp.replace(/\D/g, "");
+                          if (digits.length < 10 || digits.length > 15) {
+                            toast.error("Enter a valid WhatsApp number with 10–15 digits.");
+                            return;
+                          }
+                          const ok = await save(
+                            {
+                              deliveryWhatsapp: draft.deliveryWhatsapp.trim(),
+                              whatsappOrderingEnabled: draft.whatsappOrderingEnabled,
+                            },
+                            true,
+                          );
+                          if (ok) toast.success("WhatsApp number saved");
+                        })();
+                      }}
+                      className="h-11 shrink-0 cursor-pointer rounded-xl border-none bg-[#1C1410] px-4 text-sm font-semibold text-white transition enabled:hover:bg-[#2A211C] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Set
+                    </button>
+                  </div>
+                </Field>
+              </div>
             </div>
           </div>
 

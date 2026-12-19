@@ -82,6 +82,7 @@ export type MenuBookJourneyProps = {
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule?: DeliveryHoursView | null;
+  whatsappOrdering?: boolean;
 };
 
 function currencyFor(code: string) {
@@ -205,6 +206,7 @@ function MenuBookInner({
   channel,
   deliveryPricing,
   deliverySchedule,
+  whatsappOrdering,
 }: {
   tableNumber: string | null;
   tableCode: string | null;
@@ -217,6 +219,7 @@ function MenuBookInner({
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule: DeliveryHoursView | null;
+  whatsappOrdering: boolean;
 }) {
   const { restaurant, menu } = useMenuLocale();
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
@@ -291,6 +294,7 @@ function MenuBookInner({
         tableCode={channel === "DELIVERY" ? null : tableCode}
         channel={channel}
         deliveryPricing={channel === "DELIVERY" ? deliveryPricing : null}
+        whatsappOrdering={channel === "DELIVERY" && whatsappOrdering}
         currencySymbol={currencySymbol}
         chrome="none"
         onOpenItem={setSelectedItem}
@@ -385,6 +389,7 @@ export default function MenuBookJourney(props: MenuBookJourneyProps) {
         channel={props.channel || "DINE_IN"}
         deliveryPricing={props.deliveryPricing ?? null}
         deliverySchedule={props.deliverySchedule ?? null}
+        whatsappOrdering={Boolean(props.whatsappOrdering)}
       />
     </MenuLocaleProvider>
   );

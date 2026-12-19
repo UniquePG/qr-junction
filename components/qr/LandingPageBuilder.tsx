@@ -26,6 +26,7 @@ import {
   Laptop
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { InternationalPhoneInput } from '@/components/ui/InternationalPhoneInput';
 import Link from 'next/link';
 
 interface LandingPageBuilderProps {
@@ -463,14 +464,13 @@ export default function LandingPageBuilder({ pageId }: LandingPageBuilderProps) 
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-semibold text-slate-500 uppercase flex items-center gap-1.5">
                     <MessageCircle className="w-3.5 h-3.5 text-slate-500" />
-                    <span>WhatsApp (Phone + Country code)</span>
+                    <span>WhatsApp</span>
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 919876543210"
+                  <InternationalPhoneInput
+                    tone="compact"
+                    outputFormat="digits"
                     value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    className="w-full bg-slate-55 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 px-3 text-xs text-slate-800 outline-none placeholder-slate-400 transition-all"
+                    onChange={setWhatsapp}
                   />
                 </div>
 
@@ -479,12 +479,10 @@ export default function LandingPageBuilder({ pageId }: LandingPageBuilderProps) 
                     <Phone className="w-3.5 h-3.5 text-slate-500" />
                     <span>Phone Number Dialer</span>
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. +1234567890"
+                  <InternationalPhoneInput
+                    tone="compact"
                     value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full bg-slate-55 border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 px-3 text-xs text-slate-800 outline-none placeholder-slate-400 transition-all"
+                    onChange={setPhoneNumber}
                   />
                 </div>
 

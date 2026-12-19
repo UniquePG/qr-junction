@@ -127,8 +127,9 @@ async function syncCatalogFeature(key: string) {
 async function writeCatalog() {
   if (await catalogLooksSeeded()) {
     await syncFreeRestaurantBootstrapLimits();
-    // Keep home delivery visible/editable on Admin → Plans after catalog adds.
+    // Keep home delivery + WhatsApp ordering visible/editable on Admin → Plans after catalog adds.
     await syncCatalogFeature("restaurant.delivery");
+    await syncCatalogFeature("restaurant.delivery.whatsapp");
     return;
   }
 

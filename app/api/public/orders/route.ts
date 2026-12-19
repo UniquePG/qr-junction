@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing menu." }, { status: 400 });
     }
     const channel = body.channel === "DELIVERY" ? ("DELIVERY" as const) : ("DINE_IN" as const);
+    const source = body.source === "WHATSAPP" ? ("WHATSAPP" as const) : ("APP" as const);
     const delivery =
       channel === "DELIVERY" && body.delivery && typeof body.delivery === "object"
         ? {
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
       restaurantId,
       menuId,
       channel,
+      source,
       tableCode: typeof body.tableCode === "string" ? body.tableCode : null,
       customerName: String(body.customerName || ""),
       customerPhone: String(body.customerPhone || ""),

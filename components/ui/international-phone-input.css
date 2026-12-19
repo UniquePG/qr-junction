@@ -1,0 +1,117 @@
+.InternationalPhoneInput {
+  width: 100%;
+}
+
+.InternationalPhoneInput .PhoneInput {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.InternationalPhoneInput .PhoneInputCountry {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  border: 1px solid;
+  flex-shrink: 0;
+  margin-right: 0;
+  align-self: stretch;
+}
+
+.InternationalPhoneInput .PhoneInputCountryIcon {
+  width: 1.35rem;
+  height: 1rem;
+  box-shadow: none;
+}
+
+.InternationalPhoneInput .PhoneInputCountryIcon--border {
+  box-shadow: none;
+  background: transparent;
+}
+
+.InternationalPhoneInput .PhoneInputCountryIconImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.InternationalPhoneInput .PhoneInputCountrySelectArrow {
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-left: 0.35rem;
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+  opacity: 0.55;
+}
+
+.InternationalPhoneInput .PhoneInputInput {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: transparent;
+}
+
+.InternationalPhoneInput .PhoneInputInput:disabled {
+  opacity: 0.6;
+}
+
+.InternationalPhoneInput--slate .PhoneInputCountry,
+.InternationalPhoneInput--slate .PhoneInputInput {
+  border-color: #e2e8f0;
+  background: #fff;
+  color: #0f172a;
+  border-radius: 0.75rem;
+}
+
+.InternationalPhoneInput--slate .PhoneInputInput:focus {
+  border-color: var(--color-primary, #0046a1);
+  box-shadow: 0 0 0 1px var(--color-primary, #0046a1);
+}
+
+.InternationalPhoneInput--compact .PhoneInputCountry,
+.InternationalPhoneInput--compact .PhoneInputInput {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.InternationalPhoneInput--compact .PhoneInputCountry {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+
+.InternationalPhoneInput--compact .PhoneInputInput:focus {
+  border-color: var(--color-primary, #0046a1);
+  box-shadow: 0 0 0 1px var(--color-primary, #0046a1);
+}
+
+.InternationalPhoneInput--dark .PhoneInputCountry,
+.InternationalPhoneInput--dark .PhoneInputInput {
+  border-color: #1e293b;
+  background: rgba(2, 6, 23, 0.8);
+  color: #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.InternationalPhoneInput--dark .PhoneInputInput:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+
+.InternationalPhoneInput--dark .PhoneInputCountrySelectArrow {
+  color: #cbd5e1;
+  opacity: 0.7;
+}

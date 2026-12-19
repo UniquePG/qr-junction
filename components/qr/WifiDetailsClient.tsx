@@ -1,6 +1,7 @@
 "use client";
 
 import { leadService, publicService } from "@/lib/api";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
 import { Award, Check, Copy, Key, Send, ShieldCheck, Wifi } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from '@/lib/toast';
@@ -208,12 +209,11 @@ export default function WifiDetailsClient({
                   className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                   required
                 />
-                <input
-                  type="tel"
+                <InternationalPhoneInput
+                  tone="compact"
                   placeholder="Phone Number (Optional)"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                  onChange={setPhone}
                 />
               </div>
 

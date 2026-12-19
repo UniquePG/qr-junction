@@ -267,6 +267,7 @@ interface CustomerMenuViewProps {
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule?: DeliveryHoursView | null;
+  whatsappOrdering?: boolean;
 }
 
 function RateExperienceButton({ compact = false }: { compact?: boolean }) {
@@ -308,6 +309,7 @@ export default function CustomerMenuView(props: CustomerMenuViewProps) {
         channel={props.channel || "DINE_IN"}
         deliveryPricing={props.deliveryPricing ?? null}
         deliverySchedule={props.deliverySchedule ?? null}
+        whatsappOrdering={Boolean(props.whatsappOrdering)}
       />
     </MenuLocaleProvider>
   );
@@ -321,6 +323,7 @@ function CustomerMenuViewInner({
   channel,
   deliveryPricing,
   deliverySchedule,
+  whatsappOrdering,
 }: {
   tableNumber: string | null;
   tableCode: string | null;
@@ -333,6 +336,7 @@ function CustomerMenuViewInner({
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule: DeliveryHoursView | null;
+  whatsappOrdering: boolean;
 }) {
   const { restaurant, menu, t, tagLabel, locales, locale, setLocale } = useMenuLocale();
   const [search, setSearch] = useState('');
@@ -538,6 +542,7 @@ function CustomerMenuViewInner({
       tableCode={channel === "DELIVERY" ? null : tableCode}
       channel={channel}
       deliveryPricing={channel === "DELIVERY" ? deliveryPricing : null}
+      whatsappOrdering={channel === "DELIVERY" && whatsappOrdering}
       currencySymbol={currencySymbol}
       onOpenItem={(item) => {
         setSelectedVariant(item.variants?.[0]?.label ?? null);

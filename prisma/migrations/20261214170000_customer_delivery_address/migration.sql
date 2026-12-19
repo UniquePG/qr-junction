@@ -1,0 +1,10 @@
+-- AlterTable
+ALTER TABLE "customers"
+  ADD COLUMN IF NOT EXISTS "address_line1" TEXT,
+  ADD COLUMN IF NOT EXISTS "address_line2" TEXT,
+  ADD COLUMN IF NOT EXISTS "city" TEXT,
+  ADD COLUMN IF NOT EXISTS "district" TEXT,
+  ADD COLUMN IF NOT EXISTS "state" TEXT,
+  ADD COLUMN IF NOT EXISTS "postal_code" TEXT,
+  ADD COLUMN IF NOT EXISTS "country" TEXT,
+  ADD COLUMN IF NOT EXISTS "delivery_notes" TEXT;

@@ -17,8 +17,19 @@ import {
   DeliveryIncentiveStrip,
   estimateDeliveryFee,
 } from "@/components/menu/ordering/DeliveryIncentiveStrip";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
+import { formatDisplayPhone, isValidGuestPhone } from "@/lib/phone";
+import { GuestOrderDetails } from "@/components/menu/ordering/GuestOrderDetails";
 
-const STEP_IDS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
+const DINE_IN_STEPS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
+const DELIVERY_STEPS = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "READY",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+] as const;
 
 function money(symbol: string, value: number) {
   return `${symbol}${Number(value).toFixed(2)}`;
@@ -131,7 +142,8 @@ function NyeOrderLeaf({
   const reviews = useMenuReview();
   const wait = waitLabel(order.expectedReadyAt, now);
   const isDelivery = order.channel === "DELIVERY";
-  const steps = STEP_IDS.map((id) => ({
+  const stepIds = isDelivery ? DELIVERY_STEPS : DINE_IN_STEPS;
+  const steps = stepIds.map((id) => ({
     id,
     label:
       id === "PLACED"
@@ -144,10 +156,14 @@ function NyeOrderLeaf({
               ? isDelivery
                 ? "Packed"
                 : "Ready"
-              : "Served",
+              : id === "OUT_FOR_DELIVERY"
+                ? "On the way"
+                : id === "DELIVERED"
+                  ? "Delivered"
+                  : "Served",
   }));
   const stepIndex = steps.findIndex((step) => step.id === order.status);
-  const servedAt = eventTime(order, "SERVED");
+  const finishedAt = eventTime(order, isDelivery ? "DELIVERED" : "SERVED");
   const live = !["SERVED", "REJECTED", "DELIVERED"].includes(order.status);
 
   return (
@@ -173,7 +189,7 @@ function NyeOrderLeaf({
           </p>
           <p className="mt-1 text-[11px] text-[#c4b396]">
             {whenLabel(order.createdAt)}
-            {servedAt ? ` · Served ${whenLabel(servedAt)}` : ""}
+            {finishedAt ? ` · ${isDelivery ? "Delivered" : "Served"} ${whenLabel(finishedAt)}` : ""}
           </p>
           {order.status === "REJECTED" ? (
             <p className="mt-2 text-[12px] text-[#c4b396]">
@@ -325,6 +341,7 @@ function NyeOrderLeaf({
           ) : null}
         </div>
       </div>
+      <GuestOrderDetails order={order} tone="nye" />
     </article>
   );
 }
@@ -410,14 +427,13 @@ export function Nye2027PlateChrome() {
 
   const done = new Set(["SERVED", "DELIVERED", "REJECTED"]);
   const currentOrders = sortedOrders.filter((order) => !done.has(order.status));
-  const previousOrders = sortedOrders.filter((order) => done.has(order.status));
   const active = currentOrders[0];
   const showCartDock = count > 0 && !cartOpen && !trackerOpen;
   const isDelivery = plate.channel === "DELIVERY";
   const delivery = plate.delivery;
   const setDelivery = plate.setDelivery;
   const pinLookup = useDeliveryPinLookup(isDelivery ? delivery : undefined, setDelivery);
-  const identityReady = customer.name.trim().length > 0 && phoneDigits(customer.phone).length >= 10;
+  const identityReady = customer.name.trim().length > 0 && isValidGuestPhone(customer.phone);
   const deliveryReady =
     !isDelivery ||
     Boolean(
@@ -427,7 +443,7 @@ export function Nye2027PlateChrome() {
         delivery.state.trim().length >= 2 &&
         delivery.postalCode.replace(/\s+/g, "").length >= 4,
     );
-  const showIdentityFields = !identityLocked && (!hasSavedIdentity || editingIdentity);
+  const showIdentityFields = !hasSavedIdentity || editingIdentity;
 
   const plateEmpty = lines.length === 0;
   const quoteMatchesPlate =
@@ -558,9 +574,19 @@ export function Nye2027PlateChrome() {
                     (hasSavedIdentity && editingIdentity)
                   }
                   onClick={send}
-                  className="flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-[#dbbf88] px-4 text-[12px] font-bold tracking-wide text-[#1c2438] transition hover:bg-[#edd9b0] disabled:opacity-45"
+                  className={`flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-none px-4 text-[12px] font-bold tracking-wide transition disabled:opacity-45 ${
+                    isDelivery && plate.whatsappOrdering
+                      ? "bg-[#25D366] text-white hover:bg-[#1ebe57]"
+                      : "bg-[#dbbf88] text-[#1c2438] hover:bg-[#edd9b0]"
+                  }`}
                 >
-                  {sending ? "Sending…" : isDelivery ? "Place order" : "Toast the kitchen"}
+                  {sending
+                    ? "Sending…"
+                    : isDelivery && plate.whatsappOrdering
+                      ? "Send on WhatsApp"
+                      : isDelivery
+                        ? "Place order"
+                        : "Toast the kitchen"}
                 </button>
               </div>
             </div>
@@ -744,7 +770,7 @@ export function Nye2027PlateChrome() {
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#dbbf88]">
                     Your details
                   </p>
-                  {hasSavedIdentity && !showIdentityFields && !identityLocked ? (
+                  {hasSavedIdentity && !showIdentityFields ? (
                     <button
                       type="button"
                       onClick={editIdentity}
@@ -758,7 +784,10 @@ export function Nye2027PlateChrome() {
                 {!showIdentityFields ? (
                   <div className="mt-3">
                     <p className="text-[15px] font-semibold text-[#faf6ec]">{customer.name}</p>
-                    <p className="mt-0.5 text-sm text-[#d4c4a0]">{prettyPhone(customer.phone)}</p>
+                    <p className="mt-0.5 text-sm text-[#d4c4a0]">{formatDisplayPhone(customer.phone)}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#d4c4a0]/80">
+                      Saved on this phone — tap Edit anytime to change.
+                    </p>
                   </div>
                 ) : (
                   <div className="mt-3 space-y-3">
@@ -772,11 +801,10 @@ export function Nye2027PlateChrome() {
                     </label>
                     <label className="block text-xs font-medium text-[#d4c4a0]">
                       Mobile number
-                      <input
-                        inputMode="tel"
+                      <PhoneNumberInput
                         value={customer.phone}
-                        onChange={(event) => setCustomer({ ...customer, phone: event.target.value })}
-                        className="mt-1.5 w-full rounded-xl border border-[#dbbf88]/3 bg-[#1c2438] px-3.5 py-2.5 text-sm text-[#faf6ec] outline-none focus:border-[#dbbf88]/55"
+                        onChange={(phone) => setCustomer({ ...customer, phone })}
+                        tone="nye"
                       />
                     </label>
                     {hasSavedIdentity ? (
@@ -903,11 +931,9 @@ export function Nye2027PlateChrome() {
         <NyeDrawer
           title="Open on the table"
           subtitle={
-            currentOrders.length
-              ? `${currentOrders.length} current${previousOrders.length ? ` · ${previousOrders.length} previous` : ""}`
-              : previousOrders.length
-                ? `${previousOrders.length} previous`
-                : "No plates yet"
+            sortedOrders.length
+              ? `${sortedOrders.length} ${sortedOrders.length === 1 ? "order" : "orders"} · latest first`
+              : "No plates yet"
           }
           onClose={closeTracker}
         >
@@ -915,7 +941,7 @@ export function Nye2027PlateChrome() {
             <p className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-[#dbbf88]">
               Live midnight plates · status & dishes
             </p>
-            {currentOrders.map((order) => (
+            {sortedOrders.map((order) => (
               <NyeOrderLeaf
                 key={order.publicId}
                 order={order}
@@ -926,18 +952,7 @@ export function Nye2027PlateChrome() {
                 onDownloadBill={downloadGuestBill}
               />
             ))}
-            {previousOrders.map((order) => (
-              <NyeOrderLeaf
-                key={order.publicId}
-                order={order}
-                currencySymbol={currencySymbol}
-                now={now}
-                statusCopy={statusCopy}
-                billBusyId={billBusyId}
-                onDownloadBill={downloadGuestBill}
-              />
-            ))}
-            {!currentOrders.length && !previousOrders.length ? (
+            {!sortedOrders.length ? (
               <p className="py-10 text-center text-sm text-[#C9B896]">No orders from this visit yet.</p>
             ) : null}
           </div>

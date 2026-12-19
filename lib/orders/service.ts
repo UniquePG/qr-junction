@@ -1,21 +1,32 @@
 import { Prisma } from "@prisma/client";
+import { allows } from "@/lib/billing/guard";
 import { prisma } from "@/lib/prisma";
 import { orderChannel, publishOrder, restaurantChannel } from "@/lib/orders/bus";
 import { newCustomerPublicId, newOrderPublicId, newPublicToken } from "@/lib/orders/ids";
 import { estimatePrepMinutes, stageWindowMinutes } from "@/lib/orders/eta";
 import { quoteLines, type PriceQuote } from "@/lib/orders/pricing";
 import { canMoveStatus, isTerminalStatus, type OrderChannel, type OrderStatus } from "@/lib/orders/status";
+import {
+  buildDeliveryWhatsAppMessage,
+  buildWhatsAppOrderUrl,
+  type WhatsAppOrderMessageInput,
+} from "@/lib/orders/whatsappMessage";
 import { loadPricingOffers } from "@/lib/offers/resolve";
+import { normalizePhone, phoneLookupVariants } from "@/lib/phone";
 import { isDigitalBillEffective } from "@/lib/restaurant/digitalBill";
 import {
   assertDeliveryAddress,
   assertServiceArea,
   computeDeliveryFee,
   money2,
+  normalizeDeliveryWhatsapp,
   resolveDeliveryGate,
 } from "@/lib/restaurant/delivery";
 import { resolveOrderingGate } from "@/lib/restaurant/gates";
 import { resolveTableFromCode } from "@/lib/menu/tableCode";
+
+export type OrderSource = "APP" | "WHATSAPP";
+export { normalizePhone } from "@/lib/phone";
 
 const ACTIVE = ["PLACED", "ACCEPTED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] as const;
 const DINE_IN_ACTIVE = ["PLACED", "ACCEPTED", "PREPARING", "READY"] as const;
@@ -93,13 +104,6 @@ function money(value: Prisma.Decimal | number | string) {
   return Math.round(Number(value) * 100) / 100;
 }
 
-export function normalizePhone(raw: string) {
-  let digits = String(raw || "").replace(/\D/g, "");
-  if (digits.startsWith("0") && digits.length === 11) digits = digits.slice(1);
-  if (digits.startsWith("91") && digits.length === 12) digits = digits.slice(2);
-  return digits;
-}
-
 export function normalizeName(raw: string) {
   return String(raw || "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
@@ -123,12 +127,15 @@ export function toOrderDto(
   const offersApplied =
     "offersApplied" in order && order.offersApplied != null ? order.offersApplied : null;
   const channel = ("channel" in order && order.channel === "DELIVERY" ? "DELIVERY" : "DINE_IN") as OrderChannel;
+  const source =
+    "source" in order && order.source === "WHATSAPP" ? ("WHATSAPP" as const) : ("APP" as const);
   const deliveryFee =
     "deliveryFee" in order && order.deliveryFee != null ? money(order.deliveryFee as Prisma.Decimal | number) : 0;
   return {
     publicId: order.publicId,
     status: order.status,
     channel,
+    source,
     tableNumber: order.tableNumber,
     menuId: order.menuId,
     menuName: order.menu.name,
@@ -278,6 +285,7 @@ export async function quoteOrder(input: {
     where: { id: input.restaurantId },
     select: {
       id: true,
+      name: true,
       userId: true,
       orderingEnabled: true,
       deliveryEnabled: true,
@@ -438,6 +446,7 @@ export async function createOrder(input: {
   /** Encrypted table code from the menu URL; the raw table name is never accepted. */
   tableCode?: string | null;
   channel?: OrderChannel;
+  source?: OrderSource;
   customerName: string;
   customerPhone: string;
   note?: string | null;
@@ -446,13 +455,20 @@ export async function createOrder(input: {
   delivery?: DeliveryAddressInput | null;
 }) {
   const channel: OrderChannel = input.channel === "DELIVERY" ? "DELIVERY" : "DINE_IN";
+  const source: OrderSource = input.source === "WHATSAPP" ? "WHATSAPP" : "APP";
   const name = normalizeName(input.customerName);
   const phone = normalizePhone(input.customerPhone);
   const customerNote = normalizeCustomerNote(input.note);
   if (name.length < 1) throw new OrderError(400, "NAME", "Add the name for the kitchen.");
-  if (phone.length < 10 || phone.length > 15) throw new OrderError(400, "PHONE", "Add a mobile number with at least 10 digits.");
+  if (phone.length < 11 || phone.length > 15) {
+    throw new OrderError(400, "PHONE", "Add a valid mobile number with country code.");
+  }
   const idempotencyKey = String(input.idempotencyKey || "").trim().slice(0, 80);
   if (idempotencyKey.length < 8) throw new OrderError(400, "IDEMPOTENCY", "Missing a send key.");
+
+  if (source === "WHATSAPP" && channel !== "DELIVERY") {
+    throw new OrderError(400, "SOURCE", "WhatsApp ordering is only available for delivery.");
+  }
 
   let deliveryAddress: ReturnType<typeof assertDeliveryAddress> | null = null;
   if (channel === "DELIVERY") {
@@ -471,8 +487,72 @@ export async function createOrder(input: {
     postalCode: channel === "DELIVERY" && deliveryAddress?.ok ? deliveryAddress.address.postalCode : null,
   });
   const digitalBillEnabled = await isDigitalBillEffective(priced.restaurant.userId, priced.restaurant.settings);
+
+  let whatsappDigits: string | null = null;
+  if (source === "WHATSAPP") {
+    const channelRow = priced.restaurant.deliveryChannel;
+    const planAllows = await allows(priced.restaurant.userId, "restaurant.delivery.whatsapp");
+    const deliveryWhatsapp = normalizeDeliveryWhatsapp(channelRow?.deliveryWhatsapp);
+    if (!planAllows) {
+      throw new OrderError(
+        402,
+        "PLAN_OFF",
+        "WhatsApp delivery orders are not on this restaurant’s plan.",
+      );
+    }
+    if (!channelRow?.whatsappOrderingEnabled || !deliveryWhatsapp) {
+      throw new OrderError(403, "WHATSAPP_OFF", "WhatsApp ordering is not enabled for this restaurant.");
+    }
+    whatsappDigits = deliveryWhatsapp;
+  }
+
+  const whatsappUrlFor = (orderDto: ReturnType<typeof toOrderDto>) => {
+    if (!whatsappDigits) return null;
+    const messageInput: WhatsAppOrderMessageInput = {
+      restaurantName: priced.restaurant.name,
+      publicId: orderDto.publicId,
+      createdAt: orderDto.createdAt,
+      customerName: orderDto.customerName,
+      customerPhone: orderDto.customerPhone,
+      address: orderDto.delivery
+        ? {
+            addressLine1: orderDto.delivery.addressLine1,
+            addressLine2: orderDto.delivery.addressLine2,
+            city: orderDto.delivery.city,
+            district: orderDto.delivery.district,
+            state: orderDto.delivery.state,
+            postalCode: orderDto.delivery.postalCode,
+            country: orderDto.delivery.country,
+            notes: orderDto.delivery.notes,
+          }
+        : null,
+      items: orderDto.items.map((item) => ({
+        name: item.name,
+        variantLabel: item.variantLabel,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        lineTotal: item.lineTotal,
+      })),
+      subtotal: orderDto.subtotal,
+      discount: orderDto.discount,
+      tax: orderDto.tax,
+      taxName: orderDto.taxName,
+      deliveryFee: orderDto.deliveryFee,
+      total: orderDto.total,
+      currency: orderDto.currency,
+      customerNote: orderDto.customerNote,
+    };
+    return buildWhatsAppOrderUrl(whatsappDigits, buildDeliveryWhatsAppMessage(messageInput));
+  };
+
   if (existing) {
-    return { order: toOrderDto(existing, { publicToken: true, digitalBillEnabled }), created: false };
+    const orderDto = toOrderDto(existing, { publicToken: true, digitalBillEnabled });
+    const whatsappUrl = whatsappUrlFor(orderDto);
+    return {
+      order: orderDto,
+      created: false,
+      ...(whatsappUrl ? { whatsappUrl } : {}),
+    };
   }
   let tableNumber: string | null = null;
   if (channel === "DINE_IN" && input.tableCode) {
@@ -487,11 +567,37 @@ export async function createOrder(input: {
       : null;
 
   const order = await prisma.$transaction(async (tx) => {
-    const customer = await tx.customer.upsert({
-      where: { phone },
-      update: { name },
-      create: { phone, name, publicId: await uniqueCustomerId() },
+    const phoneVariants = phoneLookupVariants(phone);
+    const existingCustomer = await tx.customer.findFirst({
+      where: { phone: { in: phoneVariants } },
+      select: { id: true },
     });
+    const customerAddressPatch =
+      channel === "DELIVERY" && address
+        ? {
+            addressLine1: address.addressLine1,
+            addressLine2: address.addressLine2,
+            city: address.city,
+            district: address.district,
+            state: address.state,
+            postalCode: address.postalCode,
+            country: address.country,
+            deliveryNotes,
+          }
+        : {};
+    const customer = existingCustomer
+      ? await tx.customer.update({
+          where: { id: existingCustomer.id },
+          data: { name, phone, ...customerAddressPatch },
+        })
+      : await tx.customer.create({
+          data: {
+            phone,
+            name,
+            publicId: await uniqueCustomerId(),
+            ...customerAddressPatch,
+          },
+        });
     const queueAhead = await tx.menuOrder.count({
       where: {
         restaurantId: priced.restaurant.id,
@@ -518,6 +624,7 @@ export async function createOrder(input: {
         menuId: priced.menu.id,
         customerId: customer.id,
         channel,
+        source,
         tableNumber,
         status: "PLACED",
         expectedReadyAt: readyAt,
@@ -560,7 +667,13 @@ export async function createOrder(input: {
 
   const count = await placedCount(order.restaurantId);
   broadcast(order, "order.placed", count);
-  return { order: toOrderDto(order, { publicToken: true, digitalBillEnabled }), created: true };
+  const orderDto = toOrderDto(order, { publicToken: true, digitalBillEnabled });
+  const whatsappUrl = whatsappUrlFor(orderDto);
+  return {
+    order: orderDto,
+    created: true,
+    ...(whatsappUrl ? { whatsappUrl } : {}),
+  };
 }
 
 export async function getOrderByToken(token: string) {

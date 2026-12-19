@@ -278,7 +278,6 @@ function ProgrammeAct({
           website={host.website}
           instagram={host.instagram}
           hours={null}
-          deliverySchedule={host.channel === "DELIVERY" ? host.deliverySchedule : null}
           muted="text-[#c4b396]"
         />
       </div>

@@ -9,6 +9,7 @@ import SuiteTabs from "@/components/ui/SuiteTabs";
 import { restaurantService } from "@/lib/api";
 import { hasPermission, type StaffPermissionKey } from "@/lib/restaurant/staff/permissions";
 import { toast } from "@/lib/toast";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -606,7 +607,12 @@ export default function RestaurantStaffPage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-xs font-semibold text-[#6B5A50]">Phone</span>
-                      <input value={form.phone} onChange={(e) => set({ phone: e.target.value })} placeholder="Optional" className={inputCls} />
+                      <PhoneNumberInput
+                        tone="restaurant"
+                        value={form.phone}
+                        onChange={(phone) => set({ phone })}
+                        placeholder="Optional"
+                      />
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-xs font-semibold text-[#6B5A50]">Joining date</span>

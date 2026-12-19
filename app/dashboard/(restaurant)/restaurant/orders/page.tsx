@@ -41,6 +41,7 @@ type Ticket = {
   publicId: string;
   status: string;
   channel?: "DINE_IN" | "DELIVERY";
+  source?: "APP" | "WHATSAPP";
   tableNumber: string | null;
   menuId: number;
   menuName: string;
@@ -787,7 +788,7 @@ function DeliveryBoard({
     () =>
       orders
         .filter((order) => DELIVERY_ACTIVE.includes(order.status))
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
     [orders],
   );
   const settled = useMemo(
@@ -935,6 +936,15 @@ function DeliveryBoard({
                       >
                         {customerStatusCopy(order.status, order.rejectReason, "DELIVERY")}
                       </span>
+                      {order.source === "WHATSAPP" ? (
+                        <span className="inline-flex rounded-full bg-[#E8F8EF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#128C7E] ring-1 ring-[#25D366]/35">
+                          WhatsApp
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-[#F6F1EA] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#6B5A50] ring-1 ring-[#E7DDD2]">
+                          App
+                        </span>
+                      )}
                       <span className="text-[11px] text-[#8A7366]">{whenLabel(order.createdAt)}</span>
                     </div>
                     <p className="mt-2 truncate text-lg font-semibold tracking-tight text-[#1C1410]">
@@ -1184,6 +1194,15 @@ function DeliveryDetailSheet({
               >
                 {customerStatusCopy(order.status, order.rejectReason, "DELIVERY")}
               </span>
+              {order.source === "WHATSAPP" ? (
+                <span className="inline-flex rounded-full bg-[#E8F8EF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#128C7E] ring-1 ring-[#25D366]/35">
+                  WhatsApp
+                </span>
+              ) : (
+                <span className="inline-flex rounded-full bg-[#F6F1EA] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#6B5A50] ring-1 ring-[#E7DDD2]">
+                  App
+                </span>
+              )}
               <span className="text-[11px] text-[#8A7366]">{whenLabel(order.createdAt)}</span>
             </div>
             <h3 className="mt-2 truncate text-xl font-semibold tracking-tight text-[#1C1410]">

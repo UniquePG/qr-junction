@@ -28,6 +28,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { PhoneNumberInput } from '@/components/ui/PhoneNumberInput';
 
 type ProfileForm = {
   name: string;
@@ -470,23 +471,17 @@ export default function RestaurantProfilePage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Phone">
-                <input
-                  className={fieldClass}
+                <PhoneNumberInput
+                  tone="restaurant"
                   value={data.phone}
-                  onChange={(event) => setField('phone', event.target.value)}
-                  placeholder="+91 98765 43210"
-                  inputMode="tel"
-                  autoComplete="tel"
+                  onChange={(phone) => setField('phone', phone)}
                 />
               </Field>
               <Field label="WhatsApp">
-                <input
-                  className={fieldClass}
+                <PhoneNumberInput
+                  tone="restaurant"
                   value={data.whatsapp}
-                  onChange={(event) => setField('whatsapp', event.target.value)}
-                  placeholder="+91 98765 43210"
-                  inputMode="tel"
-                  autoComplete="tel"
+                  onChange={(whatsapp) => setField('whatsapp', whatsapp)}
                 />
               </Field>
               <Field label="Email">

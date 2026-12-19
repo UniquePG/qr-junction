@@ -68,6 +68,7 @@ export type Nye2027JourneyProps = {
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule?: DeliveryHoursView | null;
+  whatsappOrdering?: boolean;
 };
 
 function currencyFor(code: string) {
@@ -82,6 +83,7 @@ function Nye2027Inner({
   channel,
   deliveryPricing,
   deliverySchedule,
+  whatsappOrdering,
   offers,
 }: {
   tableNumber: string | null;
@@ -95,6 +97,7 @@ function Nye2027Inner({
     freeDeliveryAbove: number | null;
   } | null;
   deliverySchedule: DeliveryHoursView | null;
+  whatsappOrdering: boolean;
   offers: GuestOfferView | null;
 }) {
   const { restaurant, menu } = useMenuLocale();
@@ -161,6 +164,7 @@ function Nye2027Inner({
         tableCode={channel === "DELIVERY" ? null : tableCode}
         channel={channel}
         deliveryPricing={channel === "DELIVERY" ? deliveryPricing : null}
+        whatsappOrdering={channel === "DELIVERY" && whatsappOrdering}
         currencySymbol={currencySymbol}
         chrome="none"
         onOpenItem={setSelectedItem}
@@ -243,6 +247,7 @@ export default function Nye2027Journey(props: Nye2027JourneyProps) {
         channel={props.channel || "DINE_IN"}
         deliveryPricing={props.deliveryPricing ?? null}
         deliverySchedule={props.deliverySchedule ?? null}
+        whatsappOrdering={Boolean(props.whatsappOrdering)}
         offers={props.offers ?? null}
       />
     </MenuLocaleProvider>

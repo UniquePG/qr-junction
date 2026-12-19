@@ -17,6 +17,9 @@ import {
   DeliveryIncentiveStrip,
   estimateDeliveryFee,
 } from "@/components/menu/ordering/DeliveryIncentiveStrip";
+import { PhoneNumberInput } from "@/components/ui/PhoneNumberInput";
+import { formatDisplayPhone, isValidGuestPhone } from "@/lib/phone";
+import { GuestOrderDetails } from "@/components/menu/ordering/GuestOrderDetails";
 
 const STEP_IDS = ["PLACED", "ACCEPTED", "PREPARING", "READY", "SERVED"] as const;
 
@@ -283,6 +286,7 @@ function OrderLeaf({
           ) : null}
         </div>
       </div>
+      <GuestOrderDetails order={order} tone="book" />
     </article>
   );
 }
@@ -375,7 +379,7 @@ export function BookPlateChrome() {
   const delivery = plate.delivery;
   const setDelivery = plate.setDelivery;
   const pinLookup = useDeliveryPinLookup(isDelivery ? delivery : undefined, setDelivery);
-  const identityReady = customer.name.trim().length > 0 && phoneDigits(customer.phone).length >= 10;
+  const identityReady = customer.name.trim().length > 0 && isValidGuestPhone(customer.phone);
   const deliveryReady =
     !isDelivery ||
     Boolean(
@@ -385,7 +389,7 @@ export function BookPlateChrome() {
         delivery.state.trim().length >= 2 &&
         delivery.postalCode.replace(/\s+/g, "").length >= 4,
     );
-  const showIdentityFields = !identityLocked && (!hasSavedIdentity || editingIdentity);
+  const showIdentityFields = !hasSavedIdentity || editingIdentity;
 
   const plateEmpty = lines.length === 0;
   const quoteMatchesPlate =
@@ -512,9 +516,17 @@ export function BookPlateChrome() {
                     (hasSavedIdentity && editingIdentity)
                   }
                   onClick={send}
-                  className="h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-sm border-none bg-[#1c1410] px-5 text-sm font-semibold text-white disabled:opacity-45"
+                  className={`h-12 min-w-[9.5rem] flex-1 cursor-pointer rounded-sm border-none px-5 text-sm font-semibold text-white disabled:opacity-45 ${
+                    isDelivery && plate.whatsappOrdering ? "bg-[#25D366]" : "bg-[#1c1410]"
+                  }`}
                 >
-                  {sending ? "Sending…" : isDelivery ? "Place delivery order" : "Send to kitchen"}
+                  {sending
+                    ? "Sending…"
+                    : isDelivery && plate.whatsappOrdering
+                      ? "Send on WhatsApp"
+                      : isDelivery
+                        ? "Place delivery order"
+                        : "Send to kitchen"}
                 </button>
               </div>
             </div>
@@ -654,7 +666,7 @@ export function BookPlateChrome() {
               <section className="mt-5 border-t border-[#d4c4a8] pt-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8a7366]">Your details</p>
-                  {hasSavedIdentity && !showIdentityFields && !identityLocked ? (
+                  {hasSavedIdentity && !showIdentityFields ? (
                     <button
                       type="button"
                       onClick={editIdentity}
@@ -668,7 +680,10 @@ export function BookPlateChrome() {
                 {!showIdentityFields ? (
                   <div className="mt-3">
                     <p className="text-[15px] font-semibold text-[#1c1410]">{customer.name}</p>
-                    <p className="mt-0.5 text-sm text-[#6b5a50]">{prettyPhone(customer.phone)}</p>
+                    <p className="mt-0.5 text-sm text-[#6b5a50]">{formatDisplayPhone(customer.phone)}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#8a7366]">
+                      Saved on this phone — tap Edit anytime to change.
+                    </p>
                   </div>
                 ) : (
                   <div className="mt-3 space-y-3">
@@ -682,11 +697,10 @@ export function BookPlateChrome() {
                     </label>
                     <label className="block text-xs font-medium text-[#6b5a50]">
                       Mobile number
-                      <input
-                        inputMode="tel"
+                      <PhoneNumberInput
                         value={customer.phone}
-                        onChange={(event) => setCustomer({ ...customer, phone: event.target.value })}
-                        className="mt-1.5 w-full rounded-md border border-[#d4c4a8] bg-white px-3.5 py-2.5 text-sm outline-none"
+                        onChange={(phone) => setCustomer({ ...customer, phone })}
+                        tone="book"
                       />
                     </label>
                     {hasSavedIdentity ? (

@@ -777,6 +777,11 @@ enum MenuOrderChannel {
   DELIVERY
 }
 
+enum MenuOrderSource {
+  APP
+  WHATSAPP
+}
+
 enum DeliveryScheduleMode {
   MANUAL
   HOURS
@@ -789,6 +794,8 @@ model RestaurantDeliveryChannel {
   qrCodeId           Int?                 @unique @map("qr_code_id")
   enabled            Boolean              @default(false)
   acceptingOrders    Boolean              @default(true) @map("accepting_orders")
+  whatsappOrderingEnabled Boolean         @default(false) @map("whatsapp_ordering_enabled")
+  deliveryWhatsapp   String?              @map("delivery_whatsapp")
   scheduleMode       DeliveryScheduleMode @default(MANUAL) @map("schedule_mode")
   scheduleHours      Json?                @map("schedule_hours")
   theme              String               @default("modern")
@@ -812,12 +819,20 @@ model RestaurantDeliveryChannel {
 }
 
 model Customer {
-  id        Int      @id @default(autoincrement())
-  publicId  String   @unique @map("public_id")
-  phone     String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id             Int      @id @default(autoincrement())
+  publicId       String   @unique @map("public_id")
+  phone          String   @unique
+  name           String
+  addressLine1   String?  @map("address_line1")
+  addressLine2   String?  @map("address_line2")
+  city           String?
+  district       String?
+  state          String?
+  postalCode     String?  @map("postal_code")
+  country        String?
+  deliveryNotes  String?  @map("delivery_notes") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   orders    MenuOrder[]
   dishReviews DishReview[]
@@ -835,6 +850,7 @@ model MenuOrder {
   menuId         Int              @map("menu_id")
   customerId     Int              @map("customer_id")
   channel        MenuOrderChannel @default(DINE_IN)
+  source         MenuOrderSource  @default(APP)
   tableNumber    String?          @map("table_number")
   status         MenuOrderStatus  @default(PLACED)
   subtotal       Decimal          @db.Decimal(10, 2)
@@ -876,6 +892,7 @@ model MenuOrder {
   @@index([restaurantId, status, paidAt])
   @@index([restaurantId, createdAt])
   @@index([restaurantId, channel, status, createdAt])
+  @@index([restaurantId, channel, source, createdAt])
   @@index([customerId, restaurantId])
   @@map("menu_orders")
 }

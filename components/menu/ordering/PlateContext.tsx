@@ -6,6 +6,8 @@ import { newIdempotencyKey } from "@/components/menu/ordering/ids";
 import { openLiveSocket } from "@/lib/live/client";
 import { PlateChrome } from "@/components/menu/ordering/PlateChrome";
 import { addLabelForTheme } from "@/components/menu/ordering/wording";
+import { isValidGuestPhone, toE164Input } from "@/lib/phone";
+import { toast } from "@/lib/toast";
 
 export type PlateLine = {
   key: string;
@@ -22,7 +24,10 @@ export type LiveOrder = {
   channel?: "DINE_IN" | "DELIVERY";
   tableNumber: string | null;
   customerName?: string | null;
+  customerPhone?: string | null;
+  source?: "APP" | "WHATSAPP";
   subtotal: number;
+  discount?: number;
   tax: number;
   deliveryFee?: number;
   total: number;
@@ -30,6 +35,19 @@ export type LiveOrder = {
   taxName: string;
   customerNote?: string | null;
   rejectReason: string | null;
+  delivery?: {
+    name?: string | null;
+    phone?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    district?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    notes?: string | null;
+    fee?: number;
+  } | null;
   expectedReadyAt: string | null;
   paidAt?: string | null;
   payment?: string | null;
@@ -125,6 +143,7 @@ type PlateApi = {
   tableNumber: string | null;
   channel: "DINE_IN" | "DELIVERY";
   deliveryPricing: DeliveryPricing | null;
+  whatsappOrdering: boolean;
   customer: { name: string; phone: string };
   delivery: DeliveryAddressDraft;
   note: string;
@@ -178,12 +197,17 @@ function mergeLiveOrder(previous: LiveOrder, incoming: LiveOrder): LiveOrder {
     ...previous,
     ...incoming,
     publicToken: incoming.publicToken || previous.publicToken,
+    customerName: incoming.customerName || previous.customerName,
+    customerPhone: incoming.customerPhone || previous.customerPhone,
+    delivery: incoming.delivery === undefined ? previous.delivery : incoming.delivery,
     experienceReview: "experienceReview" in incoming ? incoming.experienceReview : previous.experienceReview,
     items,
   };
 }
 
 const CUSTOMER_KEY = "qj-customer";
+const DELIVERY_ADDRESS_KEY = "qj-delivery-address";
+
 function ordersKey(restaurantId: number) {
   return `qj-orders:${restaurantId}`;
 }
@@ -192,14 +216,88 @@ function readCustomer() {
   if (typeof window === "undefined") return { name: "", phone: "" };
   try {
     const parsed = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "{}");
-    return { name: String(parsed.name || ""), phone: String(parsed.phone || "") };
+    const phone = String(parsed.phone || "");
+    return {
+      name: String(parsed.name || ""),
+      phone: phone ? toE164Input(phone) || phone : "",
+    };
   } catch {
     return { name: "", phone: "" };
   }
 }
 
+function readDeliveryAddress(): DeliveryAddressDraft {
+  if (typeof window === "undefined") return { ...EMPTY_DELIVERY };
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DELIVERY_ADDRESS_KEY) || "{}");
+    return {
+      addressLine1: String(parsed.addressLine1 || ""),
+      addressLine2: String(parsed.addressLine2 || ""),
+      city: String(parsed.city || ""),
+      district: String(parsed.district || ""),
+      state: String(parsed.state || ""),
+      postalCode: String(parsed.postalCode || "").replace(/\D/g, "").slice(0, 6),
+      country: String(parsed.country || "India") || "India",
+      deliveryNotes: String(parsed.deliveryNotes || ""),
+    };
+  } catch {
+    return { ...EMPTY_DELIVERY };
+  }
+}
+
+function writeDeliveryAddress(next: DeliveryAddressDraft) {
+  localStorage.setItem(DELIVERY_ADDRESS_KEY, JSON.stringify(next));
+}
+
+function hasUsableAddress(value: DeliveryAddressDraft | null | undefined) {
+  if (!value) return false;
+  return (
+    value.addressLine1.trim().length >= 4 &&
+    value.city.trim().length >= 2 &&
+    value.state.trim().length >= 2 &&
+    value.postalCode.replace(/\s+/g, "").length >= 4
+  );
+}
+
+function mergeAddress(
+  base: DeliveryAddressDraft,
+  incoming: Partial<DeliveryAddressDraft> | null | undefined,
+): DeliveryAddressDraft {
+  if (!incoming) return base;
+  return {
+    addressLine1: String(incoming.addressLine1 || base.addressLine1 || ""),
+    addressLine2: String(incoming.addressLine2 || base.addressLine2 || ""),
+    city: String(incoming.city || base.city || ""),
+    district: String(incoming.district || base.district || ""),
+    state: String(incoming.state || base.state || ""),
+    postalCode: String(incoming.postalCode || base.postalCode || "").replace(/\D/g, "").slice(0, 6),
+    country: String(incoming.country || base.country || "India") || "India",
+    deliveryNotes: String(incoming.deliveryNotes || base.deliveryNotes || ""),
+  };
+}
+
 function identityComplete(value: { name: string; phone: string }) {
-  return value.name.trim().length > 0 && value.phone.replace(/\D/g, "").length >= 10;
+  if (value.name.trim().length < 1) return false;
+  if (isValidGuestPhone(value.phone)) return true;
+  // Legacy local saves (10-digit national) still count as complete for Edit UI.
+  return value.phone.replace(/\D/g, "").length >= 10;
+}
+
+function openWhatsAppUrl(url: string) {
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
+  if (opened) return true;
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function PlateProvider({
@@ -211,6 +309,7 @@ export function PlateProvider({
   tableCode = null,
   channel = "DINE_IN",
   deliveryPricing = null,
+  whatsappOrdering = false,
   currencySymbol,
   onOpenItem,
   chrome = "default",
@@ -224,6 +323,7 @@ export function PlateProvider({
   tableCode?: string | null;
   channel?: "DINE_IN" | "DELIVERY";
   deliveryPricing?: DeliveryPricing | null;
+  whatsappOrdering?: boolean;
   currencySymbol: string;
   onOpenItem: (item: MenuItem) => void;
   chrome?: "default" | "none";
@@ -235,7 +335,7 @@ export function PlateProvider({
   const [customer, setCustomer] = useState({ name: "", phone: "" });
   const [savedCustomer, setSavedCustomer] = useState({ name: "", phone: "" });
   const [editingIdentity, setEditingIdentity] = useState(false);
-  const [delivery, setDelivery] = useState<DeliveryAddressDraft>(EMPTY_DELIVERY);
+  const [delivery, setDeliveryState] = useState<DeliveryAddressDraft>(EMPTY_DELIVERY);
   const [note, setNote] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState("");
@@ -244,24 +344,64 @@ export function PlateProvider({
   const [liveOrders, setLiveOrders] = useState<LiveOrder[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
+  const setDelivery = useCallback((next: DeliveryAddressDraft) => {
+    setDeliveryState(next);
+    try {
+      writeDeliveryAddress(next);
+    } catch {
+      // ignore quota / private mode
+    }
+  }, []);
+
   useEffect(() => {
     const stored = readCustomer();
+    const localAddress = readDeliveryAddress();
     setCustomer(stored);
     setSavedCustomer(stored);
     setEditingIdentity(!identityComplete(stored));
+    setDeliveryState(localAddress);
+
+    if (identityComplete(stored)) {
+      void fetch(`/api/public/customer?phone=${encodeURIComponent(stored.phone)}`)
+        .then(async (response) => {
+          if (!response.ok) return null;
+          return response.json();
+        })
+        .then((data) => {
+          if (!data?.customer) return;
+          const remoteName = String(data.customer.name || "").trim();
+          const remotePhone = String(data.customer.phone || stored.phone);
+          if (remoteName) {
+            const nextCustomer = {
+              name: remoteName || stored.name,
+              phone: toE164Input(remotePhone) || remotePhone,
+            };
+            setCustomer(nextCustomer);
+            setSavedCustomer(nextCustomer);
+            localStorage.setItem(CUSTOMER_KEY, JSON.stringify(nextCustomer));
+          }
+          if (data.customer.address) {
+            const merged = mergeAddress(localAddress, data.customer.address);
+            setDeliveryState(merged);
+            writeDeliveryAddress(merged);
+          }
+        })
+        .catch(() => undefined);
+    }
+
     try {
-      const stored = JSON.parse(localStorage.getItem(ordersKey(restaurantId)) || "[]");
-      if (Array.isArray(stored) && stored.length) {
+      const rows = JSON.parse(localStorage.getItem(ordersKey(restaurantId)) || "[]");
+      if (Array.isArray(rows) && rows.length) {
         void Promise.all(
-          stored.slice(0, 20).map(async (row: { publicToken?: string }) => {
+          rows.slice(0, 20).map(async (row: { publicToken?: string }) => {
             if (!row.publicToken) return null;
             const response = await fetch(`/api/public/orders?token=${encodeURIComponent(row.publicToken)}`);
             if (!response.ok) return null;
             const data = await response.json();
             return data.order as LiveOrder;
           }),
-        ).then((rows) => {
-          const next = rows.filter((row): row is LiveOrder => Boolean(row));
+        ).then((fetched) => {
+          const next = fetched.filter((row): row is LiveOrder => Boolean(row));
           next.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           setLiveOrders(next);
         });
@@ -375,14 +515,16 @@ export function PlateProvider({
     const next = [{ publicToken: order.publicToken, publicId: order.publicId }, ...stored.filter((row: { publicToken?: string }) => row.publicToken !== order.publicToken)].slice(0, 20);
     localStorage.setItem(ordersKey(restaurantId), JSON.stringify(next));
     localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
+    if (channel === "DELIVERY") writeDeliveryAddress(delivery);
     setSavedCustomer(customer);
     setEditingIdentity(false);
     setLiveOrders((current) => [order, ...current.filter((row) => row.publicId !== order.publicId)]);
-  }, [customer, restaurantId]);
+  }, [channel, customer, delivery, restaurantId]);
 
   const send = useCallback(async () => {
     setSending(true);
     setQuoteError("");
+    const useWhatsApp = channel === "DELIVERY" && whatsappOrdering;
     try {
       const response = await fetch("/api/public/orders", {
         method: "POST",
@@ -391,6 +533,7 @@ export function PlateProvider({
           restaurantId,
           menuId,
           channel,
+          source: useWhatsApp ? "WHATSAPP" : "APP",
           tableCode: channel === "DINE_IN" ? tableCode : null,
           customerName: customer.name,
           customerPhone: customer.phone,
@@ -415,10 +558,38 @@ export function PlateProvider({
       setCartOpen(false);
       setTrackerOpen(true);
       remember(data.order);
+      if (typeof data.whatsappUrl === "string" && data.whatsappUrl) {
+        const opened = openWhatsAppUrl(data.whatsappUrl);
+        if (!opened) {
+          toast.message("Order saved. Open WhatsApp to send it.", {
+            action: {
+              label: "Open",
+              onClick: () => {
+                void navigator.clipboard?.writeText(data.whatsappUrl).catch(() => undefined);
+                window.location.href = data.whatsappUrl;
+              },
+            },
+            duration: 8000,
+          });
+        }
+      }
     } finally {
       setSending(false);
     }
-  }, [channel, customer, delivery, lines, menuId, note, refreshQuote, remember, restaurantId, sendKey, tableCode]);
+  }, [
+    channel,
+    customer,
+    delivery,
+    lines,
+    menuId,
+    note,
+    refreshQuote,
+    remember,
+    restaurantId,
+    sendKey,
+    tableCode,
+    whatsappOrdering,
+  ]);
 
   const watchKey = liveOrders
     .filter(
@@ -464,16 +635,37 @@ export function PlateProvider({
   const closeTracker = useCallback(() => setTrackerOpen(false), []);
 
   const saveIdentity = useCallback(() => {
-    if (!identityComplete(customer) || identityLocked) return;
-    localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
-    setSavedCustomer(customer);
+    if (!identityComplete(customer)) return;
+    const nextCustomer = {
+      name: customer.name.trim(),
+      phone: toE164Input(customer.phone) || customer.phone,
+    };
+    localStorage.setItem(CUSTOMER_KEY, JSON.stringify(nextCustomer));
+    setCustomer(nextCustomer);
+    setSavedCustomer(nextCustomer);
     setEditingIdentity(false);
-  }, [customer, identityLocked]);
+    void fetch("/api/public/customer", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: nextCustomer.name,
+        phone: nextCustomer.phone,
+        address: channel === "DELIVERY" && hasUsableAddress(delivery) ? delivery : undefined,
+      }),
+    })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!data?.customer?.address) return;
+        const merged = mergeAddress(delivery, data.customer.address);
+        setDeliveryState(merged);
+        writeDeliveryAddress(merged);
+      })
+      .catch(() => undefined);
+  }, [channel, customer, delivery]);
 
   const editIdentity = useCallback(() => {
-    if (identityLocked) return;
     setEditingIdentity(true);
-  }, [identityLocked]);
+  }, []);
 
   const cancelIdentity = useCallback(() => {
     setCustomer(savedCustomer);
@@ -505,6 +697,7 @@ export function PlateProvider({
     tableNumber,
     channel,
     deliveryPricing,
+    whatsappOrdering: channel === "DELIVERY" && whatsappOrdering,
     customer,
     delivery,
     note,
@@ -553,6 +746,7 @@ export function PlateProvider({
     tableNumber,
     theme,
     trackerOpen,
+    whatsappOrdering,
   ]);
 
   const showDefaultChrome = enabled && chrome === "default";
@@ -570,6 +764,7 @@ export function PlateProvider({
           currencySymbol={currencySymbol}
           tableNumber={tableNumber}
           channel={channel}
+          whatsappOrdering={channel === "DELIVERY" && whatsappOrdering}
           customer={customer}
           delivery={delivery}
           note={note}

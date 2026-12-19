@@ -1,10 +1,12 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { allows } from "@/lib/billing/guard";
 import { prisma } from "@/lib/prisma";
 import { auditFromContext } from "@/lib/restaurant/audit";
 import {
   ensureDeliveryQr,
   getOrCreateDeliveryChannel,
+  normalizeDeliveryWhatsapp,
   resolveDeliveryGate,
   toDeliveryChannelDto,
 } from "@/lib/restaurant/delivery";
@@ -73,7 +75,7 @@ export async function GET(request: Request) {
     const full = await loadChannel(ctx.restaurant.id);
     const restaurant = await prisma.restaurant.findUnique({
       where: { id: ctx.restaurant.id },
-      select: { deliveryEnabled: true, name: true, userId: true },
+      select: { deliveryEnabled: true, name: true, userId: true, whatsapp: true },
     });
     if (!restaurant) {
       return NextResponse.json({ error: "Restaurant not found." }, { status: 404 });
@@ -83,6 +85,7 @@ export async function GET(request: Request) {
       deliveryEnabled: restaurant.deliveryEnabled,
       channel: full || channel,
     });
+    const whatsappOrderingAllowed = await allows(restaurant.userId, "restaurant.delivery.whatsapp");
     const menus = await prisma.menu.findMany({
       where: { restaurantId: ctx.restaurant.id },
       select: { id: true, name: true, isDefault: true },
@@ -90,9 +93,11 @@ export async function GET(request: Request) {
     });
     const analytics = await deliveryOrderAnalytics(ctx.restaurant.id);
     return NextResponse.json({
-      channel: toDeliveryChannelDto(full || channel, gate, analytics),
+      channel: toDeliveryChannelDto(full || channel, gate, analytics, { whatsappOrderingAllowed }),
       menus,
       deliveryEnabled: restaurant.deliveryEnabled,
+      profileWhatsapp: restaurant.whatsapp || null,
+      whatsappOrderingAllowed,
     });
   } catch (error) {
     return restaurantErrorResponse(error, "Could not load delivery settings.");
@@ -144,6 +149,66 @@ export async function PATCH(request: Request) {
       data.enabled = body.enabled;
     }
     if (typeof body.acceptingOrders === "boolean") data.acceptingOrders = body.acceptingOrders;
+
+    const whatsappOrderingAllowed = await allows(restaurant.userId, "restaurant.delivery.whatsapp");
+    const nextWhatsappEnabled =
+      typeof body.whatsappOrderingEnabled === "boolean"
+        ? body.whatsappOrderingEnabled
+        : channel.whatsappOrderingEnabled;
+    if (typeof body.whatsappOrderingEnabled === "boolean") {
+      if (body.whatsappOrderingEnabled && !whatsappOrderingAllowed) {
+        return NextResponse.json(
+          {
+            error: "WhatsApp delivery orders are not on this plan. Upgrade or ask an admin for an override.",
+            code: "PLAN_OFF",
+            feature: "restaurant.delivery.whatsapp",
+          },
+          { status: 402 },
+        );
+      }
+      data.whatsappOrderingEnabled = body.whatsappOrderingEnabled;
+    }
+    if (body.deliveryWhatsapp !== undefined) {
+      const normalized = normalizeDeliveryWhatsapp(body.deliveryWhatsapp);
+      if (normalized === false) {
+        return NextResponse.json(
+          { error: "Enter a valid WhatsApp number with 10–15 digits." },
+          { status: 400 },
+        );
+      }
+      data.deliveryWhatsapp = normalized;
+    }
+    const nextDeliveryWhatsapp =
+      body.deliveryWhatsapp !== undefined
+        ? normalizeDeliveryWhatsapp(body.deliveryWhatsapp)
+        : channel.deliveryWhatsapp;
+    const nextAccepting =
+      typeof body.acceptingOrders === "boolean" ? body.acceptingOrders : channel.acceptingOrders;
+    if (nextWhatsappEnabled) {
+      if (!whatsappOrderingAllowed) {
+        return NextResponse.json(
+          {
+            error: "WhatsApp delivery orders are not on this plan. Upgrade or ask an admin for an override.",
+            code: "PLAN_OFF",
+            feature: "restaurant.delivery.whatsapp",
+          },
+          { status: 402 },
+        );
+      }
+      if (!nextAccepting) {
+        return NextResponse.json(
+          { error: "Turn on Accepting delivery orders to enable WhatsApp ordering." },
+          { status: 400 },
+        );
+      }
+      if (!normalizeDeliveryWhatsapp(nextDeliveryWhatsapp)) {
+        return NextResponse.json(
+          { error: "Add a WhatsApp number for orders before enabling WhatsApp ordering." },
+          { status: 400 },
+        );
+      }
+    }
+
     if (body.scheduleMode === "MANUAL" || body.scheduleMode === "HOURS") {
       data.scheduleMode = body.scheduleMode;
     }
@@ -236,8 +301,9 @@ export async function PATCH(request: Request) {
 
     const analytics = await deliveryOrderAnalytics(restaurant.id);
     return NextResponse.json({
-      channel: toDeliveryChannelDto(full!, nextGate, analytics),
+      channel: toDeliveryChannelDto(full!, nextGate, analytics, { whatsappOrderingAllowed }),
       deliveryEnabled: restaurant.deliveryEnabled,
+      whatsappOrderingAllowed,
     });
   } catch (error) {
     return restaurantErrorResponse(error, "Could not save delivery settings.");
